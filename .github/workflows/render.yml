@@ -53,5 +53,5 @@ jobs:
       - name: publish the video on branch render-${{ needs.plan.outputs.comp }}
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          mkdir pub && cp ${{ needs.plan.outputs.comp }}.mp4 pub/ && cd pub && git init -q && git add . && git -c user.name=render-bot -c user.email=render-bot@users.noreply.github.com commit -qm "${{ needs.plan.outputs.comp }}"
+          mkdir pub && cp ${{ needs.plan.outputs.comp }}.mp4 pub/ && cd pub && if [ $(stat -c%s *.mp4) -gt 95000000 ]; then split -b 90m -d *.mp4 ${{ needs.plan.outputs.comp }}.mp4.part && rm ${{ needs.plan.outputs.comp }}.mp4; fi && git init -q && git add . && git -c user.name=render-bot -c user.email=render-bot@users.noreply.github.com commit -qm "${{ needs.plan.outputs.comp }}"
           git push -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/render-${{ needs.plan.outputs.comp }}

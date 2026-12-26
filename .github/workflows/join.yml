@@ -18,6 +18,6 @@ jobs:
           git config --global user.name "render-bot"; git config --global user.email "render-bot@users.noreply.github.com"
           grep -v '^#' join.txt | grep -v '^\s*$' | while read RUN COMP; do
             rm -rf d && gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n "$COMP-video" -D d
-            ( cd d && git init -q && git add . && git commit -qm "$COMP" && git push -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/render-$COMP )
+            ( cd d && for v in *.mp4; do if [ $(stat -c%s "$v") -gt 95000000 ]; then split -b 90m -d "$v" "$v.part" && rm "$v"; fi; done && git init -q && git add . && git commit -qm "$COMP" && git push -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/render-$COMP )
             echo "published $COMP"
           done
