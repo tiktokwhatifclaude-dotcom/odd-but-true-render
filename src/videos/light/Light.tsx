@@ -21,7 +21,7 @@ type PostToggles = { ao: boolean; lens: boolean; bloom: boolean; grade: boolean;
 (globalThis as any).__BG = (getInputProps() as any).bg;
 (globalThis as any).__LO = (getInputProps() as any).lo; (globalThis as any).__ROT = (getInputProps() as any).rot;
 (globalThis as any).__ACT = (getInputProps() as any).act; (globalThis as any).__NOJF = (getInputProps() as any).nojf; (globalThis as any).__NOCAST = (getInputProps() as any).nocast; (globalThis as any).__NORIG = (getInputProps() as any).norig; (globalThis as any).__CKHIDE = (getInputProps() as any).ckhide;
-const toggles = (): PostToggles => ({ ao: true, lens: true, bloom: true, grade: true, captions: true, audio: false, ...((getInputProps() as { post?: Partial<PostToggles> }).post ?? {}) });
+const toggles = (): PostToggles => ({ ao: true, lens: true, bloom: true, grade: true, captions: false, audio: false, ...((getInputProps() as { post?: Partial<PostToggles> }).post ?? {}) });
 
 const makeBloom = () => {
   const b = new BloomEffect({ blendFunction: BlendFunction.ADD, intensity: 0.65, luminanceThreshold: 0.95, luminanceSmoothing: 0.25, mipmapBlur: true, levels: 6, radius: 0.65 });
@@ -146,8 +146,6 @@ export const LightShort: React.FC = () => {
         {layersAt(f).map((l, i) => <ShotView key={i ? "over" : "base"} id={l.id} alpha={l.alpha} />)}
       </AbsoluteFill>
       <Flash />
-      <Strike />
-      <Record />
       {on.captions && <Caption />}
       {on.audio && <Audio src={staticFile("light/mix.wav")} />}
     </AbsoluteFill>

@@ -3,12 +3,13 @@
 // realistic 3D lightning (bolt.ts) with the flash lighting the whole set, rain, the storm cloud that follows him.
 import * as THREE from "three";
 import { GroundedSkybox } from "three/examples/jsm/objects/GroundedSkybox.js";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { V } from "./build";
 import { LIGHTS } from "./lights";
 import { CHAR } from "./shade";
 import { NOINK } from "./ink";
 import { Pool, Actor, Fx, stage } from "./cast";
-import { LOOPZAP, FIELD, HILLS, ROAD, YARD, STATION, POND, KITCHEN, TOWER, ROY, RUN12, wf, shotById, FPS, camAt, SetName, ZAPS, SHEETS, smooth, clamp01 } from "./story";
+import { walk11At, LOOPZAP, FIELD, HILLS, ROAD, YARD, STATION, POND, KITCHEN, TOWER, ROY, RUN12, run2At, wf, shotById, FPS, camAt, SetName, ZAPS, SHEETS, smooth, clamp01 } from "./story";
 import { inst, hdr, ModelName, HdrName } from "./assets";
 import { Bolt, flick } from "./bolt";
 import { Flame, Smoke } from "./flame";
@@ -40,9 +41,9 @@ export class World {
   private sets: Record<SetName, THREE.Group> = { field: new THREE.Group(), hills: new THREE.Group(), road: new THREE.Group(), yard: new THREE.Group(), station: new THREE.Group(), pond: new THREE.Group(), kitchen: new THREE.Group() };
   private domes: Partial<Record<SetName, THREE.Mesh>> = {};
   private bolt: Bolt; private flame!: Flame; private smoke!: Smoke; private towerFire: THREE.MeshBasicMaterial[] = []; private jeep!: THREE.Group;
-  private cloud = new THREE.Group(); private cloudSpr: THREE.Sprite[] = []; private cap!: THREE.Mesh;
+  private cloud3d = new THREE.Group(); private cloud = new THREE.Group(); private cloudSpr: THREE.Sprite[] = []; private cap!: THREE.Mesh;
   private rain!: THREE.LineSegments; private rainBase!: Float32Array;
-  private bucketDesk!: THREE.Group; private bucketField!: THREE.Group; private rod!: THREE.Group; private rodLine!: THREE.Line;
+  private bucketDesk!: THREE.Group; private bucketField!: THREE.Group; private bucketWalk!: THREE.Group; private rod!: THREE.Group; private rodLine!: THREE.Line;
   kTable = new THREE.Vector3(); private kGlow: THREE.MeshStandardMaterial[] = [];
   private frustum = new THREE.Frustum(); private m4 = new THREE.Matrix4(); private v = new THREE.Vector3(); private sph = new THREE.Sphere();
 
@@ -84,11 +85,80 @@ export class World {
       // the stairs zig-zag up one side
       for (let i = 0; i < 6; i++) { const st = box(0.9, 0.08, 2.6, dark, 2.4 - i * 0.08, 0.75 + i * 1.4, i % 2 ? 0.6 : -0.6, T); st.rotation.x = (i % 2 ? -1 : 1) * 0.5; }
     }
+    // ======== density: real 3D pine trees (bark trunk + whorls of needle branches), rocks, around the outdoor sets ========
+    { const barkM = new THREE.MeshStandardMaterial({ map: cvTex(128, 512, (g) => { g.fillStyle = "#4a382a"; g.fillRect(0, 0, 128, 512); for (let i = 0; i < 260; i++) { const x = hh(i, 1) * 128, y = hh(i, 2) * 512, v = 40 + 50 * hh(i, 3); g.fillStyle = `rgb(${v + 20},${v + 8},${v - 6})`; g.fillRect(x, y, 2 + 5 * hh(i, 4), 10 + 40 * hh(i, 5)); } }), roughness: 0.95 });
+      const needleTex = cvTex(512, 256, (g) => { const twig = (x0: number, y0: number, len: number, ang: number, w: number, depth: number) => {
+          const x1 = x0 + Math.cos(ang) * len, y1 = y0 + Math.sin(ang) * len; g.strokeStyle = "#3a2c1e"; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+          for (let t = 0.05; t < 1; t += 0.018) { const px = x0 + (x1 - x0) * t, py = y0 + (y1 - y0) * t, nl = (depth ? 16 : 24) * (1.1 - 0.6 * t);
+            for (const sd of [-1, 1]) { const a2 = ang + sd * (0.75 + 0.35 * hh(Math.floor(t * 999), x0)), v = hh(Math.floor(t * 777) + sd, y0); g.strokeStyle = `rgb(${28 + 30 * v},${58 + 40 * v},${24 + 18 * v})`; g.lineWidth = 2;
+              g.beginPath(); g.moveTo(px, py); g.lineTo(px + Math.cos(a2) * nl, py + Math.sin(a2) * nl); g.stroke(); } }
+          if (depth) for (let k = 1; k < 6; k++) { const t = k / 6.5; twig(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, len * (0.42 - 0.05 * k), ang + (k % 2 ? 0.7 : -0.7), w * 0.5, 0); } };
+        twig(4, 128, 490, 0, 5, 1); });
+      const needleM = new THREE.MeshStandardMaterial({ map: needleTex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.85, vertexColors: true });
+      const rockM = new THREE.MeshStandardMaterial({ color: "#4e4a43", roughness: 0.96 });
+      const jitter = (g: THREE.BufferGeometry, k: number, seed: number) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const n = 1 + k * (hh(Math.round(p.getX(i) * 50) + Math.round(p.getY(i) * 70) * 31 + Math.round(p.getZ(i) * 90) * 17, seed) - 0.5); p.setXYZ(i, p.getX(i) * n, p.getY(i) * n, p.getZ(i) * n); } g.computeVertexNormals(); return g; };
+      const build = (G: THREE.Object3D) => { const nd: THREE.BufferGeometry[] = [], tk: THREE.BufferGeometry[] = [];
+        const pine = (x: number, z: number, h: number, seed: number) => { const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+          const tr = new THREE.CylinderGeometry(h * 0.004, h * 0.026, h, 10, 1); tr.translate(x, h / 2, z); tk.push(tr);
+          const tint = new THREE.Color().setHSL(0.27 + 0.04 * hh(seed, 1), 0.35 + 0.2 * hh(seed, 2), 0.32 + 0.12 * hh(seed, 3));
+          const lv = 10 + Math.floor(3 * hh(seed, 4));
+          for (let i = 0; i < lv; i++) { const u = i / lv, y = h * (0.22 + 0.78 * u), len = h * 0.3 * Math.pow(1 - u, 0.85) + 0.35, nb = u > 0.85 ? 5 : 10;
+            for (let k = 0; k < nb; k++) { const ang = (k / nb) * 6.283 + hh(i * 13 + k, seed) * 0.8 + i * 0.7, droop = -0.25 - 0.35 * (1 - u) - 0.15 * hh(k, seed + i);
+              for (const flat of [true, false]) { const pg = new THREE.PlaneGeometry(len, len * 0.62); pg.translate(len / 2, 0, 0); if (flat) pg.rotateX(-Math.PI / 2);
+                e.set(0, ang, droop, "YZX"); q.setFromEuler(e); m4.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(1, 1, 1)); pg.applyMatrix4(m4);
+                const sh = (0.75 + 0.3 * u) * (0.9 + 0.2 * hh(k, i)), c: number[] = []; for (let v = 0; v < pg.attributes.position.count; v++) c.push(tint.r * 2.2 * sh, tint.g * 2.2 * sh, tint.b * 2.2 * sh);
+                pg.setAttribute("color", new THREE.Float32BufferAttribute(c, 3)); nd.push(pg); } } } };
+        return { pine, done: () => { if (!nd.length) return; const n = new THREE.Mesh(mergeGeometries(nd), needleM), t = new THREE.Mesh(mergeGeometries(tk), barkM); for (const m of [n, t]) { m.castShadow = true; m.receiveShadow = true; G.add(m); } } }; };
+      const rock = (x: number, z: number, s: number, seed: number, p: THREE.Object3D) => { const r = new THREE.Mesh(jitter(new THREE.IcosahedronGeometry(s, 2), 0.35, seed), rockM); r.position.set(x, s * 0.12, z); r.scale.set(1.2, 0.55 + 0.2 * hh(seed, 3), 1); r.rotation.y = hh(seed, 5) * 6; r.castShadow = true; r.receiveShadow = true; p.add(r); };
+      // understory: bushes (clusters of leafy lumps), ferns (crossed alpha fronds), fallen logs; all merged per set
+      const leafM = new THREE.MeshStandardMaterial({ color: "#34502a", roughness: 0.95, vertexColors: true, flatShading: true });
+      const fernM = new THREE.MeshStandardMaterial({ map: cvTex(256, 256, (g) => { g.strokeStyle = "#2f4a22"; g.lineWidth = 3; g.beginPath(); g.moveTo(128, 250); g.quadraticCurveTo(132, 120, 128, 8); g.stroke();
+          for (let i = 0; i < 26; i++) { const y = 240 - i * 9, l = 70 * Math.sin(Math.PI * (i + 2) / 30); for (const sd of [-1, 1]) { g.fillStyle = `rgb(${50 + 20 * hh(i, sd + 2)},${88 + 30 * hh(i, sd + 3)},${36 + 10 * hh(i, sd)})`; g.beginPath(); g.ellipse(128 + sd * l / 2, y - 4, l / 2, 4.5, sd * -0.25, 0, 7); g.fill(); } } }),
+        alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.85 });
+      const logM = new THREE.MeshStandardMaterial({ map: barkM.map, color: "#8a7a68", roughness: 0.95 });
+      const scatter = (G: THREE.Object3D, o: number[], nT: number, nR: number, keep: (x: number, z: number) => boolean, rad: [number, number], seed: number, under = 1) => { const B = build(G);
+        const bush: THREE.BufferGeometry[] = [], fern: THREE.BufferGeometry[] = [], logs: THREE.BufferGeometry[] = [];
+        const ok = (x: number, z: number) => keep(x, z);
+        // big pines in depth (dense far, sparser near), then young pines in front of them
+        for (let i = 0, k = 0; i < nT * 8 && k < nT; i++) { const a = hh(i, seed) * 6.283, d = rad[0] + (rad[1] - rad[0]) * Math.pow(hh(i, seed + 1), 0.7), x = Math.cos(a) * d, z = Math.sin(a) * d; if (!ok(x, z)) continue; B.pine(o[0] + x, o[2] + z, 8 + 10 * hh(i, seed + 2), i + seed); k++; }
+        for (let i = 0, k = 0; i < nT * 4 && k < nT * 0.5; i++) { const a = hh(i, seed + 20) * 6.283, d = rad[0] * 0.6 + (rad[1] * 0.5) * hh(i, seed + 21), x = Math.cos(a) * d, z = Math.sin(a) * d; if (!ok(x, z)) continue; B.pine(o[0] + x, o[2] + z, 2.2 + 3 * hh(i, seed + 22), i + seed + 500); k++; }
+        B.done();
+        for (let i = 0, k = 0; i < nR * 6 && k < nR; i++) { const a = hh(i, seed + 5) * 6.283, d = 2.5 + 12 * hh(i, seed + 6), x = Math.cos(a) * d, z = Math.sin(a) * d; if (!ok(x, z)) continue; rock(o[0] + x, o[2] + z, 0.25 + 0.5 * hh(i, seed + 7), i + seed * 3, G); k++; }
+        if (!under) return;
+        for (let i = 0, k = 0; i < 400 && k < 70 * under; i++) { const a = hh(i, seed + 30) * 6.283, d = 2.2 + 22 * Math.pow(hh(i, seed + 31), 0.8), x = Math.cos(a) * d, z = Math.sin(a) * d; if (!ok(x, z)) continue; k++;
+          const s = 0.35 + 0.5 * hh(i, seed + 32), tint = 0.75 + 0.5 * hh(i, seed + 33);
+          for (let j = 0; j < 7; j++) { const g = jitter(new THREE.IcosahedronGeometry(s * (0.45 + 0.35 * hh(j, i)), 2), 0.5, i * 7 + j); g.translate(o[0] + x + (hh(j, i + 1) - 0.5) * s * 1.6, s * (0.35 + 0.5 * hh(j, i + 2)), o[2] + z + (hh(j, i + 3) - 0.5) * s * 1.2);
+            const c: number[] = []; for (let v = 0; v < g.attributes.position.count; v++) c.push(0.9 * tint, (1.0 + 0.1 * hh(v, j)) * tint, 0.8 * tint); g.setAttribute("color", new THREE.Float32BufferAttribute(c, 3)); bush.push(g); } }
+        for (let i = 0, k = 0; i < 500 && k < 120 * under; i++) { const a = hh(i, seed + 40) * 6.283, d = 1.8 + 16 * Math.pow(hh(i, seed + 41), 0.9), x = Math.cos(a) * d, z = Math.sin(a) * d; if (!ok(x, z)) continue; k++;
+          const s = 0.5 + 0.5 * hh(i, seed + 42); for (let j = 0; j < 3; j++) { const g = new THREE.PlaneGeometry(0.9 * s, 0.9 * s); g.translate(0, 0.38 * s, 0); g.rotateX(-0.3); g.rotateY(j * 2.1 + hh(i, seed + 43) * 3); g.translate(o[0] + x, 0, o[2] + z); fern.push(g); } }
+        for (let i = 0, k = 0; i < 80 && k < 6 * under; i++) { const a = hh(i, seed + 50) * 6.283, d = 4 + 14 * hh(i, seed + 51), x = Math.cos(a) * d, z = Math.sin(a) * d; if (!ok(x, z)) continue; k++;
+          const L = 2 + 3 * hh(i, seed + 52), g = new THREE.CylinderGeometry(0.12 + 0.08 * hh(i, 3), 0.16 + 0.1 * hh(i, 4), L, 12); g.rotateZ(Math.PI / 2); g.rotateY(hh(i, seed + 53) * 6.283); g.translate(o[0] + x, 0.15, o[2] + z); logs.push(g); }
+        const add = (gs: THREE.BufferGeometry[], m: THREE.Material) => { if (!gs.length) return; const me = new THREE.Mesh(mergeGeometries(gs), m); me.castShadow = true; me.receiveShadow = true; G.add(me); };
+        add(bush, leafM); add(fern, fernM); add(logs, logM); };
+      // hills: a dense forest all round the trail, the tower clearing and the ridge; keep his path and the camera lanes open
+      const T = [TOWER[0] - HILLS[0], TOWER[2] - HILLS[2]];
+      const lane = (x: number, z: number) => { const ax = -0.4, az = -3.2, bx = T[0], bz = T[1], vx = bx - ax, vz = bz - az, L2 = vx * vx + vz * vz, u = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / L2)); return Math.hypot(x - ax - u * vx, z - az - u * vz) < 3.2 + 3 * u; };
+      const hillsKeep = (x: number, z: number) => !lane(x, z) && !(Math.abs(x - 0.1) < 2.2 && z > -5 && z < 7) && !(Math.abs(x) < 6 && Math.abs(z) < 1.6) && Math.hypot(x - T[0], z - T[1]) > 4.5 && !(x > -12 && x < 4 && z > -26 && z < -18 && Math.abs(x - T[0]) < 3) && !(x > -6 && x < 3.5 && z > -2.5 && z < 5);
+      scatter(this.sets.hills, HILLS, 150, 18, hillsKeep, [5, 45], 11);
+      // field: a thick tree line behind and to the sides, a few lone pines, bushes (the running lane and the two-shot stay open)
+      scatter(this.sets.field, FIELD, 110, 12, (x, z) => (z < -7 || Math.abs(x) > 8) && !(Math.abs(z) < 2.5 && Math.abs(x) < 9), [9, 50], 23, 0.7);
+      // the mountain road: forest right up to both sides of the road
+      scatter(this.sets.road, ROAD, 130, 10, (x, z) => Math.abs(z + 0.3) > 3.6 && !(z > -3.5 && z < 9 && Math.abs(x) < 7), [4.5, 35], 37);
+      // the pond: forest on the far shore and around
+      scatter(this.sets.pond, POND, 80, 6, (x, z) => (z < -5 || Math.abs(x) > 5) && !(Math.abs(x) < 4 && z > -1 && z < 7), [7, 30], 51, 0.8);
+    }
+    // ======== the little storm cloud that keeps coming back (a real 3D cumulus of soft shaded lumps, dark underside) ========
+    { const top = new THREE.MeshStandardMaterial({ color: "#8e939c", roughness: 1 }), bot = new THREE.MeshStandardMaterial({ color: "#4c5058", roughness: 1 });
+      const lumps: THREE.BufferGeometry[] = [], under: THREE.BufferGeometry[] = [];
+      for (let i = 0; i < 46; i++) { const a = hh(i, 61) * 6.283, r = 1.05 * Math.sqrt(hh(i, 62)), y = 0.55 * hh(i, 63) * (1 - r * 0.5), s = 0.32 + 0.3 * hh(i, 64) * (1 - r * 0.4);
+        const g = new THREE.IcosahedronGeometry(s, 3); g.translate(Math.cos(a) * r * 1.3, y, Math.sin(a) * r * 0.7); (y < 0.12 ? under : lumps).push(g); }
+      const m1 = new THREE.Mesh(mergeGeometries(lumps), top), m2 = new THREE.Mesh(mergeGeometries(under), bot); for (const m of [m1, m2]) { m.castShadow = true; this.cloud3d.add(m); }
+      this.sets.field.add(this.cloud3d); this.cloud3d.visible = false; }
     // ======== the road: the ranger's jeep ========
     { const G = this.sets.road; this.jeep = new THREE.Group(); G.add(this.jeep); inst("jeep", { l: 4.0 }, 0, 0, 0, 0, this.jeep);
-      const tire = std("#1c1c1e", 0.85), hub = std("#c9ccd0", 0.35, 0.8);
+      const tire = std("#1c1c1e", 0.85), hub = std("#4a4c50", 0.5, 0.6);
       for (const [wx, wz] of [[1.32, 0.78], [1.32, -0.78], [-1.25, 0.78], [-1.25, -0.78]] as const) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.37, 0.26, 28), tire); w.rotation.x = Math.PI / 2; w.position.set(wx, 0.37, wz); this.jeep.add(w);
-        const h = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.27, 20), hub); h.rotation.x = Math.PI / 2; h.position.set(wx, 0.37, wz); this.jeep.add(h); }
+        const h = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.27, 20), hub); h.rotation.x = Math.PI / 2; h.position.set(wx, 0.37, wz); this.jeep.add(h); }
       this.jeep.traverse((o) => { const me = o as THREE.Mesh; if (!me.isMesh) return; me.castShadow = true; me.receiveShadow = true;
         const ms = Array.isArray(me.material) ? me.material : [me.material]; const mm = ms.map((x) => { const c = (x as THREE.MeshStandardMaterial).clone(); const hsl = { h: 0, s: 0, l: 0 }; c.color.getHSL(hsl);
           if (c.map || (hsl.h > 0.5 && hsl.h < 0.7 && hsl.s > 0.25)) c.color.set("#7d8a5a"); return c; }); me.material = mm.length === 1 ? mm[0] : mm; });
@@ -108,6 +178,7 @@ export class World {
       inst("typewriter", { w: 0.42 }, STATION[0] - 0.35, 0.78, STATION[2] - 0.1, 0.2, G);
       this.bucketDesk = this.bucket(); this.bucketDesk.position.set(STATION[0] + 0.12, 0.78, STATION[2] + 0.08); G.add(this.bucketDesk); }
     this.bucketField = this.bucket(); this.sets.field.add(this.bucketField);
+    this.bucketWalk = this.bucket(); this.sets.hills.add(this.bucketWalk);
     // ======== the pond: dark rippling water + the fishing rod ========
     { const G = this.sets.pond;
       const rip = cvTex(512, 512, (g) => { g.fillStyle = "#808080"; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 60; i++) { g.strokeStyle = `rgba(${hh(i, 1) < 0.5 ? 255 : 0},${hh(i, 1) < 0.5 ? 255 : 0},${hh(i, 1) < 0.5 ? 255 : 0},0.12)`; g.lineWidth = 2 + 4 * hh(i, 2); g.beginPath(); g.ellipse(hh(i, 3) * 512, hh(i, 4) * 512, 20 + 60 * hh(i, 5), 6 + 14 * hh(i, 6), 0, 0, 7); g.stroke(); } });
@@ -180,8 +251,9 @@ export class World {
       if (id === 7) tgt = World.jeepAt(f).add(V(0.2, 1.9, 0));
       if (id === 10) tgt = add3(STATION, [0, 1.9, -0.55]);
       if (id === 13 || id === 15) tgt = add3(FIELD, roy).add(V(0, 1.9, 0));
+      if (id === 2) { const p = run2At(z); tgt = add3(FIELD, [p[0] + 1.3, 0.05, p[2] - 0.4]); } // it lands right behind his heels
       const top = tgt.clone().add(V(14 * (hh(z, 1) - 0.5), 70, -30 - 10 * hh(z, 2)));
-      this.bolt.set(`${id}:${z}:${n}`, top, tgt, z + 3, id === 1 ? 1.3 : 1); zpos = tgt; } }
+      this.bolt.set(`${id}:${z}:${n}`, top, tgt, z + 3, id >= 101 && id <= 107 ? 1.3 : 1); zpos = tgt; } }
     if (indoor && id === 10) { /* the bolt comes through the roof: the dome hides the sky, so draw it from the ceiling */ }
     this.bolt.show(indoor && id !== 10 ? 0 : zk);
     let sheet = 0; for (const [a, sid] of SHEETS) if (sid === id) sheet = Math.max(sheet, flick(f - a) * 0.7);
@@ -190,14 +262,14 @@ export class World {
     const envOf: Record<SetName, HdrName> = { field: "field", hills: "hills", road: "road", yard: "hills", station: "station", pond: "forest", kitchen: "road" };
     scene.environment = hdr(envOf[set]);
     const storm = indoor ? 1 : set === "road" ? 0.5 : set === "yard" ? 0.6 : 0.3;
-    scene.environmentIntensity = (set === "kitchen" ? 0.5 : indoor ? 0.75 : 0.45 * storm + 0.25) + (id === 1 ? 1.0 : 2.2) * fl;
+    scene.environmentIntensity = (set === "kitchen" ? 0.5 : indoor ? 0.75 : 0.45 * storm + 0.25) + 2.2 * fl;
     scene.background = new THREE.Color("#101216"); scene.fog = indoor ? null : new THREE.FogExp2(set === "road" ? "#0e1218" : "#565e6a", set === "road" ? 0.018 : 0.012);
     const d = this.domes[set]; if (d) { const m = d.material as THREE.MeshBasicMaterial, b = storm + 1.6 * fl; if (indoor) m.color.setRGB(b, b, b); else m.color.setRGB(b * 0.95, b * 0.98, b * 1.06); }
     const tgt = V(c.look[0], Math.max(0, Math.min(c.look[1], 2)), c.look[2]);
     this.key.position.copy(tgt).add(V(4, 10, 5)); this.key.target.position.copy(tgt);
     this.key.color.set(indoor ? L.sunCol : "#cfd8e8"); this.key.intensity = (indoor ? 1.2 : 0.55) + 4 * fl;
     this.hemi.intensity = 0.25 + 0.6 * fl;
-    const sc = this.key.shadow.camera, big = id === 5 || id === 7 || id === 9 || id === 12 ? 14 : 6; sc.left = -big; sc.right = big; sc.top = big; sc.bottom = -big; sc.near = 0.5; sc.far = 60; sc.updateProjectionMatrix();
+    const sc = this.key.shadow.camera, big = id === 5 || id === 7 || id === 9 || id === 12 || id === 2 || id === 3 || id === 301 ? 14 : 6; sc.left = -big; sc.right = big; sc.top = big; sc.bottom = -big; sc.near = 0.5; sc.far = 60; sc.updateProjectionMatrix();
     this.key.shadow.bias = -0.0004; this.key.shadow.normalBias = 0.02;
     this.flash.intensity = zpos ? 600 * zk : 0; if (zpos) this.flash.position.copy(zpos).add(V(0, 1.5, 1.5));
     CHAR.uCharTint.value.set(...L.charTint).multiplyScalar(1 + 0.8 * fl); CHAR.uCharShade.value = L.charShade; CHAR.uGrad.value = L.charGrad;
@@ -206,10 +278,11 @@ export class World {
     { const o = World.org(set); this.cap.visible = !indoor && set !== "yard"; this.cap.position.set(o[0], 0, o[2]); (this.cap.material as THREE.MeshBasicMaterial).color.set("#4a515c").multiplyScalar(1 + 2.2 * fl); }
     this.kGlow.forEach((m) => { m.emissive.setRGB(0.05 + 3 * fl, 0.06 + 3.1 * fl, 0.1 + 3.4 * fl); m.emissiveIntensity = 1; });
     // ---- props per shot ----
-    { const flick2 = 2.2 + 0.8 * Math.sin(f * 1.3) + 0.5 * Math.sin(f * 3.1); this.towerFire.forEach((m, i) => m.color.set("#ff8a2a").multiplyScalar(id === 5 || id === 3 ? flick2 * (0.8 + 0.2 * Math.sin(f * 0.7 + i)) : 0.05)); }
-    { const jp = World.jeepAt(f); this.jeep.position.copy(id === 7 || id === 8 ? (id === 8 ? World.jeepAt(wf(62) + 12) : jp) : V(ROAD[0] - 5, 0, ROAD[2])); this.jeep.rotation.y = 0;
+    { const flick2 = 2.2 + 0.8 * Math.sin(f * 1.3) + 0.5 * Math.sin(f * 3.1); this.towerFire.forEach((m, i) => m.color.set("#ff8a2a").multiplyScalar(id === 5 || id === 101 ? flick2 * (0.8 + 0.2 * Math.sin(f * 0.7 + i)) : 0.05)); }
+    { const jp = World.jeepAt(f); this.jeep.position.copy(id === 7 || id === 8 ? (id === 8 ? World.jeepAt(wf(62) + 12) : jp) : id === 102 ? V(ROAD[0] - 5.4, 0, ROAD[2] - 2.6) : V(ROAD[0] - 5, 0, ROAD[2])); this.jeep.rotation.y = 0;
       if (id === 7 && f >= wf(62) - 1) this.jeep.rotation.z = 0.02 * Math.sin((f - wf(62)) * 2) * Math.exp(-(f - wf(62)) / 8); }
-    this.bucketDesk.visible = id === 11;
+    this.bucketDesk.visible = false;
+    { const B = this.bucketWalk; B.visible = id === 11; if (id === 11) { const p = add3(HILLS, walk11At(f)); const stop = f >= wf(104); B.position.set(p.x + (stop ? 0.32 : 0.12), stop ? 0.62 : 0.42 + 0.02 * Math.sin(f * 0.9), p.z + 0.12); B.rotation.set(0, 0, 0); } }
     { const B = this.bucketField; B.visible = id === 14; const p = add3(FIELD, ROY[14]); const up = id === 14 ? smooth((f - (wf(124) - 10)) / 8) : 0;
       B.position.set(p.x + 0.35 - 0.32 * up, 1.95 * up, p.z + 0.15); B.rotation.set(0, 0, -2.6 * up); }
     // the fishing rod in his hands, the line into the water (it whips with the strike; the bear takes the fish)
@@ -219,9 +292,10 @@ export class World {
       const end = id === 17 && f >= wf(163) ? tip.clone().add(V(0.1, -0.6, 0.1)) : V(tip.x - 0.3, 0.04, tip.z - 0.6);
       (this.rodLine.geometry as THREE.BufferGeometry).setFromPoints([tip, end]); }
     // the storm cloud: chases him across the field (12), sits right over him (13, 15)
-    { const show = id === 12 || id === 13 || id === 15 || id === 2 || id === 14 || id === 1 || id === 4 || id === 3 || id === 16; this.cloud.visible = show;
-      if (show) { const r = id === 12 ? (() => { const u = clamp01((f - wf(107)) / (wf(116) - wf(107))), a = RUN12[0], b = RUN12[1]; return V(a[0] + (b[0] - a[0]) * Math.max(0, u - 0.15), 0, 0); })() : add3([0, 0, 0], ROY[id] ?? [0, 0, 0]);
-        const o = World.org(set); this.cloud.position.set(o[0] + r.x, id === 4 || id === 3 ? 9 : 6.5, o[2] + r.z - (id === 3 || id === 4 ? 6 : 1));
+    { this.cloud3d.visible = id === 15; if (id === 15) { const r = add3(FIELD, ROY[15]); this.cloud3d.position.set(r.x + 1.5, 2.05 + 0.06 * Math.sin(f * 0.08), r.z - 0.3); this.cloud3d.rotation.y = 0.2 + 0.03 * Math.sin(f * 0.05); }
+      const show = id === 12 || id === 13 || id === 2 || id === 14 || id === 105 || id === 4 || (id === 3 && f > wf(29)) || id === 16; this.cloud.visible = show;
+      if (show) { const r = id === 2 ? (() => { const p = run2At(f); return V(p[0] + 2.2, 0, 0); })() : id === 12 ? (() => { const u = clamp01((f - wf(107)) / (wf(116) - wf(107))), a = RUN12[0], b = RUN12[1]; return V(a[0] + (b[0] - a[0]) * Math.max(0, u - 0.15), 0, 0); })() : add3([0, 0, 0], ROY[id] ?? [0, 0, 0]);
+        const o = World.org(set); this.cloud.scale.setScalar(id === 15 ? 0.32 : 1); this.cloud.position.set(o[0] + r.x + (id === 15 ? 1.6 : 0), id === 4 || id === 3 ? 9 : id === 15 ? 2.3 : 6.5, o[2] + r.z - (id === 3 || id === 4 ? 9 : id === 15 ? 0.4 : 1));
         this.cloudSpr.forEach((sp, i) => { sp.material.color.setScalar(0.75 + 1.6 * fl + 0.05 * Math.sin(f * 0.05 + i)); sp.position.x += 0.004 * Math.sin(f * 0.02 + i); }); } }
     // rain: streaks falling around the camera
     { const on = !indoor && set !== "yard"; this.rain.visible = on;

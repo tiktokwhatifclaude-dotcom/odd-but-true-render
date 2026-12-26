@@ -1,3 +1,1 @@
-# Which video to render: <CompositionId> <frames> <pieces>
-# Change this line and push -> GitHub renders it and gives you an MP4 under Actions > the run > Artifacts.
-BridgeShort 1329 14
+LightShort 1790 18

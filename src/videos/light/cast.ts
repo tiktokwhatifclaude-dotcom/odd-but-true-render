@@ -221,7 +221,7 @@ const blob = (out: Stage, x: number, y: number, z: number, sc = 1, k = 1) => {
 export type Bit = { x: number; y: number; z: number; q: number; kind: "metal" | "glass" | "wood" | "spark" | "brass" | "tv"; seed: number };
 export type SmokeCol = { x: number; y: number; z: number; age: number; size: number; dark: number };
 export type Stage = { places: Place[]; fx: FxPlace[]; bits: Bit[]; fireAt?: V3; fireW?: number; smokes: SmokeCol[] };
-import { W, wf, V3 as V3t, FIELD, HILLS, ROAD, YARD, STATION, POND, KITCHEN, ROY, RUN5, RUN12, ZAPS, hairFire, zapIn } from "./story";
+import { W, wf, V3 as V3t, FIELD, HILLS, ROAD, YARD, STATION, POND, KITCHEN, ROY, RUN5, RUN12, RUN2, HIKE, hikeAt, WALK11, walk11At, ZAPS, hairFire, zapIn } from "./story";
 import { fxSteamCloud, fxFlame, fxSplash, fxPuff } from "./toon";
 import { perform, applyFront, Beat } from "./acting";
 import { fxBear } from "./bear";
@@ -290,19 +290,44 @@ export const stage = (id: number, t: number, f: number, cam: CamInfo, wi?: World
   const FX = (key: string, cw: number, ch: number, draw: (p: Pen) => void, x: number, y: number, z: number, w: number, h: number, soft = false, rot = 0) => out.fx.push({ key, cw, ch, draw, x, y, z, w, h, soft, rot });
   const near = (p: V3t, toward: number, side = 0, up = 0): V3t => { const dx = cam.pos.x - p[0], dz = cam.pos.z - p[2], d = Math.hypot(dx, dz) || 1;
     return [p[0] + toward * dx / d + side * cam.right.x, p[1] + up, p[2] + toward * dz / d + side * cam.right.z]; };
-  type ActOpts = { kick?: (t: number) => number; shadow?: boolean; amp?: number; gestures?: boolean; mode?: "stand" | "chair" | "sit"; scale?: number; jit?: number; noAct?: boolean };
+  type ActOpts = { kick?: (t: number) => number; shadow?: boolean; amp?: number; gestures?: boolean; mode?: "stand" | "chair" | "sit"; scale?: number; jit?: number; noAct?: boolean;
+    /** the point (world) this character is turned toward: decides front / 3-4 / profile / back, like the reference */
+    face?: V3t;
+    /** frame windows in which THIS character speaks: the mouth follows the narration's syllables */
+    talk?: [number, number][];
+    /** a sweat drop (0..1 slide) */
+    sweat?: number;
+    /** opt back in to the old automatic body acting (off by default: bodies stay still unless the shot says otherwise) */
+    act?: boolean };
+  /** mouth opening at frame f for someone speaking in the windows: open/close on every syllable of the words said, shut between words */
+  const talkAt = (f: number, wins?: [number, number][]) => {
+    if (!wins || !wins.some(([a, b]) => f >= a && f < b)) return 0;
+    const t = f / FPS; for (const w of W) if (t >= w.s && t < w.e) return 0.15 + 0.85 * Math.abs(Math.sin(Math.PI * (t - w.s) / 0.12));
+    return 0;
+  };
+  /** which way a card is drawn when the character looks at a point: front (0 / 3-4 left or right), profile, or from behind */
+  const viewTo = (x: number, z: number, tgt?: V3t): { kind: "front" | "side" | "back"; facing: -1 | 0 | 1; mirror: boolean } => {
+    if (!tgt) return { kind: "front", facing: 0, mirror: false };
+    const dx = tgt[0] - x, dz = tgt[2] - z, L = Math.hypot(dx, dz) || 1, tx = cam.pos.x - x, tz = cam.pos.z - z, tl = Math.hypot(tx, tz) || 1;
+    const c = (dx * tx + dz * tz) / (L * tl), lat = (dx * cam.right.x + dz * cam.right.z) / L;
+    if (c < -0.45) return { kind: "back", facing: 0, mirror: false };
+    if (c < 0.42) return { kind: "side", facing: 0, mirror: lat < 0 };
+    return { kind: "front", facing: Math.abs(lat) > 0.22 ? (lat > 0 ? 1 : -1) : 0, mirror: false };
+  };
   const actor = (i: number, o: Outfit, okey: string, root: (t: number) => V3t, fo: FrontOpts, keys: [number, Expr][], ao: ActOpts = {}) => {
     const [x, y, z] = root(t), mode = ao.mode ?? "stand";
-    const phys = physOf(cam, root, t, ao.kick, 1);
-    const pf = perform(i, f, beatsOf(keys, sh.a, sh.b, ao.gestures ?? (mode === "stand" && !fo.pose)), 0.5 * (ao.amp ?? 1), 2, 0.4);
-    let fo2: FrontOpts = { mode, expr: exprAt(keys, f), phys, facing: 0, look: 0, ...fo };
-    if (!ao.noAct) fo2 = applyFront(fo2, pf);
-    if (fo.expr) fo2.expr = fo.expr;
+    const phys = physOf(cam, root, t, ao.kick, ao.act ? 1 : 0.35);
+    const ex = exprAt(keys, f), talk = talkAt(f, ao.talk), lid = fo.blink ?? lidAt(t, i, keys.map(([k]) => k / FPS).filter((s) => s > 0));
+    const v = viewTo(x, z, ao.face);
+    let fo2: FrontOpts = { mode, expr: ex, phys, facing: v.facing, look: 0, talk, sweat: ao.sweat, ...fo, blink: lid };
+    if (fo.facing === undefined) fo2.facing = v.facing;
+    if (v.kind === "back") fo2.back = true;
+    if (ao.act) { const pf = perform(i, f, beatsOf(keys, sh.a, sh.b, ao.gestures ?? false), 0.5 * (ao.amp ?? 1), 2, 0.4); fo2 = applyFront(fo2, pf); if (fo.expr) fo2.expr = fo.expr; }
     if (fo.pose) { fo2.pose = fo.pose; fo2.poseK = fo.poseK ?? 1; }
-    fo2.blink = fo.blink ?? lidOf(i, f, pf.swaps);
-    if (mode === "stand" && !ao.noAct) fo2.crouch = (fo.crouch ?? 0) + 8 * pf.bounce;
     const jx = ao.jit ? ao.jit * Math.sin(f * 2.9 + i) : 0;
-    const p = person(cam, who(i, o, okey), x + jx * cam.right.x, y, z + jx * cam.right.z, FRONT, fo2, {}, ao.scale ?? 1);
+    const view = v.kind === "side" && mode === "stand" && !fo.pose ? { side: true, mirror: v.mirror } : FRONT;
+    const so: SideOpts = { mode: "stand", expr: fo2.expr, blink: lid, talk, sweat: ao.sweat, phys };
+    const p = person(cam, who(i, o, okey), x + jx * cam.right.x, y, z + jx * cam.right.z, view, fo2, so, ao.scale ?? 1);
     P(p, ao.shadow ?? mode === "stand");
     return p;
   };
@@ -317,7 +342,7 @@ export const stage = (id: number, t: number, f: number, cam: CamInfo, wi?: World
   };
   const still = (p: V3t) => () => p;
   const add = (a: V3t, b: V3t): V3t => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-  const org = { 1: FIELD, 2: FIELD, 3: HILLS, 4: HILLS, 5: HILLS, 6: HILLS, 7: ROAD, 8: ROAD, 9: YARD, 10: STATION, 11: STATION, 12: FIELD, 13: FIELD, 14: FIELD, 15: FIELD, 16: POND, 17: POND, 18: POND, 19: HILLS, 20: KITCHEN }[id] as V3t;
+  const org = { 101: HILLS, 102: ROAD, 103: YARD, 104: STATION, 105: FIELD, 106: POND, 107: KITCHEN, 301: HILLS, 302: HILLS, 1: FIELD, 2: FIELD, 3: HILLS, 4: HILLS, 5: HILLS, 6: HILLS, 7: ROAD, 8: ROAD, 9: YARD, 10: STATION, 11: HILLS, 12: FIELD, 13: FIELD, 14: FIELD, 15: FIELD, 16: POND, 17: POND, 18: POND, 19: HILLS, 20: KITCHEN }[id] as V3t;
   const at = (rel: V3t) => add(org, rel);
   // after a strike in this shot: soot on his face + smoke rising off him
   const z = (() => { let last = -1; for (const [zf, sid] of ZAPS) if (sid === id && f >= zf) last = zf; return last; })();
@@ -330,107 +355,123 @@ export const stage = (id: number, t: number, f: number, cam: CamInfo, wi?: World
   const zr = zapIn(id, f), struck = zr && zr.q < 8; // the frames the bolt is in him: arms flung out, jitter
   const ROYP = ROY[id] ? at(ROY[id]) : at([0, 0, 0]);
   switch (id) {
-    case 1: // HOOK: the bolt is in him on frame 1
-      actor(1, R, rk, still(ROYP), { pose: f < 10 ? "flail" : undefined }, [[0, "shock"], [14, "dazed"], [wf(6) - 2, "shock"], [wf(6) + 10, "blank"]], { jit: f < 10 || struck ? 0.02 : 0, gestures: false, kick: hop(0.0, 0.05) });
-      smoke(ROYP, 4, 90); break;
-    case 2: // the sky has a problem with him: he looks up at it
-      actor(1, R, rk, still(ROYP), { headTilt: -6 }, [[0, "nervous"], [wf(18), "uhoh"], [wf(20), "nervous"]], { gestures: false });
-      break;
-    case 3: // proud ranger in the hills
-      actor(1, ROYO, "roy", still(ROYP), {}, [[0, "smile"], [wf(26), "joy"], [wf(31), "grin"]], {});
-      break;
-    case 4:
-      actor(1, ROYO, "roy", still(ROYP), {}, [[0, "smile_closed"], [wf(39), "grin"]], { gestures: false });
-      break;
-    case 5: { // runs out of the burning tower toward us... ZAP
-      const zf = ZAPS.find(([, s]) => s === 5)![0];
-      if (f < zf) runner(1, ROYO, "roy", at(RUN5[0]), at(RUN5[1]), wf(42) / FPS, zf / FPS, [[0, "shock"]], {});
-      else { actor(1, ROY_SOOT, "roys", still(at(RUN5[1])), { pose: struck ? "flail" : undefined }, [[0, "shock"], [zf + 10, "dazed"]], { jit: struck ? 0.02 : 0, gestures: false }); smoke(at(RUN5[1]), zf); }
-      // the tower burning: smoke rolling off its cabin
+    case 101: case 102: case 103: case 104: case 105: case 106: case 107: { // HOOK: seven places. He is busy with something (turned to it), the bolt lands, he jolts, then stands there dazed and smoking
+      const k = id - 101, s0 = ZAPS.find(([, sid]) => sid === id)![0];
+      const P0 = id === 107 && wi ? [wi.kTable.x + 0.1, 0, wi.kTable.z - 0.15] as V3t : ROYP;
+      const before: Expr[] = ["determined", "whistle", "smile_closed", "smug", "curious", "joy", "blank"];
+      const after: Expr[] = ["dazed", "stunned", "dazed", "stunned", "dazed", "stunned", "dazed"];
+      const doing = (["camera", "grip", "hold", undefined, undefined, undefined, "mug"] as (FrontOpts["pose"] | undefined)[])[k];
+      const look: V3t[] = [[5, 0, -3], [-1, 0, -2.7], [-1.2, 0, -0.6], [0.4, 0, 2.5], [-3, 0, 0], [-1.5, 0, -1.2], [0.2, 0, 2.5]];
+      const camAt: V3t = [cam.pos.x, 0, cam.pos.z];
+      if (k === 4 && f < s0) runner(1, ROYO, "roy", add(P0, [1.0, 0, 0.1]), P0, sh.a / FPS, s0 / FPS, [[0, before[k]]]);
+      else actor(1, f < s0 ? ROYO : ROY_SOOT, f < s0 ? "roy" : "roys", still(P0), { pose: f < s0 ? doing : undefined, crouch: struck ? 14 : 0, mode: k === 3 ? "chair" : undefined } as FrontOpts,
+        [[0, before[k]], [s0, "shock"], [s0 + 5, after[k]]], { face: f < s0 ? add(P0, look[k]) : camAt, jit: struck ? 0.03 : 0, mode: k === 3 ? "chair" : "stand" });
+      smoke(P0, s0 + 2, 40); if (k === 5 && f > s0 + 4) fire(P0);
+      break; }
+    case 2: { // the sky has a personal problem with him: he RUNS (profile, a real stride), the storm cloud right behind him, bolts at his heels
+      runner(1, ROYO, "roy", at(RUN2[0]), at(RUN2[1]), wf(8) / FPS, wf(22) / FPS, [[0, "shock"], [wf(19), "gasp"]]);
+      break; }
+    case 3: { // the park ranger walks up the trail, past us, and stops at the ridge edge: hands on his hips, looking out at HIS mountains (seen from behind)
+      const stop = wf(30), p = at(hikeAt(f));
+      if (f < stop) runner(1, ROYO, "roy", at(HIKE[0]), at(HIKE[1]), wf(22) / FPS, stop / FPS, [[0, "determined"], [wf(25), "smile_closed"]]);
+      else actor(1, ROYO, "roy", still(p), {}, [[0, "smile_closed"]], { face: add(p, [-3, 0, -12]) });
+      break; }
+    case 4: { // "under the clouds": still looking out at the view, the black clouds rolling over. "Genius.": he has turned to us, proud
+      const p = at(HIKE[1]), g = wf(39) - 4;
+      actor(1, ROYO, "roy", still(p), {}, [[0, "smile_closed"], [g, "smug"]], { face: f < g ? add(p, [-3, 0, -12]) : [cam.pos.x, 0, cam.pos.z] });
+      break; }
+    case 5: { // runs out of the burning tower toward us (a real run), ZAP: he jolts, then stands there stiff and dazed, smoking
+      const zf = ZAPS.find(([, s]) => s === 5)![0], end = at(RUN5[1]);
+      if (f < zf) runner(1, ROYO, "roy", at(RUN5[0]), end, wf(42) / FPS, zf / FPS, [[0, "shock"]], {});
+      else { actor(1, ROY_SOOT, "roys", still(end), { crouch: struck ? 14 : 0 }, [[0, "shock"], [zf + 6, "dazed"]], { jit: struck ? 0.03 : 0, face: [cam.pos.x, 0, cam.pos.z] }); smoke(end, zf); }
       out.smokes.push({ x: HILLS[0] - 9, y: 11.5, z: HILLS[2] - 24, age: 0.4, size: 6, dark: 0.9 }, { x: HILLS[0] - 8.2, y: 11.2, z: HILLS[2] - 23.6, age: 0.5, size: 4.5, dark: 0.8 });
       break;
     }
-    case 6: // the shoe with a sunroof: close on his feet, the burnt hole, smoke
-      actor(1, ROY_SOOT, "roys", still(ROYP), {}, [[0, "dazed"]], { noAct: true });
-      { const m = near([ROYP[0] + 0.07, 0.07, ROYP[2]], 0.12, 0.05); FX("hole", 200, 120, fxHole, m[0], m[1], m[2], 0.13, 0.08);
-        out.smokes.push({ x: m[0], y: 0.1, z: m[2], age: 0.3, size: 0.22, dark: 0.5 }); }
-      break;
-    case 7: { // in the jeep: he is at the wheel (a card in the driver's seat), ZAP
+    case 6: { // still dazed; the camera tilts down to the shoe: the burnt hole, smoke
+      actor(1, ROY_SOOT, "roys", still(ROYP), {}, [[0, "dazed"], [wf(55), "blank"]], { face: [cam.pos.x, 0, cam.pos.z] });
+      const m = near([ROYP[0] + 0.07, 0.07, ROYP[2]], 0.12, 0.05); FX("hole", 200, 120, fxHole, m[0], m[1], m[2], 0.13, 0.08);
+      out.smokes.push({ x: m[0], y: 0.1, z: m[2], age: 0.3, size: 0.22, dark: 0.5 });
+      break; }
+    case 7: case 8: { // at the wheel of his jeep, hands on the wheel, looking at the road ahead (= at us); ZAP; then (8) just sitting there, singed
       const jp = (globalThis as any).__JEEP as ((f: number) => { x: number; y: number; z: number }) | undefined;
-      const p = jp ? jp(f) : { x: ROAD[0], y: 0, z: ROAD[2] }; const seat: V3t = [p.x + 0.0, 0.42, p.z - 0.42];
-      actor(1, R, rk, still(seat), { mode: "chair" } as FrontOpts, [[0, "smile_closed"], [wf(61), "whistle"], [wf(62), "shock"]], { mode: "chair", shadow: false, jit: struck ? 0.02 : 0, gestures: false, scale: 0.95 });
-      if (z >= 0) smoke(seat, z, 60);
+      const p = jp ? jp(f) : { x: ROAD[0], y: 0, z: ROAD[2] }; const seat: V3t = [p.x, 0.42, p.z - 0.42];
+      const keys: [number, Expr][] = id === 7 ? [[0, "smile_closed"], [wf(61), "whistle"], [wf(62) - 1, "shock"], [wf(62) + 6, "stunned"]] : [[0, "dazed"], [wf(64), "blank"], [wf(66), "uhoh"]];
+      actor(1, id === 8 || z >= 0 ? ROY_SOOT : ROYO, id === 8 || z >= 0 ? "roys" : "roy", still(seat), { mode: "chair", pose: "grip" } as FrontOpts, keys, { mode: "chair", shadow: false, jit: struck ? 0.02 : 0, scale: 0.95 });
+      if (id === 7 && z >= 0) smoke(seat, z, 60); if (id === 8) smoke(seat, wf(63) - 20, 200);
       break;
     }
-    case 8: { // eyebrows: gone. Close on his face, smoking, blinking
-      actor(1, ROY_SOOT, "roys", still(ROYP), {}, [[0, "dazed"], [wf(64), "blank"], [wf(66), "uhoh"]], { gestures: false, amp: 0.7 });
-      smoke(ROYP, wf(63) - 20, 200); break;
-    }
-    case 9: // gardening at home: the lightning found his address
-      actor(1, R, rk, still(ROYP), { pose: struck ? "flail" : "hold" }, [[0, "smile_closed"], [wf(74), "curious"], [z >= 0 ? z : 99999, "shock"], [z >= 0 ? z + 12 : 99999, "dazed"]], { jit: struck ? 0.02 : 0, gestures: false });
+    case 9: { // kneeling at his plants with the watering can, turned to them; "the lightning": he looks up at us; ZAP
+      const up = wf(74);
+      actor(1, R, rk, still(ROYP), { pose: z >= 0 ? undefined : "hold", crouch: z >= 0 ? (struck ? 14 : 0) : 0, mode: z >= 0 ? "stand" : "sit" } as FrontOpts, [[0, "smile_closed"], [up, "curious"], [z >= 0 ? z : 99999, "shock"], [z >= 0 ? z + 6 : 99999, "dazed"]],
+        { jit: struck ? 0.03 : 0, mode: z >= 0 ? "stand" : "sit", face: f < up ? add(ROYP, [-1.4, 0, -0.3]) : [cam.pos.x, 0, cam.pos.z] });
       if (z >= 0) smoke(ROYP, z, 60);
-      break;
-    case 10: // indoors and smug... ZAP through the roof, hair on fire
-      actor(1, R, rk, still(ROYP), { pose: struck ? "flail" : f < wf(85) ? undefined : "cross" }, [[0, "smile"], [wf(85), "smug"], [z >= 0 ? z : 99999, "shock"], [wf(88), "gasp"]], { jit: struck ? 0.02 : 0, gestures: false });
+      break; }
+    case 10: { // typing at his desk (sitting, facing the desk and us); "Indoors.": leans back, arms crossed, smug; ZAP through the roof; he jumps up, hair on fire
+      const sm = wf(85) - 2, up = z >= 0 ? z + 4 : 99999;
+      if (f < up) actor(1, R, rk, still(ROYP), { mode: "chair", pose: f < sm ? "type" : "cross", act: f < sm ? (f % 6) / 6 : 0 } as FrontOpts, [[0, "smile_closed"], [sm, "smug"], [z >= 0 ? z : 99999, "shock"]], { mode: "chair", jit: struck ? 0.03 : 0 });
+      else actor(1, ROY_SOOT, "roys", still(ROYP), {}, [[0, "gasp"], [wf(88), "pained"]], { face: [cam.pos.x, 0, cam.pos.z], kick: hop(up / FPS, 0.2) });
       if (hairFire(f, id)) fire(ROYP);
-      break;
-    case 11: // the bucket. Everywhere.
-      actor(1, ROY_SOOT, "roys", still(ROYP), { pose: f >= wf(103) ? "point" : undefined }, [[0, "determined"], [wf(95), "smug"], [wf(104), "cheeky"]], { gestures: false });
-      break;
-    case 12: { // a cloud follows him; he runs
-      const t0 = wf(114) / FPS, t1 = wf(116) / FPS + 0.2;
-      if (f < wf(114)) actor(1, ROYO, "roy", still(at(RUN12[0])), { headTilt: -6 }, [[0, "curious"], [wf(111), "uhoh"]], { gestures: false });
+      break; }
+    case 11: { // the bucket: walking in profile with it (the 3D bucket rides in his near hand), "Everywhere.": stops, turns to us, proud
+      const stop = wf(104), p = at(walk11At(f));
+      if (f < stop) runner(1, ROY_SOOT, "roys", at(WALK11[0]), at(WALK11[1]), wf(90) / FPS, stop / FPS, [[0, "determined"], [wf(95), "smug"]]);
+      else actor(1, ROY_SOOT, "roys", still(p), { pose: "hold" }, [[0, "smug"]], { face: [cam.pos.x, 0, cam.pos.z] });
+      break; }
+    case 12: { // with his bucket; spots the cloud (turns and looks up at it); it follows; he RUNS
+      const t0 = wf(114) / FPS, t1 = wf(116) / FPS + 0.2, cl: V3t = add(at(RUN12[0]), [0.8, 0, -1.2]);
+      if (f < wf(114)) actor(1, ROYO, "roy", still(at(RUN12[0])), { pose: "hold", headTilt: f >= wf(108) ? -10 : 0 }, [[0, "smile_closed"], [wf(108), "curious"], [wf(111), "uhoh"]], { face: f >= wf(108) ? cl : [cam.pos.x, 0, cam.pos.z], sweat: f >= wf(112) ? clamp01((f - wf(112)) / 40) : undefined });
       else runner(1, ROYO, "roy", at(RUN12[0]), at(RUN12[1]), t0, t1, [[0, "shock"]]);
       break;
     }
     case 13: // the cloud is faster: ZAP
-      actor(1, R, rk, still(ROYP), { pose: struck ? "flail" : undefined, headTilt: -6 }, [[0, "uhoh"], [z >= 0 ? z : 99999, "shock"]], { jit: struck ? 0.02 : 0, gestures: false });
+      actor(1, R, rk, still(ROYP), { crouch: struck ? 14 : 0 }, [[0, "uhoh"], [z >= 0 ? z : 99999, "shock"], [z >= 0 ? z + 6 : 99999, "dazed"]], { jit: struck ? 0.03 : 0, face: [cam.pos.x, 0, cam.pos.z], sweat: z >= 0 ? undefined : 0.6 });
       if (z >= 0) smoke(ROYP, z, 60); if (hairFire(f, id)) fire(ROYP);
       break;
-    case 14: { // hair on fire... the bucket over his head
+    case 14: { // hair on fire... he lifts the 3D bucket and pours it over his head
       const pour = wf(124) - 2;
-      actor(1, ROY_SOOT, "roys", still(ROYP), { pose: f < pour ? "flail" : "relax" }, [[0, "gasp"], [pour + 4, "relief"], [wf(127), "smile_closed"]], { gestures: false, jit: f < pour ? 0.008 : 0 });
+      actor(1, ROY_SOOT, "roys", still(ROYP), { pose: f < pour + 10 ? "hooray" : undefined, poseK: f < pour - 10 ? 0 : 1 } as FrontOpts, [[0, "pained"], [pour + 4, "relief"], [wf(127), "smile_closed"]], { face: [cam.pos.x, 0, cam.pos.z] });
       if (hairFire(f, id)) fire(ROYP);
       if (f >= pour && f < pour + 14) { const q = (f - pour) / 14, m = near([ROYP[0], 1.8, ROYP[2]], 0.1); FX("spl" + Math.round(q * 14), 400, 400, (p) => fxSplash(p, q), m[0], m[1] - 0.3 * q, m[2], 0.9, 0.9, true); }
       if (f >= pour) smoke(ROYP, pour, 50);
       break;
     }
-    case 15: { // the cloud is back. ZAP. "...a relationship": a little heart pops
-      actor(1, R, rk, still(ROYP), { pose: struck ? "flail" : undefined, headTilt: f < wf(136) ? -6 : 0 }, [[0, "blank"], [z >= 0 ? z : 99999, "shock"], [wf(136), "blank"], [wf(140), "sheepish"]], { jit: struck ? 0.02 : 0, gestures: false });
+    case 15: { // the cloud is back: he and the cloud face each other (two-shot). ZAP. "a relationship": he just looks at it, resigned
+      const cl: V3t = add(ROYP, [1.8, 0, -0.4]);
+      actor(1, R, rk, still(ROYP), { crouch: struck ? 14 : 0 }, [[0, "blank"], [z >= 0 ? z : 99999, "shock"], [z >= 0 ? z + 6 : 99999, "dazed"], [wf(138), "blank"], [wf(141), "sheepish"]], { jit: struck ? 0.03 : 0, face: cl });
       if (z >= 0) smoke(ROYP, z, 100);
-      if (f >= wf(140)) { const q = (f - wf(140)) / 30; if (q < 1) { const m = near([ROYP[0], 1.98 + 0.22 * q, ROYP[2]], 0.15, 0.28); FX("hrt" + Math.round(q * 10), 200, 200, (p) => fxHeart(p, q), m[0], m[1], m[2], 0.32, 0.32); } }
       break;
     }
-    case 16: // fishing... ZAP, hair on fire
-      actor(1, R, rk, still(ROYP), { pose: struck ? "flail" : "grip" }, [[0, "smile_closed"], [wf(148), "joy"], [z >= 0 ? z : 99999, "shock"], [wf(152), "gasp"]], { jit: struck ? 0.02 : 0, gestures: false });
+    case 16: // fishing, seen from behind (he faces the water); ZAP; he turns round to us, hair on fire
+      actor(1, R, rk, still(ROYP), { pose: z >= 0 ? undefined : "grip", crouch: struck ? 14 : 0 } as FrontOpts, [[0, "smile_closed"], [wf(148), "joy"], [z >= 0 ? z : 99999, "shock"], [wf(152), "gasp"]],
+        { jit: struck ? 0.03 : 0, face: z >= 0 && f > z + 6 ? [cam.pos.x, 0, cam.pos.z] : add(ROYP, [0, 0, -4]) });
       if (z >= 0) smoke(ROYP, z, 80); if (hairFire(f, id)) fire(ROYP);
       break;
-    case 17: { // a bear walks up... and takes his fish
-      actor(1, ROY_SOOT, "roys", still(ROYP), { pose: "grip" }, [[0, "gasp"], [wf(157), "stunned"], [wf(163), "grumpy"]], { gestures: false });
-      if (hairFire(f, id)) fire(ROYP);
+    case 17: { // a bear walks up: he turns to it, stunned; it takes his fish; he glares at it
       const bu = clamp01((f - wf(156)) / 40), bx = POND[0] - 3.4 + 2.0 * bu, bz = POND[2] + 1.0, reach = f >= wf(161) ? smooth((f - wf(161)) / 10) : 0;
+      actor(1, ROY_SOOT, "roys", still(ROYP), { pose: f < wf(163) ? "grip" : undefined }, [[0, "gasp"], [wf(157), "stunned"], [wf(163), "grumpy"]], { face: f >= wf(156) ? [bx, 0, bz] : [cam.pos.x, 0, cam.pos.z] });
+      if (hairFire(f, id)) fire(ROYP);
       P({ key: `bear|${Math.round(reach * 10)}|${Math.round(((f * 0.05) % 1) * 8)}`, draw: (p) => { p.g.translate(0, 90); fxBear(p, reach, 0, bu < 1 ? (f * 0.05) % 1 : 0); }, x: bx, y: 0, z: bz, scale: 1.05, size: [1200, 2000, 2] });
-      // the fish: on the line, then in the bear's paw
       if (f >= wf(163)) FX("fish", 160, 100, fxFish, bx + 0.42, 1.45 + 0.03 * Math.sin(f * 0.6), bz + 0.2, 0.3, 0.19);
       break;
     }
-    case 18: { // he fights the bear with a stick. On fire.
-      const swing = Math.sin((f - wf(166)) * 0.55), hit = swing > 0.85 ? 1 : 0;
-      actor(1, ROY_SOOT, "roys", still(ROYP), { pose: "flail" }, [[0, "gritted"], [wf(173), "determined"], [wf(175), "gritted"]], { gestures: false, jit: 0.006 });
+    case 18: { // he fights the bear with a stick, on fire, turned to the bear
+      const swing = Math.sin((f - wf(166)) * 0.55), hit = swing > 0.85 ? 1 : 0, bear: V3t = [POND[0] - 1.35, 0, POND[2] + 1.0];
+      actor(1, ROY_SOOT, "roys", still(ROYP), { pose: "point" }, [[0, "gritted"], [wf(173), "determined"], [wf(175), "gritted"]], { face: bear });
       if (hairFire(f, id)) fire(ROYP);
-      P({ key: `bear|f|${hit}`, draw: (p) => { p.g.translate(0, 90); fxBear(p, 0.5, hit, 0); }, x: POND[0] - 1.35, y: 0, z: POND[2] + 1.0, scale: 1.05, size: [1200, 2000, 2] });
+      P({ key: `bear|f|${hit}`, draw: (p) => { p.g.translate(0, 90); fxBear(p, 0.5, hit, 0); }, x: bear[0], y: 0, z: bear[2], scale: 1.05, size: [1200, 2000, 2] });
       const h = near([ROYP[0] - 0.45, 1.5, ROYP[2]], 0.15); FX("stick", 300, 60, fxStick, h[0], h[1], h[2], 0.7, 0.14, false, 1.1 + 0.7 * swing);
-      if (hit) { const m = near([POND[0] - 1.35, 1.9, POND[2] + 1.0], 0.2); FX("bonk" + (f % 4), 300, 300, (p) => fxPuff(p, (f % 4) / 4), m[0], m[1], m[2], 0.5, 0.5, true); }
       break;
     }
-    case 19: // the world record
-      actor(1, ROY_SOOT, "roys", still(ROYP), { pose: "hooray" }, [[0, "joy"], [wf(181), "grin"]], { gestures: false });
+    case 19: // the world record: standing proud, a small proud smile (low hero angle)
+      actor(1, ROY_SOOT, "roys", still(ROYP), {}, [[0, "smile_closed"], [wf(181), "smug"]], { face: [cam.pos.x, 0, cam.pos.z] });
       break;
-    case 20: { // the kitchen: alone at the table; the family peeks from the doorway
-      const K = wi ? [wi.kTable.x, 0, wi.kTable.z] as V3t : KITCHEN;
+    case 20: { // the kitchen: the family stands in the doorway, all turned to him; he sits alone at the table; "just in case": a sweat drop
+      const K = wi ? [wi.kTable.x, 0, wi.kTable.z] as V3t : KITCHEN, me: V3t = [K[0] + 0.1, 0, K[2] - 0.15];
       const lz = (globalThis as any).__LOOPZAP as number;
-      actor(1, ROYO, "roy", still([K[0] + 0.1, 0, K[2] - 0.15]), { pose: f >= lz ? "flail" : undefined }, [[0, "blank"], [wf(193), "sheepish"], [wf(200), "nervous"], [lz, "shock"]], { gestures: false, amp: 0.7, jit: f >= lz ? 0.02 : 0, kick: hop(lz / FPS, 0.08) });
-      void WIFE; void KIDA; void KIDB; void KIDC;
+      actor(1, ROYO, "roy", still(me), { mode: "chair", crouch: f >= lz ? 10 : 0 } as FrontOpts, [[0, "blank"], [wf(193), "sheepish"], [wf(200), "nervous"], [lz, "shock"]], { mode: "chair", jit: f >= lz ? 0.03 : 0, sweat: f >= wf(201) ? clamp01((f - wf(201)) / 30) : undefined, face: [cam.pos.x, 0, cam.pos.z] });
+      const fam: [Outfit, string, V3t, Expr][] = [[WIFE, "wife", [K[0] + 1.75, 0, K[2] + 0.7], "sad"], [KIDA, "kida", [K[0] + 2.25, 0, K[2] + 1.0], "nervous"], [KIDB, "kidb", [K[0] + 1.35, 0, K[2] + 1.2], "curious"]];
+      fam.forEach(([o, key, p, e], j) => actor(5 + j, o, key, still(p), {}, [[0, e]], { face: me }));
+      void KIDC;
       break;
     }
   }
