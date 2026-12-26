@@ -363,10 +363,10 @@ export const stage = (id: number, t: number, f: number, cam: CamInfo, wi?: World
       const lifts = [0, 1, 2, 3].map((k) => wf(51) + k * 24); out.state.panels = [0, 1, 2, 3, 4, 5].map((k) => { if (k > 3) return 0; const u = (f - lifts[k]) / 24; return u < 0 ? 0 : u >= 1 ? -1 : 3.5 * smooth(u); });
       const cur = lifts.findIndex((a) => f >= a && f < a + 24); out.state.hook = cur >= 0 ? panelPos(cur, out.state.panels[cur]) : panelPos(Math.min(3, lifts.filter((a) => f >= a + 24).length), 0);
       trucks(lifts.filter((a) => f >= a + 24).length);
-      const bridge = Ps("line", 0, 0), lk = Ps("line", 1.2, 3.6);
-      actor(1, BOSS, "boss", still(Ps("line", -1.6, 4.6)), { pose: "point" } as FrontOpts, [[0, "determined"]], { face: bridge });
+      const bridge = Ps("line", 0, 0), lk = Ps("line", -1.0, 3.8);
+      actor(1, BOSS, "boss", still(Ps("line", -0.1, 4.3)), { pose: "point" } as FrontOpts, [[0, "determined"]], { face: bridge });
       actor(2, LANKY, "lanky", still(lk), G, [[0, "gritted"], [wf(55), "determined"]], { scale: 1.04, face: bridge }); prop("wrench", chest(lk, 1.04), 0.4 * Math.sin(t * 9), true);
-      actor(3, KID, "kid", still(Ps("line", -0.4, 5.2)), {}, [[0, "curious"], [wf(54), "smile_closed"]], { scale: 0.95, face: bridge }); break; }
+      actor(3, KID, "kid", still(Ps("line", -1.8, 4.6)), {}, [[0, "curious"], [wf(54), "smile_closed"]], { scale: 0.95, face: bridge }); break; }
     case 6: case 7: { // the police pull up; the thieves don't run; the boss hands over the papers; the officers read them... and wave them back to work
       out.state.panels = HALF; trucks(4);
       const carK = id === 6 ? (f - wf(58)) / 26 : 1; prop("police", [o[0] + 4.3, 0, o[2] + 1.6 + 16 * (1 - smooth(carK))], Math.PI);
@@ -383,14 +383,19 @@ export const stage = (id: number, t: number, f: number, cam: CamInfo, wi?: World
       if (id === 6) { if (f < wf(70)) prop("clipboard", chest(b), 0, true); else prop("clipboard", lerp3(chest(b), chest(c1), smooth((f - wf(70)) / 8)), 0, true); }
       else prop("clipboard", f < wf(82) ? chest(c1) : lerp3(chest(c1), chest(b), smooth((f - wf(82)) / 8)), 0, true);
       break; }
-    case 8: { // the railway tracks too: segment after segment, onto the truck; they work on the rails (turned to them)
-      out.state.panels = GONE; trucks(6); out.state.railLoad = f >= wf(92) ? 1 : 0;
+    case 8: { // carrying on from the police: the cops walk back to their car and drive off, the last two sections come down, the three
+      // walk over to the rails; then the railway tracks too: segment after segment onto the truck
+      const a8 = wf(86), lastLift = (k: number) => { const u = (f - (a8 + (k - 4) * 18)) / 24; return u < 0 ? 0 : u >= 1 ? -1 : 3.5 * smooth(u); };
+      out.state.panels = [-1, -1, -1, -1, lastLift(4), lastLift(5)]; trucks(f < a8 + 42 ? 4 : 6); out.state.railLoad = f >= wf(92) ? 1 : 0;
       const n = Math.min(12, Math.floor((f - wf(88)) / 7)); out.state.tracks = Math.max(0, n);
-      out.state.hook = [o[0] - 1.2, 3.2 + 1.2 * Math.sin(f * 0.15), o[2] + 4.0];
-      const rails = Ps("line", 0, -10);
-      actor(1, BOSS, "boss", still(Ps("line", -2.0, 4.8)), { pose: "point" } as FrontOpts, [[0, "smug"], [wf(95), "grin"]], { face: rails });
-      actor(2, LANKY, "lanky", still(Ps("line", 1.6, 2.2)), G, [[0, "gritted"], [wf(97), "determined"]], { scale: 1.04, face: rails }); prop("wrench", chest(Ps("line", 1.6, 2.2), 1.04), 0.4 * Math.sin(t * 9), true);
-      actor(3, KID, "kid", still(Ps("line", -1.7, 1.0)), {}, [[0, "curious"], [wf(98), "smile_closed"]], { scale: 0.95, face: rails }); break; }
+      const lifting = f < a8 + 42; out.state.hook = lifting ? panelPos(f < a8 + 18 ? 4 : 5, Math.max(0, f < a8 + 18 ? lastLift(4) : lastLift(5))) : [o[0] - 1.2, 3.2 + 1.2 * Math.sin(f * 0.15), o[2] + 4.0];
+      const carGo = clamp01((f - (a8 + 34)) / 30); if (carGo < 1) prop("police", [o[0] + 4.3, 0, o[2] + 1.6 + 18 * smooth(carGo)], Math.PI);
+      if (f < a8 + 34) { walker(5, COP1, "cop1", Ps("line", 1.05, 4.5), Ps("line", 3.4, 2.4), a8 / FPS, (a8 + 30) / FPS, [[0, "smile_closed"]]); walker(6, COP2, "cop2", Ps("line", 2.4, 4.0), Ps("line", 3.6, 3.0), a8 / FPS, (a8 + 22) / FPS, [[0, "smile_closed"]]); }
+      const rails = Ps("line", 0, -10), w0 = a8 / FPS, w1 = (a8 + 36) / FPS;
+      walker(1, BOSS, "boss", Ps("line", -0.1, 4.3), Ps("line", -2.0, 4.8), w0, w1, [[0, "smug"], [wf(95), "grin"]], f > a8 + 36 ? { pose: "point" } as FrontOpts : {}, { face: rails });
+      walker(2, LANKY, "lanky", Ps("line", -1.0, 3.8), Ps("line", 1.6, 2.2), w0 + 0.9, w1 + 0.6, [[0, "gritted"], [wf(97), "determined"]], f > a8 + 54 ? G : {}, { scale: 1.04, face: rails });
+      if (f > a8 + 54) prop("wrench", chest(Ps("line", 1.6, 2.2), 1.04), 0.4 * Math.sin(t * 9), true);
+      walker(3, KID, "kid", Ps("line", -1.8, 4.6), Ps("line", -1.7, 1.0), w0, w1, [[0, "curious"], [wf(98), "smile_closed"]], {}, { scale: 0.95, face: rails }); break; }
     case 10: { // the scrapyard: the boss counts the cash, the two watch him, grinning
       const b = Ps("scrap", 0, 0.4), l = Ps("scrap", -0.85, 0.1), k = Ps("scrap", 0.8, 0.2);
       actor(1, BOSS, "boss", still(b), G, [[0, "smug"], [wf(124), "grin"]], { face: camPt() }); prop("cash", chest(b), 0.2, true);

@@ -42,8 +42,11 @@ export const SCENE_END = TOTAL;
 export const shotById = (id: number) => SHOTS.find((s) => s.id === id)!;
 export const shotAt = (f: number) => SHOTS.find((s) => f >= s.a && f < s.b) ?? SHOTS[SHOTS.length - 1];
 /** scenes joined by a soft crossfade, as in the reference */
-export const DISSOLVE = new Set([2, 3, 4, 5, 9, 10, 11, 12]);
-const DIS = 6;
+/** scene changes: a zoom-through crossfade (the outgoing camera pushes in, the incoming one starts pushed in and eases back, 8-frame
+ *  dissolve, like the reference at 408 and 1100). Same-place changes have NO cut at all: the camera just carries on (CONT). */
+export const DISSOLVE = new Set([2, 4, 5, 9, 10, 11, 12]);
+export const CONT = new Set([3, 6, 7, 8]);
+const DIS = 8;
 export const layersAt = (f: number): { id: number; alpha: number }[] => {
   const cur = shotAt(f), i = SHOTS.indexOf(cur);
   if (DISSOLVE.has(cur.id) && i > 0 && f < cur.a + DIS) return [{ id: SHOTS[i - 1].id, alpha: 1 }, { id: cur.id, alpha: smooth((f - cur.a + 1) / DIS) }];
@@ -112,7 +115,18 @@ const KEYS: Record<number, Key[]> = {
   // the loop: back on the three by the loaded truck, slow push; it ends where frame 1 begins
   12: [{ f: wf(130), s: c(L, [-0.2, 1.75, 27.6], [0.1, 1.9, 21.6], 48) }, { f: wf(130) + 2, dur: 100, s: c(L, [1.4, 1.4, 22.0], [3.6, 1.8, 16.5], 46) }],
 };
-const run2 = (id: number, f: number) => run(KEYS[id], f);
+const push = (c: Cam, k: number): Cam => ({ ...c, pos: [c.pos[0] + (c.look[0] - c.pos[0]) * k, c.pos[1] + (c.look[1] - c.pos[1]) * k, c.pos[2] + (c.look[2] - c.pos[2]) * k] as V3, fov: c.fov * (1 - 0.35 * k) });
+const run2 = (id: number, f: number): Cam => {
+  const sh = shotById(id), i = SHOTS.indexOf(sh), next = SHOTS[i + 1], prev = SHOTS[i - 1];
+  let c = run(KEYS[id], f);
+  // the same place, no cut: start exactly where the previous shot's camera was, and glide into this shot's move over 1.2 s
+  if (CONT.has(id) && prev) { const p0 = run2(prev.id, sh.a - 1), u = glide((f - sh.a) / 36); if (u < 1) c = mixC(p0, c, u); }
+  // zoom-through out of this shot (accelerating push-in over its last frames + the dissolve)
+  if (next && DISSOLVE.has(next.id) && f >= next.a - 10) { const u = clamp01((f - (next.a - 10)) / (10 + DIS)); c = push(c, 0.45 * u * u); }
+  // ...and into it: starts pushed in, eases back out
+  if (DISSOLVE.has(id) && f < sh.a + 20) { const u = clamp01((f - sh.a) / 20); c = push(c, 0.4 * (1 - u) * (1 - u)); }
+  return c;
+};
 const nz = (f: number, s: number) => Math.sin(f * 2.1 + s) * 0.6 + Math.sin(f * 3.7 + s * 2.3) * 0.4;
 const shake = (f: number) => { let a = 0; for (const k of [] as number[]) if (f >= k && f < k + 12) a += 0.9 * Math.exp(-(f - k) / 3); return a; };
 export const WHIPS: [number, number][] = [];
