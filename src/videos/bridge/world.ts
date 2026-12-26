@@ -39,6 +39,7 @@ const paperTex = () => cvTex(512, 700, (g) => { g.fillStyle = "#f6f2e6"; g.fillR
 
 export class World {
   root = new THREE.Group();
+  private policeWheels: THREE.Object3D[] = []; private policeBody: THREE.Object3D | null = null; private policeLights: THREE.MeshStandardMaterial[] = []; private wheelBase: THREE.Euler[] = [];
   private pool = new Pool(); private actors: Actor[] = []; private fxs: Fx[] = [];
   private key: THREE.DirectionalLight; private hemi: THREE.HemisphereLight;
   private sets = {} as Record<SetName, THREE.Group>;
@@ -136,6 +137,14 @@ export class World {
         this.props.flatbed = g; }
       // ---- the police car (real model) ----
       this.props.police = inst("police", { l: 5.0 }, 0, 0, 0, 0, G);
+      this.policeWheels = []; this.policeBody = null; this.policeLights = [];
+      const wheelNodes: THREE.Object3D[] = []; this.props.police.updateMatrixWorld(true);
+      this.props.police.traverse((ob) => { if (/^wheel_0\d$/.test(ob.name)) wheelNodes.push(ob); });
+      for (const wn of wheelNodes) { const bb = new THREE.Box3(); wn.traverse((m) => { const me = m as THREE.Mesh; if (!me.isMesh) return; me.geometry.computeBoundingBox(); const b = me.geometry.boundingBox!.clone(); b.applyMatrix4(new THREE.Matrix4().copy(wn.matrixWorld).invert().multiply(me.matrixWorld)); bb.union(b); });
+        const ctr = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3()), axis = sz.x < sz.y && sz.x < sz.z ? "x" : sz.y < sz.z ? "y" : "z";
+        const pv = new THREE.Group(); pv.position.copy(ctr); pv.userData.axis = axis; const kids = [...wn.children]; wn.add(pv); for (const k of kids) { k.position.sub(ctr); pv.add(k); } this.policeWheels.push(pv); }
+      this.props.police.traverse((ob) => {
+        const me = ob as THREE.Mesh; if (me.isMesh && /lightbar_copcrsr1_light_0/.test(ob.name)) { me.material = (me.material as THREE.MeshStandardMaterial).clone(); this.policeLights.push(me.material as THREE.MeshStandardMaterial); } });
     }
     // ======== the railway office: a desk with a lamp, a phone, a rubber stamp ========
     { const G = this.sets.office, o = at3("office"); const wd = std("#6a4024", 0.6);
@@ -191,6 +200,11 @@ export class World {
     for (const p of st.props as Prop[]) { const ob = this.props[p.name]; if (!ob) continue; shown.add(p.name); ob.visible = true; ob.position.set(p.p[0], p.p[1], p.p[2]);
       if (p.face) ob.rotation.set(-0.25, Math.atan2(cam.position.x - p.p[0], cam.position.z - p.p[2]), p.ry ?? 0); else ob.rotation.set(0, p.ry ?? 0, 0); }
     for (const [k, ob] of Object.entries(this.props)) if (!shown.has(k) && k !== "receiver") ob.visible = false;
+    // the patrol car: wheels turn with the distance driven, the body pitches when it brakes, the lightbar flashes red / blue
+    if (this.props.police?.visible) { if (!this.wheelBase.length) this.wheelBase = this.policeWheels.map((wh) => wh.rotation.clone());
+      this.policeWheels.forEach((wh) => { const r = st.state.carRoll ?? 0, ax = wh.userData.axis; wh.rotation.set(ax === "x" ? r : 0, ax === "y" ? r : 0, ax === "z" ? r : 0); });
+      this.props.police.rotation.x = st.state.carPitch ?? 0;
+      const ph = Math.floor(f / 4) % 2; this.policeLights.forEach((m, i) => { m.emissive = new THREE.Color(((i + ph) % 2) ? "#ff2020" : "#2050ff"); m.emissiveIntensity = (st.state.carLights ?? 0) * 3; }); }
     // the crane: point the boom over the lifted section; the cable hangs from the boom tip to the hook
     const lift = st.state.hook as undefined | [number, number, number];
     if (this.props.crane.visible) { const cg = this.crane.g; cg.updateMatrixWorld(true); const tp = this.crane.turret.getWorldPosition(new THREE.Vector3());

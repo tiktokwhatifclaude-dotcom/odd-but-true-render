@@ -100,7 +100,7 @@ const KEYS: Record<number, Key[]> = {
   // piece by piece: close on the lanky one at a bolt with his wrench -> pull back and up as the crane lifts the sections away one by one
   5: [{ f: wf(48), s: c(L, [1.9, 1.5, 5.6], [1.2, 1.7, 3.6], 42) }, { f: wf(50), dur: 70, s: c(L, [-2.4, 1.6, 13.0], [0.3, 3.8, 0], 56) }],
   // the police: low by the road as the patrol car rolls up -> the camera swings round to a two-shot: thieves on one side, the officers on the other
-  6: [{ f: wf(58), s: c(L, [8.4, 0.9, 12.5], [4.3, 1.0, 4.0], 46) }, { f: wf(63), dur: 36, s: c(L, [0.7, 1.5, 8.8], [0.6, 1.35, 4.3], 50) },
+  6: [{ f: wf(58), s: c(L, [9.9, 1.5, 9.8], [8.2, 1.0, 0.0], 48) }, { f: wf(63), dur: 36, s: c(L, [0.7, 1.5, 8.8], [0.6, 1.35, 4.3], 50) },
     { f: wf(70), dur: 60, s: c(L, [0.5, 1.45, 7.4], [0.5, 1.35, 4.3], 46) }],
   // the officers read it: over the shoulder onto the officer reading -> drift wide to include the boss as he is waved back to work
   7: [{ f: wf(75), s: c(L, [1.9, 1.5, 6.2], [1.05, 1.35, 4.5], 40) }, { f: wf(79), dur: 30, s: c(L, [0.8, 1.5, 7.2], [0.5, 1.35, 4.4], 46) }],

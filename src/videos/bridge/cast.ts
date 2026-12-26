@@ -221,7 +221,7 @@ const blob = (out: Stage, x: number, y: number, z: number, sc = 1, k = 1) => {
 export type Bit = { x: number; y: number; z: number; q: number; kind: string; seed: number };
 /** a real 3D prop placed by the cast (world.ts owns the meshes): face = turn toward the camera */
 export type Prop = { name: string; p: V3; ry?: number; face?: boolean };
-export type Stage = { places: Place[]; fx: FxPlace[]; bits: Bit[]; props: Prop[]; state: { panels?: number[]; tracks?: number; load?: number; railLoad?: number; hook?: V3 } };
+export type Stage = { places: Place[]; fx: FxPlace[]; bits: Bit[]; props: Prop[]; state: { panels?: number[]; tracks?: number; load?: number; railLoad?: number; hook?: V3; carRoll?: number; carPitch?: number; carLights?: number } };
 import { W, wf, V3 as V3t, at3, SetName, SPAN, DECK } from "./story";
 import { perform, applyFront, Beat } from "./acting";
 
@@ -330,6 +330,8 @@ export const stage = (id: number, t: number, f: number, cam: CamInfo, wi?: World
   const G = { pose: "give" } as FrontOpts, Rz = { pose: "raise" } as FrontOpts;
   const PW = SPAN / 6, o = at3("line"), panelPos = (k: number, v: number): V3t => [o[0] - SPAN / 2 + PW * (k + 0.5) - v * 0.15, DECK + v + 1.75, o[2]];
   const GONE = [-1, -1, -1, -1, -1, -1], HALF = [-1, -1, -1, -1, 0, 0];
+  /** the patrol car drives up the service road beyond the stairs (clear of the stairs and the trucks) */
+  const CARX = 8.7;
   /** the trucks, parked: the crane truck on the left of the track, the flatbed on the right */
   const CRANE_AT = Ps("line", -4.6, 3.0), FLAT_AT = Ps("line", 3.6, 3.4);
   const trucks = (load: number, crane = true, drive = 0) => { const dz = 18 * (1 - smooth(drive));
@@ -369,17 +371,24 @@ export const stage = (id: number, t: number, f: number, cam: CamInfo, wi?: World
       actor(3, KID, "kid", still(Ps("line", -1.8, 4.6)), {}, [[0, "curious"], [wf(54), "smile_closed"]], { scale: 0.95, face: bridge }); break; }
     case 6: case 7: { // the police pull up; the thieves don't run; the boss hands over the papers; the officers read them... and wave them back to work
       out.state.panels = HALF; trucks(4);
-      const carK = id === 6 ? (f - wf(58)) / 26 : 1; prop("police", [o[0] + 4.3, 0, o[2] + 1.6 + 16 * (1 - smooth(carK))], Math.PI);
-      const out_ = id === 7 || f >= wf(63) + 4;
-      const b = Ps("line", -0.1, 4.3), c1 = Ps("line", 1.05, 4.5), c2 = Ps("line", 2.4, 4.0), l = Ps("line", -1.0, 3.8), k = Ps("line", -1.8, 4.6), car = Ps("line", 4.3, 1.6);
+      // the patrol car: drives up the service road at speed, brakes hard (nose dips) and stops; wheels turn with the distance, lightbar flashing
+      const D = 26, T = 66, a6 = wf(58), u = id === 6 ? clamp01((f - a6) / T) : 1, dist = D * (1 - (1 - u) * (1 - u)), stopF = a6 + T;
+      prop("police", [o[0] + CARX, 0, o[2] + 3.0 - D + dist], Math.PI / 2);
+      out.state.carRoll = dist / 0.33; out.state.carLights = 1;
+      out.state.carPitch = id === 6 ? (f < stopF ? 0.035 * smooth((f - a6 - 20) / 30) : 0.035 * Math.exp(-(f - stopF) / 5) * Math.cos((f - stopF) * 0.5)) : 0;
+      const out_ = id === 7 || f >= stopF + 6;
+      const b = Ps("line", -0.1, 4.3), c1 = Ps("line", 1.05, 4.5), c2 = Ps("line", 2.4, 4.0), l = Ps("line", -1.0, 3.8), k = Ps("line", -1.8, 4.6), car = Ps("line", CARX, 3.0);
       const cops = out_ ? c1 : car;
       actor(1, BOSS, "boss", still(b), id === 6 && f >= wf(70) && f < wf(73) ? G : {}, id === 6 ? [[0, "determined"], [wf(63), "nervous"], [wf(68), "smile_closed"], [wf(73), "smug"]] : [[0, "smile_closed"], [wf(81), "grin"]],
         { face: cops, sweat: id === 6 && f >= wf(64) && f < wf(70) ? clamp01((f - wf(64)) / 30) : undefined });
       actor(2, LANKY, "lanky", still(l), {}, [[0, "nervous"], [wf(68), "smile_closed"]], { scale: 1.04, face: id === 6 && f >= wf(65) && f < wf(68) ? b : cops });
       actor(3, KID, "kid", still(k), {}, [[0, "uhoh"], [wf(68), "smile_closed"]], { scale: 0.95, face: id === 6 && f >= wf(65) && f < wf(68) ? b : cops });
       if (out_) { const reading = id === 7 && f < wf(82);
+        const walkIn = id === 6 && f < stopF + 6 + 40;
+        if (walkIn) { walker(5, COP1, "cop1", Ps("line", CARX - 1.1, 2.4), c1, (stopF + 6) / FPS, (stopF + 44) / FPS, [[0, "stern"]], {}, { face: b }); walker(6, COP2, "cop2", Ps("line", CARX - 1.1, 3.8), c2, (stopF + 10) / FPS, (stopF + 40) / FPS, [[0, "grumpy"]], {}, { face: b }); }
+        else {
         actor(5, COP1, "cop1", still(c1), reading || (id === 6 && f >= wf(73)) ? G : id === 7 && f >= wf(84) ? { pose: "point" } as FrontOpts : {}, id === 6 ? [[0, "stern"], [wf(73), "skeptic"]] : [[0, "skeptic"], [wf(78), "curious"], [wf(80), "smile_closed"]], { face: reading ? camPt() : b });
-        actor(6, COP2, "cop2", still(c2), {}, id === 6 ? [[0, "grumpy"], [wf(71), "skeptic"]] : [[0, "curious"], [wf(80), "smile_closed"]], { face: id === 7 && f < wf(80) ? c1 : b }); }
+        actor(6, COP2, "cop2", still(c2), {}, id === 6 ? [[0, "grumpy"], [wf(71), "skeptic"]] : [[0, "curious"], [wf(80), "smile_closed"]], { face: id === 7 && f < wf(80) ? c1 : b }); } }
       if (id === 6) { if (f < wf(70)) prop("clipboard", chest(b), 0, true); else prop("clipboard", lerp3(chest(b), chest(c1), smooth((f - wf(70)) / 8)), 0, true); }
       else prop("clipboard", f < wf(82) ? chest(c1) : lerp3(chest(c1), chest(b), smooth((f - wf(82)) / 8)), 0, true);
       break; }
@@ -389,8 +398,8 @@ export const stage = (id: number, t: number, f: number, cam: CamInfo, wi?: World
       out.state.panels = [-1, -1, -1, -1, lastLift(4), lastLift(5)]; trucks(f < a8 + 42 ? 4 : 6); out.state.railLoad = f >= wf(92) ? 1 : 0;
       const n = Math.min(12, Math.floor((f - wf(88)) / 7)); out.state.tracks = Math.max(0, n);
       const lifting = f < a8 + 42; out.state.hook = lifting ? panelPos(f < a8 + 18 ? 4 : 5, Math.max(0, f < a8 + 18 ? lastLift(4) : lastLift(5))) : [o[0] - 1.2, 3.2 + 1.2 * Math.sin(f * 0.15), o[2] + 4.0];
-      const carGo = clamp01((f - (a8 + 34)) / 30); if (carGo < 1) prop("police", [o[0] + 4.3, 0, o[2] + 1.6 + 18 * smooth(carGo)], Math.PI);
-      if (f < a8 + 34) { walker(5, COP1, "cop1", Ps("line", 1.05, 4.5), Ps("line", 3.4, 2.4), a8 / FPS, (a8 + 30) / FPS, [[0, "smile_closed"]]); walker(6, COP2, "cop2", Ps("line", 2.4, 4.0), Ps("line", 3.6, 3.0), a8 / FPS, (a8 + 22) / FPS, [[0, "smile_closed"]]); }
+      const D8 = 26, carGo = clamp01((f - (a8 + 34)) / 50), gone = 24 * carGo * carGo; if (carGo < 1) { prop("police", [o[0] + CARX, 0, o[2] + 3.0 + gone], Math.PI / 2); out.state.carRoll = (D8 + gone) / 0.33; out.state.carLights = 1; out.state.carPitch = -0.02 * Math.sin(Math.PI * Math.min(1, carGo * 3)); }
+      if (f < a8 + 34) { walker(5, COP1, "cop1", Ps("line", 1.05, 4.5), Ps("line", CARX - 1.1, 2.4), a8 / FPS, (a8 + 32) / FPS, [[0, "smile_closed"]]); walker(6, COP2, "cop2", Ps("line", 2.4, 4.0), Ps("line", CARX - 1.1, 3.8), a8 / FPS, (a8 + 28) / FPS, [[0, "smile_closed"]]); }
       const rails = Ps("line", 0, -10), w0 = a8 / FPS, w1 = (a8 + 36) / FPS;
       walker(1, BOSS, "boss", Ps("line", -0.1, 4.3), Ps("line", -2.0, 4.8), w0, w1, [[0, "smug"], [wf(95), "grin"]], f > a8 + 36 ? { pose: "point" } as FrontOpts : {}, { face: rails });
       walker(2, LANKY, "lanky", Ps("line", -1.0, 3.8), Ps("line", 1.6, 2.2), w0 + 0.9, w1 + 0.6, [[0, "gritted"], [wf(97), "determined"]], f > a8 + 54 ? G : {}, { scale: 1.04, face: rails });
