@@ -1,1 +1,1 @@
-BridgeShort 1329 14
+SueShort 1039 10

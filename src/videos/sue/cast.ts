@@ -363,7 +363,9 @@ export const stage = (id: number, t: number, f: number, cam: CamInfo, wi?: World
       actor(1, BROCK, "bp", still(me), { facing: 0, look: -0.75, pose: f >= wf(73) ? "paper" : undefined } as FrontOpts, [[0, "cheeky"], [wf(76), "smile"], [wf(79), "smug"]], { face: st, talk: [[wf(72), wf(81)]] });
       actor(3, STATE, "state", still(st), {}, [[0, "curious"], [wf(75), "skeptic"], [wf(78), "stunned"]], { face: me });
       break; }
-    case 11: // the judge speaks: amused ("an innovative approach"), then the gavel, then stern ("totally ludicrous")
+    case 11: // the judge speaks: amused ("an innovative approach"), then the gavel, then stern ("totally ludicrous"); the two at the tables look up at him
+      actor(1, BROCK, "bp", still(pl), { facing: 0, look: 0 } as FrontOpts, [[0, "smug"], [wf(90), "uhoh"], [wf(94), "sad"]], { face: judgeAt, noSide: true });
+      actor(3, STATE, "state", still(df), {}, [[0, "stunned"], [wf(90), "smile_closed"]], { face: judgeAt });
       actor(4, JUDGE, "judge", still(judgeAt), {}, [[0, "curious"], [wf(85), "smile"], [wf(89), "skeptic"], [wf(92), "stern"]], { face: camPt(), talk: [[wf(82), wf(89)], [wf(93), wf(96)]] });
       break;
     case 12: // he lost... to himself: the plaintiff deflates, the defendant can't believe his luck
