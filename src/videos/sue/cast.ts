@@ -220,7 +220,7 @@ const blob = (out: Stage, x: number, y: number, z: number, sc = 1, k = 1) => {
 // ---------------- the cast by shot ----------------
 export type Bit = { x: number; y: number; z: number; q: number; kind: string; seed: number };
 export type Stage = { places: Place[]; fx: FxPlace[]; bits: Bit[] };
-import { W, wf, V3 as V3t, COURT, CELL, ALLEY, BENCH, PLT, DEF, GAVEL } from "./story";
+import { DRUNK, drunkX, W, wf, V3 as V3t, COURT, CELL, ALLEY, BENCH, PLT, DEF, GAVEL } from "./story";
 import { perform, applyFront, Beat } from "./acting";
 import { fxCuffs, fxPage, fxBill, fxMoth, fxTally } from "./fx";
 
@@ -268,72 +268,106 @@ export const stage = (id: number, t: number, f: number, cam: CamInfo, wi?: World
   const FX = (key: string, cw: number, ch: number, draw: (p: Pen) => void, x: number, y: number, z: number, w: number, h: number, soft = false, rot = 0) => out.fx.push({ key, cw, ch, draw, x, y, z, w, h, soft, rot });
   const near = (p: V3t, toward: number, side = 0, up = 0): V3t => { const dx = cam.pos.x - p[0], dz = cam.pos.z - p[2], d = Math.hypot(dx, dz) || 1;
     return [p[0] + toward * dx / d + side * cam.right.x, p[1] + up, p[2] + toward * dz / d + side * cam.right.z]; };
-  type ActOpts = { kick?: (t: number) => number; shadow?: boolean; amp?: number; gestures?: boolean; mode?: "stand" | "chair" | "sit" | "stroll"; scale?: number; jit?: number; noAct?: boolean; phase?: number };
+  type ActOpts = { kick?: (t: number) => number; shadow?: boolean; amp?: number; gestures?: boolean; mode?: "stand" | "chair" | "sit" | "stroll"; scale?: number; jit?: number; noAct?: boolean; phase?: number;
+    /** the point (world) this character is turned toward: front / 3-4 / profile / back, like the reference */
+    face?: V3t;
+    /** frame windows in which THIS character speaks: the mouth follows the narration's syllables */
+    talk?: [number, number][];
+    sweat?: number;
+    /** the old automatic acting (off: bodies stay still unless the shot says otherwise) */
+    act?: boolean;
+    /** never draw this character in profile (hair that hides the eye in profile) */
+    noSide?: boolean };
+  const talkAt = (f: number, wins?: [number, number][]) => {
+    if (!wins || !wins.some(([a, b]) => f >= a && f < b)) return 0;
+    const tt = f / FPS; for (const w of W) if (tt >= w.s && tt < w.e) return 0.15 + 0.85 * Math.abs(Math.sin(Math.PI * (tt - w.s) / 0.12));
+    return 0;
+  };
+  const viewTo = (x: number, z: number, tgt?: V3t): { kind: "front" | "side" | "back"; facing: -1 | 0 | 1; mirror: boolean } => {
+    if (!tgt) return { kind: "front", facing: 0, mirror: false };
+    const dx = tgt[0] - x, dz = tgt[2] - z, L = Math.hypot(dx, dz) || 1, tx = cam.pos.x - x, tz = cam.pos.z - z, tl = Math.hypot(tx, tz) || 1;
+    const c = (dx * tx + dz * tz) / (L * tl), lat = (dx * cam.right.x + dz * cam.right.z) / L;
+    if (c < -0.45) return { kind: "back", facing: 0, mirror: false };
+    if (c < 0.42) return { kind: "side", facing: 0, mirror: lat < 0 };
+    return { kind: "front", facing: Math.abs(lat) > 0.22 ? (lat > 0 ? 1 : -1) : 0, mirror: false };
+  };
+  const camPt = (): V3t => [cam.pos.x, 0, cam.pos.z];
   const actor = (i: number, o: Outfit, okey: string, root: (t: number) => V3t, fo: FrontOpts, keys: [number, Expr][], ao: ActOpts = {}) => {
     const [x, y, z] = root(t), mode = ao.mode ?? "stand";
-    const phys = physOf(cam, root, t, ao.kick, 1);
-    const pf = perform(i, f, beatsOf(keys, sh.a, sh.b, ao.gestures ?? (mode === "stand" && !fo.pose)), 0.5 * (ao.amp ?? 1), 2, 0.4);
-    let fo2: FrontOpts = { mode, expr: exprAt(keys, f), phys, facing: 0, look: 0, ...(ao.phase !== undefined ? { phase: ao.phase } : {}), ...fo };
-    if (!ao.noAct && mode !== "stroll") fo2 = applyFront(fo2, pf);
-    if (fo.expr) fo2.expr = fo.expr;
+    const phys = physOf(cam, root, t, ao.kick, ao.act ? 1 : 0.35);
+    const ex = exprAt(keys, f), talk = talkAt(f, ao.talk), lid = fo.blink ?? lidAt(t, i, keys.map(([k]) => k / FPS).filter((s) => s > 0));
+    const v = viewTo(x, z, ao.face);
+    let fo2: FrontOpts = { mode, expr: ex, phys, facing: v.facing, look: 0, talk, sweat: ao.sweat, ...(ao.phase !== undefined ? { phase: ao.phase } : {}), ...fo, blink: lid };
+    if (fo.facing === undefined) fo2.facing = v.facing;
+    if (v.kind === "back") fo2.back = true;
+    if (ao.act) { const pf = perform(i, f, beatsOf(keys, sh.a, sh.b, ao.gestures ?? false), 0.5 * (ao.amp ?? 1), 2, 0.4); fo2 = applyFront(fo2, pf); if (fo.expr) fo2.expr = fo.expr; }
     if (fo.pose) { fo2.pose = fo.pose; fo2.poseK = fo.poseK ?? 1; }
-    fo2.blink = fo.blink ?? lidOf(i, f, pf.swaps);
-    if (mode === "stand" && !ao.noAct) fo2.crouch = (fo.crouch ?? 0) + 8 * pf.bounce;
     const jx = ao.jit ? ao.jit * Math.sin(f * 2.9 + i) : 0;
-    const p = person(cam, who(i, o, okey), x + jx * cam.right.x, y, z + jx * cam.right.z, FRONT, fo2, {}, ao.scale ?? 1);
+    const view = v.kind === "side" && mode === "stand" && !fo.pose && !ao.noSide ? { side: true, mirror: v.mirror } : FRONT;
+    if (v.kind === "side" && ao.noSide && fo.facing === undefined) fo2.facing = v.mirror ? -1 : 1;
+    const so: SideOpts = { mode: "stand", expr: fo2.expr, blink: lid, talk, sweat: ao.sweat, phys };
+    const p = person(cam, who(i, o, okey), x + jx * cam.right.x, y, z + jx * cam.right.z, view, fo2, so, ao.scale ?? 1);
     P(p, ao.shadow ?? true);
     return p;
+  };
+  /** a walker: profile with a real stride while walking from a to b (t0..t1 seconds), then stands at b turned to `face` */
+  const walker = (i: number, o: Outfit, okey: string, a: V3t, b: V3t, t0: number, t1: number, keys: [number, Expr][], fo: FrontOpts = {}, ao: ActOpts = {}) => {
+    const u = clamp01((t - t0) / (t1 - t0)), pos: V3t = [a[0] + (b[0] - a[0]) * u, a[1], a[2] + (b[2] - a[2]) * u];
+    if (u <= 0 || u >= 1) return actor(i, o, okey, () => pos, fo, keys, ao);
+    const dx = b[0] - a[0], dz = b[2] - a[2], L = Math.hypot(dx, dz), v = viewOf(cam, pos[0], pos[2], dx / L, dz / L), dist = L * u;
+    const stepPh = ((dist / (STEP * WS)) % 1 + 1) % 1, bobY = 3 * Math.sin(4 * Math.PI * stepPh - 1.1), ex = exprAt(keys, f), lid = lidAt(t, i, []);
+    const p = person(cam, who(i, o, okey), pos[0], pos[1], pos[2], { side: v.side, mirror: v.mirror }, { ...fo, expr: ex, mode: "march", phase: ph(dist, WS), blink: lid } as FrontOpts,
+      { mode: "march", phase: ph(dist, (v.fs || 1) * WS), stride: (v.fs || 1) * WS, expr: ex, blink: lid, phys: { hdy: bobY } }, ao.scale ?? 1); P(p); return p;
   };
   const still = (p: V3t) => () => p;
   const add = (a: V3t, b: V3t): V3t => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
   const walk = (a: V3t, b: V3t, f0: number, f1: number) => (tt: number): V3t => { const u = smooth((tt * FPS - f0) / (f1 - f0)); return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]; };
   const Ct = (r: V3t) => add(COURT, r), Cl = (r: V3t) => add(CELL, r), Al = (r: V3t) => add(ALLEY, r);
   const pl = Ct(PLT), df = Ct(DEF), judgeAt = Ct(add(BENCH, [0, 0.25, -0.3]));
-  /** him at both tables: the plaintiff (left) and the defendant (right) */
-  const both = (pk: [number, Expr][], dk: [number, Expr][], pPose?: string, dPose?: string) => {
-    actor(1, BROCK, "bp", still(pl), pPose ? { pose: pPose as any } : {}, pk, { gestures: false });
-    actor(2, BROCK, "bd", still(df), dPose ? { pose: dPose as any, mirror: true } as any : {}, dk, { gestures: false });
+  /** him at both tables, turned to each other across the aisle (the plaintiff on the left, the defendant on the right) */
+  const both = (pk: [number, Expr][], dk: [number, Expr][], pFo: FrontOpts = {}, dFo: FrontOpts = {}, pAo: any = {}, dAo: any = {}) => {
+    // his hair hides the far eye in a 3/4 turn, so Brock stays square-on and turns his EYES to the other one
+    actor(1, BROCK, "bp", still(pl), { facing: 0, look: -0.75, ...pFo } as FrontOpts, pk, { face: df, noSide: true, ...pAo });
+    actor(2, BROCK, "bd", still(df), { facing: 0, look: 0.75, ...dFo } as FrontOpts, dk, { face: pl, noSide: true, ...dAo });
   };
   switch (id) {
-    case 1: both([[0, "determined"], [wf(6), "grumpy"], [wf(10), "sad"]], [[0, "nervous"], [wf(8), "uhoh"], [wf(11), "sheepish"]], f >= wf(5) ? "point" : undefined); break;
-    case 2: both([[0, "grumpy"]], [[0, "gasp"]], "point", "point"); break;
-    case 3: { // the cell: 23 years (tally marks)... and a theory
-      actor(1, BROCK, "bc", still(Cl([-0.25, 0, -0.55])), { pose: f >= wf(25) ? "point" : undefined }, [[0, "sad"], [wf(21), "blank"], [wf(24), "cheeky"], [wf(26), "smug"]], { gestures: false });
+    case 1: both([[0, "grumpy"], [wf(6), "gritted"], [wf(10), "sad"]], [[0, "nervous"], [wf(9), "uhoh"], [wf(12), "sheepish"]], f >= wf(8) && f < wf(11) ? { pose: "point" } : {}, {}, {}, { sweat: f >= wf(10) ? clamp01((f - wf(10)) / 30) : undefined }); break;
+    case 2: both([[0, "stern"]], [[0, "sheepish"]], {}, {}, {}, { sweat: 0.6 }); break;
+    case 3: { // the cell: sitting on his cot, staring at the tally marks on the wall; "a theory": he turns to us, finger up
+      const me = Cl([-0.4, 0, -0.8]), tally = Cl([-1.0, 1.0, -1.8]), th = wf(26) - 2;
+      actor(1, BROCK, "bc", still(me), { mode: "chair", pose: f >= th ? "point" : undefined } as FrontOpts, [[0, "sad"], [wf(21), "blank"], [th, "cheeky"]], { mode: "chair", face: f < th ? tally : camPt() });
       const n = Math.min(23, Math.max(0, Math.floor((f - wf(18)) / 1.2))); if (n > 0) { const m = Cl([-1.0, 1.55, -1.75]); FX("tally" + n, 400, 260, (p) => fxTally(p, n), m[0], m[1], m[2] + 0.05, 0.7, 0.45); }
       break; }
-    case 4: { // one night he got drunk... the police
-      const arrested = f >= wf(35) - 2;
-      actor(1, BROCK_CIV, "bciv", still(Al([-0.1, 0, 0.6])), { pose: arrested ? "cross" : undefined } as FrontOpts, [[0, "smile_closed"], [wf(31), "dazed"], [wf(35), "shock"], [wf(37), "sheepish"]], { gestures: false, jit: arrested ? 0 : 0.03 });
-      if (!arrested && f >= wf(31)) for (let k = 0; k < 3; k++) { const u = ((f - wf(31)) / 24 + k / 3) % 1, m = near(Al([-0.1 + 0.15 * Math.sin(u * 6 + k), 1.85 + 0.5 * u, 0.6]), 0.1); FX("hic" + Math.round(u * 6), 120, 120, (p) => { p.g.globalAlpha = 1 - u; p.ell(60, 60, 40, 40, "rgba(220,240,255,0.5)", 4); p.g.globalAlpha = 1; }, m[0], m[1], m[2], 0.08 + 0.06 * u, 0.08 + 0.06 * u); }
-      if (arrested) { actor(2, COP, "cop", walk(Al([2.0, 0, 1.0]), Al([0.78, 0, 0.7]), wf(35) - 2, wf(36) + 2), { pose: "point" }, [[0, "stern"]], { gestures: false, mode: f < wf(36) + 2 ? "stroll" : "stand", phase: t * 2 });
-        if (f >= wf(36)) { const m = near(Al([-0.1, 1.12, 0.6]), 0.12); FX("cuffs", 220, 120, fxCuffs, m[0], m[1], m[2], 0.28, 0.15); } }
-      break; }
-    case 5: // behind bars: "violated his own rights"
-      actor(1, BROCK, "bc", still(Cl([0, 0, 1.25])), { pose: f >= wf(41) ? "grip" : undefined }, [[0, "grumpy"], [wf(41), "shock"], [wf(43), "gritted"]], { gestures: false });
+    case 4: { // one night: he staggers along the alley (drunk sway); the officer walks up; he turns to him, sheepish
+      const arrive = wf(35) - 2, me = Al([drunkX(f) - ALLEY[0] + ALLEY[0] - ALLEY[0], 0, 0.75]);
+      const pos: V3t = Al([drunkX(f), 0, f < wf(35) ? 0.8 - 0.15 * ((f - wf(29)) / (wf(35) - wf(29))) : 0.65]);
+      const sway = f < wf(35) ? 6 * Math.sin(f * 0.18) : 0;
+      if (f >= wf(29) && f < wf(35)) walker(1, BROCK_CIV, "bciv", Al(DRUNK[0]), Al(DRUNK[1]), wf(29) / FPS, wf(35) / FPS, [[0, "dazed"]], { headTilt: sway } as FrontOpts);
+      else actor(1, BROCK_CIV, "bciv", still(pos), { headTilt: sway }, [[0, "smile_closed"], [wf(31), "dazed"], [arrive, "shock"], [wf(37), "sheepish"]], { face: f >= arrive ? Al([1.0, 0, 0.7]) : camPt() });
+      if (f >= arrive - 8) walker(2, COP, "cop", Al([2.6, 0, 1.0]), Al([1.0, 0, 0.7]), (arrive - 8) / FPS, (arrive + 14) / FPS, [[0, "stern"]], {}, { face: pos });
+      void me; break; }
+    case 5: // behind bars, gripping them: "violated his own rights"
+      actor(1, BROCK, "bc", still(Cl([0.09, 0, 1.3])), { pose: "grip" }, [[0, "grumpy"], [wf(41), "shock"], [wf(43), "gritted"]], { face: camPt() });
       break;
-    case 6: { // he writes seven pages by hand
-      actor(1, BROCK, "bc", still(Cl([0.45, 0, -0.25])), { pose: "diary" } as FrontOpts, [[0, "determined"], [wf(50), "smug"]], { gestures: false });
-      const n = Math.min(7, Math.max(0, Math.floor((f - wf(48)) / 6)));
-      for (let i = 0; i < n; i++) { const u = Math.min(1, (f - wf(48) - i * 6) / 10), m = Cl([0.95 - 0.12 * i * u, 0.8 + 0.6 * Math.sin(u * Math.PI) * 0.4 + 0.0, -0.3 + 0.1 * i]); FX("pg" + i, 160, 210, (p) => fxPage(p, i), m[0], m[1] + 0.05 * i, m[2], 0.16, 0.21, false, (i - 3) * 0.12); }
-      break; }
-    case 7: both(f < wf(55) ? [[0, "smug"]] : [[0, "smug"]], f < wf(55) ? [[0, "blank"]] : [[0, "uhoh"]], f < wf(55) ? "hooray" : undefined, f >= wf(55) ? "hooray" : undefined); break;
-    case 8: { // five million dollars: money rains on the plaintiff
-      actor(1, BROCK, "bp", still(pl), { pose: f >= wf(61) ? "hooray" : undefined }, [[0, "curious"], [wf(60), "joy"]], { gestures: false });
-      if (f >= wf(60)) for (let i = 0; i < 18; i++) { const st0 = wf(60) + i * 1.5; if (f < st0) continue; const u = (f - st0) / FPS, y = 2.3 - 1.6 * u; if (y < 0.85) continue; FX("bill", 220, 100, fxBill, pl[0] + 1.0 * (hh(i, 1) - 0.5), y, pl[2] - 0.35 - 0.2 * hh(i, 2), 0.2, 0.09, false, Math.sin(u * 5 + i)); }
-      break; }
-    case 9: { // broke: empty pockets, a moth flies out
-      actor(1, BROCK, "bc", still(Cl([0, 0, -0.1])), { pose: f >= wf(69) ? "pockets" : undefined }, [[0, "smile"], [wf(66), "uhoh"], [wf(70), "sheepish"]], { gestures: false });
-      if (f >= wf(70)) { const u = (f - wf(70)) / FPS, m = near(Cl([0.25 + 0.3 * u, 0.85 + 0.5 * u, -0.1]), 0.15); FX("moth" + (f % 2), 160, 120, (p) => fxMoth(p, f % 2), m[0], m[1] + 0.05 * Math.sin(f * 0.9), m[2], 0.13, 0.1); }
-      break; }
-    case 10: { // he asks the state to pay himself for him
-      actor(1, BROCK, "bp", still(add(pl, [0.1, 0, 0])), { pose: f >= wf(73) ? "paper" : undefined }, [[0, "cheeky"], [wf(76), "smile"], [wf(79), "smug"]], { gestures: false });
-      actor(3, STATE, "state", still(add(df, [0.1, 0, 0])), {}, [[0, "curious"], [wf(75), "skeptic"], [wf(78), "stunned"]], { gestures: false });
-      break; }
-    case 11: // the judge: impressed... then not
-      actor(4, JUDGE, "judge", still(judgeAt), {}, [[0, "curious"], [wf(85), "smile"], [wf(88), "skeptic"], [wf(91), "stern"]], { gestures: false });
+    case 6: // he writes the seven-page lawsuit by hand at his steel desk (on the stool, turned to the desk)
+      actor(1, BROCK, "bc", still(Cl([0.5, 0, -0.3])), { mode: "chair", pose: "diary", act: (f % 8) / 8 } as FrontOpts, [[0, "determined"], [wf(50), "smug"]], { mode: "chair", face: Cl([1.2, 0, -0.3]) });
       break;
-    case 12: // he lost... to himself
-      both([[0, "sad"], [wf(99), "cry"]], [[0, "uhoh"], [wf(100), "joy"]], undefined, f >= wf(100) ? "hooray" : undefined); break;
+    case 7: both([[0, "smug"]], f < wf(55) ? [[0, "blank"]] : [[0, "blank"], [wf(56), "uhoh"]]); break;
+    case 8: // the damages: the plaintiff rubs his hands; the defendant sweats
+      both([[0, "curious"], [wf(60), "joy"]], [[0, "uhoh"], [wf(61), "nervous"]], f >= wf(60) ? { pose: "rub", rub: (f % 10) / 10 } as FrontOpts : {}, {}, {}, { sweat: f >= wf(61) ? clamp01((f - wf(61)) / 15) : undefined }); break;
+    case 9: // broke: he turns his empty pockets out
+      actor(1, BROCK, "bc", still(Cl([0.27, 0, 0.2])), { pose: f >= wf(69) ? "pockets" : undefined }, [[0, "smile_closed"], [wf(66), "uhoh"], [wf(70), "sheepish"]], { face: camPt() });
+      break;
+    case 10: { // he asks the state's lawyer to pay himself for him (he talks; the lawyer just stares)
+      const me = pl, st = df;
+      actor(1, BROCK, "bp", still(me), { facing: 0, look: -0.75, pose: f >= wf(73) ? "paper" : undefined } as FrontOpts, [[0, "cheeky"], [wf(76), "smile"], [wf(79), "smug"]], { face: st, talk: [[wf(72), wf(81)]] });
+      actor(3, STATE, "state", still(st), {}, [[0, "curious"], [wf(75), "skeptic"], [wf(78), "stunned"]], { face: me });
+      break; }
+    case 11: // the judge speaks: amused ("an innovative approach"), then the gavel, then stern ("totally ludicrous")
+      actor(4, JUDGE, "judge", still(judgeAt), {}, [[0, "curious"], [wf(85), "smile"], [wf(89), "skeptic"], [wf(92), "stern"]], { face: camPt(), talk: [[wf(82), wf(89)], [wf(93), wf(96)]] });
+      break;
+    case 12: // he lost... to himself: the plaintiff deflates, the defendant can't believe his luck
+      both([[0, "sad"], [wf(99), "cry"]], [[0, "uhoh"], [wf(100), "joy"]]); break;
   }
   void W;
   return out;

@@ -122,33 +122,6 @@ export const SueShort: React.FC = () => {
       <AbsoluteFill style={blur > 0 ? { filter: "url(#whipblur)" } : {}}>
         {layersAt(f).map((l, i) => <ShotView key={i ? "over" : "base"} id={l.id} alpha={l.alpha} />)}
       </AbsoluteFill>
-      <Paper a={wf(18)} b={wf(23)} top={1430} w={600} rot={-2}>
-        <div style={{ fontSize: 40, letterSpacing: 4, textAlign: "center", color: "#7a1a14" }}>SENTENCE</div>
-        <div style={{ fontSize: 110, lineHeight: "116px", fontWeight: 900, textAlign: "center", fontFamily: "'Arial Black', Impact, sans-serif" }}>23 YEARS</div>
-      </Paper>
-      <Paper a={wf(53)} b={wf(58)} top={1430} w={680} rot={1}>
-        <div style={{ fontSize: 30, letterSpacing: 3, textAlign: "center", color: "#5a4a30" }}>UNITED STATES DISTRICT COURT</div>
-        <div style={{ fontSize: 64, fontWeight: 900, textAlign: "center", marginTop: 4 }}>BROCK v. BROCK</div>
-        <div style={{ fontSize: 36, marginTop: 10, fontFamily: "Courier New, monospace" }}>Plaintiff: <span style={{ fontFamily: "'Brush Script MT', cursive", fontSize: 50, color: "#1a2a8a" }}>Robert Lee Brock</span></div>
-        <div style={{ fontSize: 36, marginTop: 4, fontFamily: "Courier New, monospace", opacity: useCurrentFrame() >= wf(55) ? 1 : 0 }}>Defendant: <span style={{ fontFamily: "'Brush Script MT', cursive", fontSize: 50, color: "#1a2a8a" }}>Robert Lee Brock</span></div>
-      </Paper>
-      <Paper a={wf(60)} b={wf(63)} top={1430} w={680} rot={-2}>
-        <div style={{ fontSize: 40, letterSpacing: 4, textAlign: "center", color: "#7a1a14" }}>DAMAGES</div>
-        <div style={{ fontSize: 104, lineHeight: "112px", fontWeight: 900, textAlign: "center", color: "#1e6a2a", fontFamily: "'Arial Black', Impact, sans-serif" }}>$5,000,000</div>
-      </Paper>
-      <Paper a={wf(73)} b={wf(81)} top={1430} w={660} rot={2}>
-        <div style={{ fontSize: 52, fontWeight: 900, textAlign: "center" }}>INVOICE</div>
-        <div style={{ fontSize: 34, marginTop: 10, fontFamily: "Courier New, monospace" }}>Pay to: <b>me</b></div>
-        <div style={{ fontSize: 34, marginTop: 4, fontFamily: "Courier New, monospace" }}>From: <b>also me</b></div>
-        <div style={{ fontSize: 34, marginTop: 4, fontFamily: "Courier New, monospace" }}>Paid by: <b style={{ color: "#b5281e" }}>the State</b> (please)</div>
-      </Paper>
-      <Paper a={wf(85)} b={wf(90)} top={1430} w={640} rot={-1}>
-        <div style={{ fontSize: 58, fontStyle: "italic", textAlign: "center", fontFamily: "Georgia, serif" }}>"an innovative approach"</div>
-      </Paper>
-      <Paper a={wf(90)} b={wf(96) + 6} top={1430} w={640} rot={2}>
-        <div style={{ fontSize: 96, fontWeight: 900, textAlign: "center", color: "#b5281e", fontFamily: "'Arial Black', Impact, sans-serif", border: "8px solid #b5281e", borderRadius: 10, transform: "rotate(-6deg)" }}>DISMISSED</div>
-        <div style={{ fontSize: 44, fontStyle: "italic", textAlign: "center", marginTop: 12, fontFamily: "Georgia, serif", opacity: useCurrentFrame() >= wf(94) ? 1 : 0 }}>"totally ludicrous"</div>
-      </Paper>
       {on.captions && <Caption />}
       {on.audio && <Audio src={staticFile("sue/mix.wav")} />}
     </AbsoluteFill>

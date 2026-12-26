@@ -16,8 +16,8 @@ export const COURT: V3 = [0, 0, 0];        // the courtroom (photo dome: a colum
 export const CELL: V3 = [1000, 0, 0];      // his prison cell (built: concrete walls, bars, cot, steel desk, barred window)
 export const ALLEY: V3 = [2000, 0, 0];     // the street at night (photo dome: an old alley, darkened) + street lamp, police lights
 export const BENCH: V3 = [0, 0, -2.3];     // the judge's bench
-export const PLT: V3 = [-0.45, 0, 0.35];   // the plaintiff's table (him)
-export const DEF: V3 = [0.45, 0, 0.35];    // the defendant's table (also him)
+export const PLT: V3 = [-0.55, 0, 0.35];   // the plaintiff's table (him)
+export const DEF: V3 = [0.55, 0, 0.35];    // the defendant's table (also him)
 
 // ---------------- shots ----------------
 export type SetName = "court" | "cell" | "alley";
@@ -42,7 +42,16 @@ export const SCENE_START = 0;
 export const SCENE_END = TOTAL;
 export const shotById = (id: number) => SHOTS.find((s) => s.id === id)!;
 export const shotAt = (f: number) => SHOTS.find((s) => f >= s.a && f < s.b) ?? SHOTS[SHOTS.length - 1];
-export const layersAt = (f: number): { id: number; alpha: number }[] => [{ id: shotAt(f).id, alpha: 1 }];
+export const DISSOLVE = new Set([3, 4, 5, 6, 7, 9, 10, 11, 12]);
+const DIS = 6;
+export const layersAt = (f: number): { id: number; alpha: number }[] => {
+  const cur = shotAt(f), i = SHOTS.indexOf(cur);
+  if (DISSOLVE.has(cur.id) && i > 0 && f < cur.a + DIS) return [{ id: SHOTS[i - 1].id, alpha: 1 }, { id: cur.id, alpha: smooth((f - cur.a + 1) / DIS) }];
+  return [{ id: cur.id, alpha: 1 }];
+};
+/** the drunk walk in the alley (shot 4) */
+export const DRUNK: [V3, V3] = [[-1.4, 0, 0.8], [0.2, 0, 0.65]];
+export const drunkX = (f: number) => { const u = clamp01((f - wf(29)) / (wf(35) - wf(29))); return DRUNK[0][0] + (DRUNK[1][0] - DRUNK[0][0]) * u; };
 /** the gavel comes down on "threw it out" */
 export const GAVEL = wf(90) - 2;
 export const STAMPS: [number, number, string][] = [];
@@ -73,25 +82,38 @@ const at = (set: V3, pos: V3, look: V3, fov: number, f0 = 0, push = 0.0014, drif
   return { pos: [P[0] + (L[0] - P[0]) * k - sd * dz / dl, P[1] + (L[1] - P[1]) * k, P[2] + (L[2] - P[2]) * k + sd * dx / dl], look: L, fov, roll: 0 };
 };
 const C = COURT, Ce = CELL, A = ALLEY;
+const c = (set: V3, pos: V3, look: V3, fov: number, roll = 0) => (): Shot => ({ pos: add(set, pos), look: add(set, look), fov, roll });
 const KEYS: Record<number, Key[]> = {
-  1: [{ f: 0, s: at(C, [0, 1.7, -1.85], [0, 1.0, 0.5], 56, 0, 0.0004, 0) }],
-  2: [{ f: wf(13), s: at(C, [0, 1.6, -1.8], [0, 1.15, 0.5], 54, wf(13), 0.001, 0) }],
-  3: [{ f: wf(14), s: at(Ce, [0.6, 1.55, 1.45], [-0.35, 1.15, -1.0], 62, wf(14), 0.0012) }],
-  4: [{ f: wf(28), s: at(A, [0.3, 1.45, 3.9], [0.3, 1.1, 0.5], 54, wf(28), 0.0008, 0) }],
-  5: [{ f: wf(38), s: at(Ce, [0, 1.45, 3.0], [0, 1.2, 0.6], 44, wf(38), 0.0016) }],
-  6: [{ f: wf(45), s: at(Ce, [-0.3, 1.55, 1.45], [0.6, 1.0, -0.45], 56, wf(45), 0.0012) }],
-  7: [{ f: wf(53), s: at(C, [0, 1.65, -1.8], [0, 1.0, 0.5], 56, wf(53), 0.0004, 0) }],
-  8: [{ f: wf(58), s: at(C, [-0.3, 1.55, -1.75], [-0.45, 1.25, 0.4], 48, wf(58), 0.0008) }],
-  9: [{ f: wf(63), s: at(Ce, [0, 1.45, 1.5], [0, 1.05, -0.4], 60, wf(63), 0.0012) }],
-  10: [{ f: wf(71), s: at(C, [0.1, 1.55, -1.8], [0, 1.1, 0.4], 54, wf(71), 0.0014) }],
-  11: [{ f: wf(81), s: at(C, [0, 1.75, 0.9], [0, 1.55, -2.3], 46, wf(81), 0.0016) },
-    { f: GAVEL - 8, cut: true, s: at(C, [0.85, 1.6, -1.35], [0.55, 1.36, -2.05], 34, GAVEL - 8, 0.0005, 0) },
-    { f: GAVEL + 9, cut: true, s: at(C, [0, 1.75, 0.6], [0, 1.55, -2.3], 46, GAVEL + 9, 0.0012) }],
-  12: [{ f: wf(96), s: at(C, [0, 1.7, -1.85], [0, 1.0, 0.5], 56, wf(96), 0.0004, 0) }],
+  // HOOK: close on him at the plaintiff's table, glaring across the aisle; he points at "the person" -> one slow pull back that reveals
+  // who is at the defendant's table: him
+  1: [{ f: 0, s: c(C, [-0.1, 1.45, -0.95], [-0.42, 1.42, 0.35], 44) }, { f: wf(9), dur: 46, s: c(C, [1.55, 1.55, -1.35], [-0.1, 1.25, 0.35], 56) }],
+  2: [{ f: wf(13), s: c(C, [1.55, 1.55, -1.35], [-0.1, 1.25, 0.35], 56) }, { f: wf(13) + 1, dur: 24, s: c(C, [1.35, 1.5, -1.1], [-0.1, 1.3, 0.35], 52) }],
+  // prison: from outside the bars, a slow push toward him sitting on his cot staring at his tally marks; "a theory": he turns to us
+  3: [{ f: wf(14), s: c(Ce, [0.35, 1.45, 3.0], [-0.4, 1.0, -0.9], 50) }, { f: wf(14) + 2, dur: 120, s: c(Ce, [0.2, 1.4, 2.05], [-0.4, 1.0, -0.9], 46) }],
+  // the alley: tracking alongside his drunk walk under the street lamp; the officer walks into frame
+  4: [{ f: wf(28), s: (f) => ({ pos: add(A, [drunkX(f) + 0.4, 1.35, 3.7]), look: add(A, [drunkX(f) + 0.2, 1.15, 0.6]), fov: 50, roll: 0 }) },
+    { f: wf(35) - 4, dur: 20, s: c(A, [0.75, 1.4, 3.6], [0.55, 1.2, 0.65], 48) }],
+  // behind bars: close on him gripping the bars, pulling slowly back
+  5: [{ f: wf(38), s: c(Ce, [0.09, 1.5, 2.3], [0.09, 1.45, 1.3], 40) }, { f: wf(38) + 2, dur: 80, s: c(Ce, [0.12, 1.45, 3.2], [0.09, 1.35, 1.1], 46) }],
+  // writing the lawsuit: inside the cell over his shoulder at the desk, slow push
+  6: [{ f: wf(45), s: c(Ce, [-0.35, 1.5, 0.95], [0.85, 0.95, -0.35], 50) }, { f: wf(45) + 2, dur: 76, s: c(Ce, [0.0, 1.45, 0.55], [0.85, 0.9, -0.3], 44) }],
+  // "Plaintiff: him." on him -> "Defendant: also him." a smooth pan across the aisle to... him
+  7: [{ f: wf(53), s: c(C, [-0.25, 1.45, -1.3], [-0.42, 1.37, 0.35], 46) }, { f: wf(55), dur: 26, s: c(C, [0.25, 1.45, -1.3], [0.42, 1.37, 0.35], 46) }],
+  // the damages: push in on the plaintiff rubbing his hands -> pan to the defendant sweating
+  8: [{ f: wf(58), s: c(C, [-0.25, 1.45, -1.2], [-0.42, 1.4, 0.35], 46) }, { f: wf(58) + 2, dur: 40, s: c(C, [-0.3, 1.45, -0.85], [-0.42, 1.45, 0.35], 42) },
+    { f: wf(62), dur: 16, s: c(C, [0.45, 1.45, -0.85], [0.6, 1.45, 0.35], 42) }],
+  // broke: outside the bars, he turns his pockets out
+  9: [{ f: wf(63), s: c(Ce, [0.27, 1.4, 2.9], [0.27, 1.0, 0.2], 48) }, { f: wf(63) + 2, dur: 60, s: c(Ce, [0.27, 1.35, 2.3], [0.27, 1.0, 0.2], 44) }],
+  // he asks the state to pay: a two-shot of him and the state's lawyer across the aisle, slow push
+  10: [{ f: wf(71), s: c(C, [1.55, 1.55, -1.35], [-0.1, 1.25, 0.35], 56) }, { f: wf(71) + 2, dur: 76, s: c(C, [1.3, 1.5, -1.05], [-0.1, 1.3, 0.35], 52) }],
+  // the judge: low angle, slow push while he speaks; the gavel slams (close); back on him for "totally ludicrous"
+  11: [{ f: wf(81), s: c(C, [0.2, 1.3, 0.6], [0, 1.6, -2.3], 46) }, { f: wf(81) + 2, dur: 60, s: c(C, [0.1, 1.35, -0.1], [0, 1.6, -2.3], 44) },
+    { f: GAVEL - 8, cut: true, s: c(C, [0.85, 1.6, -1.35], [0.55, 1.36, -2.05], 34) },
+    { f: GAVEL + 9, cut: true, s: c(C, [0.1, 1.4, -0.4], [0, 1.65, -2.3], 42) }],
+  // he lost: the two-shot again, then the slow push back to the plaintiff, where frame 1 begins
+  12: [{ f: wf(96), s: c(C, [1.55, 1.55, -1.35], [-0.1, 1.25, 0.35], 56) }, { f: wf(100) - 6, dur: 40, s: c(C, [-0.1, 1.45, -0.95], [-0.42, 1.42, 0.35], 44) }],
 };
-const PUNCH: [number, number][] = [[wf(12), 0.1], [wf(13), 0.14], [wf(20), 0.1], [wf(37), 0.14], [wf(44), 0.12], [wf(57), 0.12], [wf(60), 0.14], [wf(70), 0.14], [wf(87), 0.1]];
-const punchK = (id: number, f: number) => { const s = shotById(id); let k = 1; for (const [p, a] of PUNCH) if (p >= s.a && p < s.b && f >= p) k *= 1 - a * Math.min(1, ((f - p) / 5) ** 0.7); return k; };
-const run2 = (id: number, f: number) => { const c = run(KEYS[id], f); return { ...c, fov: c.fov * punchK(id, f) }; };
+const run2 = (id: number, f: number) => run(KEYS[id], f);
 const nz = (f: number, s: number) => Math.sin(f * 2.1 + s) * 0.6 + Math.sin(f * 3.7 + s * 2.3) * 0.4;
 const shake = (f: number) => { let a = 0; for (const k of [GAVEL]) if (f >= k && f < k + 12) a += 0.9 * Math.exp(-(f - k) / 3); return a; };
 export const WHIPS: [number, number][] = [];
