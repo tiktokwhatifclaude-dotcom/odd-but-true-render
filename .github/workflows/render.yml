@@ -42,6 +42,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with: { pattern: "part-*", path: parts, merge-multiple: true }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: |
           ls parts | sort | sed "s/^/file 'parts\//; s/$/'/" > list.txt
           cat list.txt
