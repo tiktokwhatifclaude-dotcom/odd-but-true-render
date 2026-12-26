@@ -32,7 +32,7 @@ export const SHOTS: ShotDef[] = [
   S(7, wf(75), wf(86), "line"),          // the officers read it... and let them get back to work
   S(8, wf(86), wf(103), "line"),         // while they're there: the railway tracks too, 200 metres
   S(9, wf(103), wf(117), "office", "home"), // only later someone checks the papers: fake
-  S(10, wf(117), wf(127), "scrap", "grey"), // worth about $6,000 in scrap
+  S(10, wf(117), wf(127), "scrap", "day"), // worth about $6,000 in scrap
   S(11, wf(127), wf(130), "line"),       // replacing it? millions: the officials stare at the empty gap
   S(12, wf(130), TOTAL, "line"),         // it wasn't even the first bridge stolen there (= frame 1: the loop)
 ];
@@ -41,7 +41,17 @@ export const SCENE_START = 0;
 export const SCENE_END = TOTAL;
 export const shotById = (id: number) => SHOTS.find((s) => s.id === id)!;
 export const shotAt = (f: number) => SHOTS.find((s) => f >= s.a && f < s.b) ?? SHOTS[SHOTS.length - 1];
-export const layersAt = (f: number): { id: number; alpha: number }[] => [{ id: shotAt(f).id, alpha: 1 }];
+/** scenes joined by a soft crossfade, as in the reference */
+export const DISSOLVE = new Set([2, 3, 4, 5, 9, 10, 11, 12]);
+const DIS = 6;
+export const layersAt = (f: number): { id: number; alpha: number }[] => {
+  const cur = shotAt(f), i = SHOTS.indexOf(cur);
+  if (DISSOLVE.has(cur.id) && i > 0 && f < cur.a + DIS) return [{ id: SHOTS[i - 1].id, alpha: 1 }, { id: cur.id, alpha: smooth((f - cur.a + 1) / DIS) }];
+  return [{ id: cur.id, alpha: 1 }];
+};
+/** the three walk in (shot 3): left along z = 5, from x 4.2 to their stop marks, between "showed" and "a truck" */
+export const WALK3 = { a: 4.2, b: -1.2, z: 5.0, f0: 0, f1: 0 };
+export const walk3Z = (f: number) => { const f0 = wf(16), f1 = wf(24) + 6, u = clamp01((f - f0) / (f1 - f0)); return 12.0 + (4.6 - 12.0) * u; };
 export const STAMPS: [number, number, string][] = [];
 
 // ---------------- camera ----------------
@@ -70,28 +80,42 @@ const at = (set: V3, pos: V3, look: V3, fov: number, f0 = 0, push = 0.0014, drif
   return { pos: [P[0] + (L[0] - P[0]) * k - sd * dz / dl, P[1] + (L[1] - P[1]) * k, P[2] + (L[2] - P[2]) * k + sd * dx / dl], look: L, fov, roll: 0 };
 };
 const P = (s: SetName) => at3(s);
+const L = P("line"), O = P("office"), Sc = P("scrap");
+const c = (set: V3, pos: V3, look: V3, fov: number) => (): Shot => ({ pos: add(set, pos), look: add(set, look), fov, roll: 0 });
 const KEYS: Record<number, Key[]> = {
-  1: [{ f: 0, s: at(P("line"), [-0.2, 1.7, 27.5], [0.1, 2.25, 21.0], 54, 0, 0.0014, 0) }],
-  2: [{ f: wf(8), s: at(P("line"), [0.3, 2.0, 27.0], [0, 3.6, 0], 52, wf(8), 0.0016, 0) }],
-  3: [{ f: wf(15), s: at(P("line"), [1.2, 1.5, 11.0], [-0.6, 1.6, 3.4], 54, wf(15), 0.0010, 0) },
-      { f: wf(25), cut: true, s: at(P("line"), [-1.0, 1.55, 6.9], [-1.3, 1.45, 4.0], 44, wf(25), 0.0012, 0) }],
-  4: [{ f: wf(30), s: at(P("office"), [0, 1.45, 3.4], [0, 1.0, 0], 50, wf(30), 0.0012, 0) }],
-  5: [{ f: wf(48), s: at(P("line"), [-3.0, 1.2, 12.0], [0.5, 3.6, 0], 56, wf(48), 0.0010, 0) }],
-  6: [{ f: wf(58), s: at(P("line"), [1.6, 1.5, 11.5], [0.6, 1.4, 3.6], 54, wf(58), 0.0010, 0) },
-      { f: wf(68), cut: true, s: at(P("line"), [1.4, 1.5, 7.6], [1.1, 1.45, 4.0], 46, wf(68), 0.0012, 0) }],
-  7: [{ f: wf(75), s: at(P("line"), [1.3, 1.5, 7.8], [1.1, 1.4, 4.0], 46, wf(75), 0.0012, 0) }],
-  8: [{ f: wf(86), s: at(P("line"), [2.6, 2.4, 10.0], [0, 0.4, -6], 56, wf(86), 0.0012, 0) }],
-  9: [{ f: wf(103), s: at(P("office"), [0, 1.45, 3.0], [0, 1.05, 0], 48, wf(103), 0.0016, 0) }],
-  10: [{ f: wf(117), s: at(P("scrap"), [0.4, 1.5, 5.6], [0, 1.1, 0], 52, wf(117), 0.0012, 0) }],
-  11: [{ f: wf(127), s: at(P("line"), [0.3, 1.6, 27.0], [0, 1.8, 20.8], 52, wf(127), 0.0016, 0) }],
-  12: [{ f: wf(130), s: at(P("line"), [-0.2, 1.7, 27.5], [0.1, 2.25, 21.0], 54, wf(130), 0.0014, 0) }],
+  // HOOK: low and close on the truck bed loaded with the bridge -> one move up and back: the three beside it, and behind them the
+  // stairs that now lead to nothing -> settles on the trio
+  1: [{ f: 0, s: c(L, [2.6, 2.7, 20.2], [4.5, 1.5, 15.0], 46) }, { f: 4, dur: 52, s: c(L, [-0.4, 2.3, 29.0], [0.6, 2.6, 8.0], 50) }, { f: wf(6), dur: 40, s: c(L, [-0.2, 1.75, 26.4], [0.1, 1.9, 21.6], 46) }],
+  // ten tons of steel in broad daylight: a slow low dolly along the track toward and under the bridge, looking up at the truss
+  2: [{ f: wf(8), s: c(L, [1.6, 1.2, 13.0], [0, 4.6, 0], 54) }, { f: wf(8) + 2, dur: 82, s: c(L, [0.9, 1.5, 5.4], [0, 5.0, -1], 58) }],
+  // they show up: low by the track as the trucks roll in -> tracking sideways with the three walking in profile -> push in on the boss and his papers
+  3: [{ f: wf(15), s: c(L, [1.6, 0.8, 15.5], [-1.5, 1.4, 3.5], 50) },
+    { f: wf(16), dur: 20, s: (f) => { const z = walk3Z(f); return { pos: add(L, [2.0, 1.35, z + 0.4]), look: add(L, [-1.2, 1.3, z - 0.4]), fov: 50, roll: 0 }; } },
+    { f: wf(26), dur: 34, s: c(L, [-0.8, 1.5, 6.7], [-1.2, 1.45, 4.8], 42) }],
+  // the office: a two-shot of the clerk reading at his desk and the boss waiting across from him; slow push toward the clerk
+  4: [{ f: wf(30), s: c(O, [0.25, 1.5, 3.4], [0.37, 1.2, 0.45], 48) }, { f: wf(30) + 2, dur: 110, s: c(O, [0.1, 1.45, 2.6], [0.25, 1.25, 0.4], 44) }],
+  // piece by piece: close on the lanky one at a bolt with his wrench -> pull back and up as the crane lifts the sections away one by one
+  5: [{ f: wf(48), s: c(L, [1.9, 1.5, 5.6], [1.2, 1.7, 3.6], 42) }, { f: wf(50), dur: 70, s: c(L, [-2.4, 1.6, 13.0], [0.3, 3.8, 0], 56) }],
+  // the police: low by the road as the patrol car rolls up -> the camera swings round to a two-shot: thieves on one side, the officers on the other
+  6: [{ f: wf(58), s: c(L, [8.4, 0.9, 12.5], [4.3, 1.0, 4.0], 46) }, { f: wf(63), dur: 36, s: c(L, [0.7, 1.5, 8.8], [0.6, 1.35, 4.3], 50) },
+    { f: wf(70), dur: 60, s: c(L, [0.5, 1.45, 7.4], [0.5, 1.35, 4.3], 46) }],
+  // the officers read it: over the shoulder onto the officer reading -> drift wide to include the boss as he is waved back to work
+  7: [{ f: wf(75), s: c(L, [1.9, 1.5, 6.2], [1.05, 1.35, 4.5], 40) }, { f: wf(79), dur: 30, s: c(L, [0.8, 1.5, 7.2], [0.5, 1.35, 4.4], 46) }],
+  // the tracks too: low on the rails -> rising as the segments disappear one after another down the line
+  8: [{ f: wf(86), s: c(L, [0.7, 0.4, 7.5], [0.2, 0.4, -20], 52) }, { f: wf(88), dur: 100, s: c(L, [2.4, 4.4, 9.0], [0, 0.0, -30], 52) }],
+  // later, alone, the clerk checks the papers: one slow push from medium to his face; "fake": he freezes
+  9: [{ f: wf(103), s: c(O, [0.5, 1.4, 2.6], [-0.1, 1.15, 0.05], 46) }, { f: wf(103) + 2, dur: 95, s: c(O, [0.1, 1.45, 0.95], [-0.1, 1.4, 0.05], 38) }],
+  // the scrapyard: a slow arc round the three counting the money
+  10: [{ f: wf(117), s: c(Sc, [2.2, 1.4, 4.6], [0, 1.25, 0.3], 48) }, { f: wf(117) + 2, dur: 90, s: c(Sc, [-1.2, 1.35, 4.2], [0, 1.25, 0.3], 46) }],
+  // replacing it: low behind the two officials looking up at the stairs to nowhere
+  11: [{ f: wf(127), s: c(L, [0.3, 0.9, 24.6], [0, 3.6, 0], 52) }, { f: wf(127) + 2, dur: 60, s: c(L, [0.2, 1.1, 23.8], [0, 3.0, 0], 50) }],
+  // the loop: back on the three by the loaded truck, slow push; it ends where frame 1 begins
+  12: [{ f: wf(130), s: c(L, [-0.2, 1.75, 27.6], [0.1, 1.9, 21.6], 48) }, { f: wf(130) + 2, dur: 100, s: c(L, [1.4, 1.4, 22.0], [3.6, 1.8, 16.5], 46) }],
 };
-const PUNCH: [number, number][] = [[wf(4), 0.1], [wf(7), 0.06], [wf(29), 0.08], [wf(63), 0.08], [wf(85), 0.08], [wf(116), 0.12], [wf(129), 0.12], [wf(139), 0.08]];
-const punchK = (id: number, f: number) => { const s = shotById(id); let k = 1; for (const [p, a] of PUNCH) if (p >= s.a && p < s.b && f >= p) k *= 1 - a * Math.min(1, ((f - p) / 5) ** 0.7); return k; };
-const run2 = (id: number, f: number) => { const c = run(KEYS[id], f); return { ...c, fov: c.fov * punchK(id, f) }; };
+const run2 = (id: number, f: number) => run(KEYS[id], f);
 const nz = (f: number, s: number) => Math.sin(f * 2.1 + s) * 0.6 + Math.sin(f * 3.7 + s * 2.3) * 0.4;
 const shake = (f: number) => { let a = 0; for (const k of [] as number[]) if (f >= k && f < k + 12) a += 0.9 * Math.exp(-(f - k) / 3); return a; };
-export const WHIPS: [number, number][] = [wf(30), wf(48), wf(103), wf(117)].map((c) => [c - 3, 6] as [number, number]);
+export const WHIPS: [number, number][] = [];
 export const whipAt = (f: number) => { for (const [a, n] of WHIPS) if (f >= a && f < a + n) return Math.sin(Math.PI * (f - a + 0.5) / n); return 0; };
 export const baseCam = (id: number, f: number): Cam => run2(id, f);
 export const camAt = (id: number, f: number): Cam => {

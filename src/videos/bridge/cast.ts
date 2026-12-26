@@ -271,21 +271,53 @@ export const stage = (id: number, t: number, f: number, cam: CamInfo, wi?: World
   const FX = (key: string, cw: number, ch: number, draw: (p: Pen) => void, x: number, y: number, z: number, w: number, h: number, soft = false, rot = 0) => out.fx.push({ key, cw, ch, draw, x, y, z, w, h, soft, rot });
   const near = (p: V3t, toward: number, side = 0, up = 0): V3t => { const dx = cam.pos.x - p[0], dz = cam.pos.z - p[2], d = Math.hypot(dx, dz) || 1;
     return [p[0] + toward * dx / d + side * cam.right.x, p[1] + up, p[2] + toward * dz / d + side * cam.right.z]; };
-  type ActOpts = { kick?: (t: number) => number; shadow?: boolean; amp?: number; gestures?: boolean; mode?: "stand" | "chair" | "sit" | "stroll"; scale?: number; jit?: number; noAct?: boolean; phase?: number };
+  type ActOpts = { kick?: (t: number) => number; shadow?: boolean; amp?: number; gestures?: boolean; mode?: "stand" | "chair" | "sit" | "stroll"; scale?: number; jit?: number; noAct?: boolean; phase?: number;
+    /** the point (world) this character is turned toward: front / 3-4 / profile / back, like the reference */
+    face?: V3t;
+    /** frame windows in which THIS character speaks: the mouth follows the narration's syllables */
+    talk?: [number, number][];
+    sweat?: number;
+    /** the old automatic acting (off: bodies stay still unless the shot says otherwise) */
+    act?: boolean };
+  const talkAt = (f: number, wins?: [number, number][]) => {
+    if (!wins || !wins.some(([a, b]) => f >= a && f < b)) return 0;
+    const tt = f / FPS; for (const w of W) if (tt >= w.s && tt < w.e) return 0.15 + 0.85 * Math.abs(Math.sin(Math.PI * (tt - w.s) / 0.12));
+    return 0;
+  };
+  const viewTo = (x: number, z: number, tgt?: V3t): { kind: "front" | "side" | "back"; facing: -1 | 0 | 1; mirror: boolean } => {
+    if (!tgt) return { kind: "front", facing: 0, mirror: false };
+    const dx = tgt[0] - x, dz = tgt[2] - z, L = Math.hypot(dx, dz) || 1, tx = cam.pos.x - x, tz = cam.pos.z - z, tl = Math.hypot(tx, tz) || 1;
+    const c = (dx * tx + dz * tz) / (L * tl), lat = (dx * cam.right.x + dz * cam.right.z) / L;
+    if (c < -0.45) return { kind: "back", facing: 0, mirror: false };
+    if (c < 0.42) return { kind: "side", facing: 0, mirror: lat < 0 };
+    return { kind: "front", facing: Math.abs(lat) > 0.22 ? (lat > 0 ? 1 : -1) : 0, mirror: false };
+  };
+  const camPt = (): V3t => [cam.pos.x, 0, cam.pos.z];
   const actor = (i: number, o: Outfit, okey: string, root: (t: number) => V3t, fo: FrontOpts, keys: [number, Expr][], ao: ActOpts = {}) => {
     const [x, y, z] = root(t), mode = ao.mode ?? "stand";
-    const phys = physOf(cam, root, t, ao.kick, 1);
-    const pf = perform(i, f, beatsOf(keys, sh.a, sh.b, ao.gestures ?? (mode === "stand" && !fo.pose)), 0.5 * (ao.amp ?? 1), 2, 0.4);
-    let fo2: FrontOpts = { mode, expr: exprAt(keys, f), phys, facing: 0, look: 0, ...(ao.phase !== undefined ? { phase: ao.phase } : {}), ...fo };
-    if (!ao.noAct && mode !== "stroll") fo2 = applyFront(fo2, pf);
-    if (fo.expr) fo2.expr = fo.expr;
+    const phys = physOf(cam, root, t, ao.kick, ao.act ? 1 : 0.35);
+    const ex = exprAt(keys, f), talk = talkAt(f, ao.talk), lid = fo.blink ?? lidAt(t, i, keys.map(([k]) => k / FPS).filter((s) => s > 0));
+    const v = viewTo(x, z, ao.face);
+    let fo2: FrontOpts = { mode, expr: ex, phys, facing: v.facing, look: 0, talk, sweat: ao.sweat, ...(ao.phase !== undefined ? { phase: ao.phase } : {}), ...fo, blink: lid };
+    if (fo.facing === undefined) fo2.facing = v.facing;
+    if (v.kind === "back") fo2.back = true;
+    if (ao.act) { const pf = perform(i, f, beatsOf(keys, sh.a, sh.b, ao.gestures ?? false), 0.5 * (ao.amp ?? 1), 2, 0.4); fo2 = applyFront(fo2, pf); if (fo.expr) fo2.expr = fo.expr; }
     if (fo.pose) { fo2.pose = fo.pose; fo2.poseK = fo.poseK ?? 1; }
-    fo2.blink = fo.blink ?? lidOf(i, f, pf.swaps);
-    if (mode === "stand" && !ao.noAct) fo2.crouch = (fo.crouch ?? 0) + 8 * pf.bounce;
     const jx = ao.jit ? ao.jit * Math.sin(f * 2.9 + i) : 0;
-    const p = person(cam, who(i, o, okey), x + jx * cam.right.x, y, z + jx * cam.right.z, FRONT, fo2, {}, ao.scale ?? 1);
+    const view = v.kind === "side" && mode === "stand" && !fo.pose ? { side: true, mirror: v.mirror } : FRONT;
+    const so: SideOpts = { mode: "stand", expr: fo2.expr, blink: lid, talk, sweat: ao.sweat, phys };
+    const p = person(cam, who(i, o, okey), x + jx * cam.right.x, y, z + jx * cam.right.z, view, fo2, so, ao.scale ?? 1);
     P(p, ao.shadow ?? true);
     return p;
+  };
+  /** a walker: profile with a real stride while walking from a to b (t0..t1 seconds), then stands at b turned to `face` */
+  const walker = (i: number, o: Outfit, okey: string, a: V3t, b: V3t, t0: number, t1: number, keys: [number, Expr][], fo: FrontOpts = {}, ao: ActOpts = {}) => {
+    const u = clamp01((t - t0) / (t1 - t0)), pos: V3t = [a[0] + (b[0] - a[0]) * u, a[1], a[2] + (b[2] - a[2]) * u];
+    if (u <= 0 || u >= 1) return actor(i, o, okey, () => pos, fo, keys, ao);
+    const dx = b[0] - a[0], dz = b[2] - a[2], L = Math.hypot(dx, dz), v = viewOf(cam, pos[0], pos[2], dx / L, dz / L), dist = L * u;
+    const stepPh = ((dist / (STEP * WS)) % 1 + 1) % 1, bobY = 3 * Math.sin(4 * Math.PI * stepPh - 1.1), ex = exprAt(keys, f), lid = lidAt(t, i, []);
+    const p = person(cam, who(i, o, okey), pos[0], pos[1], pos[2], { side: v.side, mirror: v.mirror }, { ...fo, expr: ex, mode: "march", phase: ph(dist, WS), blink: lid } as FrontOpts,
+      { mode: "march", phase: ph(dist, (v.fs || 1) * WS), stride: (v.fs || 1) * WS, expr: ex, blink: lid, phys: { hdy: bobY } }, ao.scale ?? 1); P(p); return p;
   };
   const still = (p: V3t) => () => p;
   const add = (a: V3t, b: V3t): V3t => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -303,65 +335,72 @@ export const stage = (id: number, t: number, f: number, cam: CamInfo, wi?: World
   const trucks = (load: number, crane = true, drive = 0) => { const dz = 18 * (1 - smooth(drive));
     if (crane) prop("crane", [CRANE_AT[0], 0, CRANE_AT[2] + dz], Math.PI); prop("flatbed", [FLAT_AT[0], 0, FLAT_AT[2] + dz], Math.PI); out.state.load = load; };
   switch (id) {
-    case 1: case 12: { // HOOK / loop: the three "workers" pose by the loaded truck; the bridge is gone behind them
+    case 1: case 12: { // HOOK / loop: the three stand by the truck loaded with their bridge, admiring the load; the boss turns to us, smug
       out.state.panels = GONE; out.state.tracks = 12; out.state.load = 6; out.state.railLoad = 1; prop("flatbed", Ps("line", 4.6, 15.0), Math.PI);
-      const b = Ps("line", 0.0, 22.6), l = Ps("line", -0.7, 22.2), k = Ps("line", 0.7, 22.4);
-      actor(1, BOSS, "boss", still(b), Rz, id === 1 ? [[0, "smug"], [wf(2), "cheeky"], [wf(5), "laugh"], [wf(7), "grin"]] : [[0, "cheeky"], [wf(134), "smug"], [wf(139), "laugh"]], { gestures: false });
-      prop("wrench", raised(b), 0.3, true);
-      actor(2, LANKY, "lanky", still(l), {}, [[0, "smug"], [wf(4), "laugh"], [wf(136), "whistle"]], { gestures: false, scale: 1.04 });
-      actor(3, KID, "kid", still(k), {}, [[0, "joy"], [wf(5), "cheeky"], [wf(137), "laugh"]], { gestures: false, scale: 0.95, kick: hop((id === 1 ? wf(4) : wf(138)) / FPS, 0.12) }); break; }
+      const b = Ps("line", 0.0, 22.6), l = Ps("line", -0.8, 22.2), k = Ps("line", 0.8, 22.3), load = Ps("line", 4.6, 15.0, 1.5);
+      const turn = id === 1 ? wf(6) : wf(138);
+      actor(1, BOSS, "boss", still(b), {}, id === 1 ? [[0, "smug"], [wf(6), "cheeky"]] : [[0, "smile_closed"], [wf(138), "smug"]], { face: f < turn ? load : camPt() });
+      actor(2, LANKY, "lanky", still(l), {}, id === 1 ? [[0, "smile_closed"], [wf(5), "laugh"]] : [[0, "smile_closed"], [wf(139), "laugh"]], { scale: 1.04, face: f < turn ? load : k });
+      actor(3, KID, "kid", still(k), {}, id === 1 ? [[0, "joy"], [wf(6), "grin"]] : [[0, "joy"], [wf(139), "grin"]], { scale: 0.95, face: f < turn ? load : l });
+      break; }
     case 2: { out.state.panels = [0, 0, 0, 0, 0, 0]; break; } // the bridge as it was
-    case 3: { // they show up: the trucks roll in, the three walk up; the boss holds up the papers
+    case 3: { // the trucks roll in; the three walk in (profile, real steps); the boss stops, turns to us and holds up the papers
       out.state.panels = [0, 0, 0, 0, 0, 0]; trucks(0, true, (f - wf(15)) / 24);
-      const b = walk(Ps("line", 2.4, 6.5), Ps("line", -1.3, 4.6), wf(17), wf(23)), l = walk(Ps("line", 3.0, 7.0), Ps("line", -2.1, 4.2), wf(17), wf(23) + 4), k = walk(Ps("line", 3.6, 7.2), Ps("line", -0.5, 4.3), wf(17), wf(23) + 6);
-      const walking = f < wf(23) + 6;
-      actor(1, BOSS, "boss", b, f >= wf(25) ? Rz : {}, [[0, "determined"], [wf(22), "whistle"], [wf(25), "smug"], [wf(28), "cheeky"]], { gestures: false, mode: f < wf(23) ? "stroll" : "stand", phase: t * 1.6 });
-      actor(2, LANKY, "lanky", l, {}, [[0, "determined"], [wf(26), "smug"]], { gestures: false, scale: 1.04, mode: walking ? "stroll" : "stand", phase: t * 1.6 + 0.4 });
-      actor(3, KID, "kid", k, {}, [[0, "curious"], [wf(24), "grin"]], { gestures: false, scale: 0.95, mode: walking ? "stroll" : "stand", phase: t * 1.6 + 0.8 });
-      if (f >= wf(25)) prop("clipboard", raised(b(t)), 0.1, true); break; }
-    case 4: case 9: { // the railway office: the clerk reads the papers (4: nods; 9: later, alone, he finally checks them: fake)
-      const ck = Ps("office", -0.1, 0.05);
-      actor(4, CLERK, "clerk", still(ck), G, id === 4 ? [[0, "skeptic"], [wf(34), "curious"], [wf(39), "relief"], [wf(45), "smile"]] : [[0, "blank"], [wf(106), "curious"], [wf(110), "skeptic"], [wf(114), "shock"], [wf(116), "stunned"]], { gestures: false, jit: id === 9 && f >= wf(115) ? 0.01 : 0 });
+      const f0 = wf(16) / FPS, f1 = (wf(24) + 6) / FPS;
+      const stopB = Ps("line", -0.9, 4.6), stopL = Ps("line", -1.5, 3.5), stopK = Ps("line", -0.6, 5.7);
+      walker(1, BOSS, "boss", Ps("line", -0.9, 12.0), stopB, f0, f1, [[0, "determined"], [wf(25), "smug"]], f >= wf(28) ? G : {}, { face: camPt() });
+      walker(2, LANKY, "lanky", Ps("line", -1.5, 12.6), stopL, f0 + 0.1, f1 + 0.3, [[0, "determined"], [wf(26), "smile_closed"]], {}, { scale: 1.04, face: stopB });
+      walker(3, KID, "kid", Ps("line", -0.6, 14.4), stopK, f0 + 0.2, f1 + 0.5, [[0, "curious"], [wf(27), "grin"]], {}, { scale: 0.95, face: stopB });
+      if (f >= wf(28)) prop("clipboard", chest(stopB), 0, true); break; }
+    case 4: case 9: { // the railway office: the clerk reads the papers (4: the boss waits across the desk; the clerk nods; 9: alone, later: fake)
+      const ck = Ps("office", -0.1, 0.05), bs = Ps("office", 0.85, 0.95);
+      const nod = id === 4 && f >= wf(46) && f < wf(46) + 14 ? 6 * Math.sin((f - wf(46)) / 14 * Math.PI * 2) : 0;
+      actor(4, CLERK, "clerk", still(ck), { ...G, headTilt: nod } as FrontOpts, id === 4 ? [[0, "skeptic"], [wf(35), "curious"], [wf(45), "smile_closed"]] : [[0, "blank"], [wf(108), "curious"], [wf(111), "skeptic"], [wf(116), "shock"]],
+        { face: id === 4 ? bs : camPt(), sweat: id === 9 && f >= wf(116) ? clamp01((f - wf(116)) / 25) : undefined });
       prop("clipboard", chest(ck), 0, true);
-      if (id === 4) actor(1, BOSS, "boss", still(Ps("office", 0.85, 0.95)), {}, [[0, "nervous"], [wf(39), "relief"], [wf(44), "smug"]], { gestures: false }); break; }
-    case 5: { // piece by piece: the crane lifts the sections away one after another
-      const lifts = [0, 1, 2, 3].map((k) => wf(49) + k * 24); out.state.panels = [0, 1, 2, 3, 4, 5].map((k) => { if (k > 3) return 0; const u = (f - lifts[k]) / 24; return u < 0 ? 0 : u >= 1 ? -1 : 3.5 * smooth(u); });
+      if (id === 4) actor(1, BOSS, "boss", still(bs), {}, [[0, "smile_closed"], [wf(38), "nervous"], [wf(46), "smug"]], { face: ck, sweat: f >= wf(38) && f < wf(46) ? 0.5 : undefined }); break; }
+    case 5: { // piece by piece: the lanky one unbolts with his wrench (turned to the bridge), the crane lifts the sections away one after another
+      const lifts = [0, 1, 2, 3].map((k) => wf(51) + k * 24); out.state.panels = [0, 1, 2, 3, 4, 5].map((k) => { if (k > 3) return 0; const u = (f - lifts[k]) / 24; return u < 0 ? 0 : u >= 1 ? -1 : 3.5 * smooth(u); });
       const cur = lifts.findIndex((a) => f >= a && f < a + 24); out.state.hook = cur >= 0 ? panelPos(cur, out.state.panels[cur]) : panelPos(Math.min(3, lifts.filter((a) => f >= a + 24).length), 0);
       trucks(lifts.filter((a) => f >= a + 24).length);
-      actor(1, BOSS, "boss", still(Ps("line", -1.6, 4.6)), { pose: "point", mirror: true } as FrontOpts, [[0, "determined"]], { gestures: false });
-      actor(2, LANKY, "lanky", still(Ps("line", 1.2, 3.6)), Rz, [[0, "gritted"], [wf(53), "determined"], [wf(55), "grin"]], { gestures: false, scale: 1.04 }); prop("wrench", raised(Ps("line", 1.2, 3.6), 1.04), 0.4 * Math.sin(t * 9), true);
-      actor(3, KID, "kid", still(Ps("line", -0.4, 5.2)), {}, [[0, "whistle"], [wf(54), "cheeky"]], { gestures: false, scale: 0.95 }); break; }
-    case 6: case 7: { // the police pull up; the thieves don't run; they hand over the papers; the officers read them... and wave them on
+      const bridge = Ps("line", 0, 0), lk = Ps("line", 1.2, 3.6);
+      actor(1, BOSS, "boss", still(Ps("line", -1.6, 4.6)), { pose: "point" } as FrontOpts, [[0, "determined"]], { face: bridge });
+      actor(2, LANKY, "lanky", still(lk), G, [[0, "gritted"], [wf(55), "determined"]], { scale: 1.04, face: bridge }); prop("wrench", chest(lk, 1.04), 0.4 * Math.sin(t * 9), true);
+      actor(3, KID, "kid", still(Ps("line", -0.4, 5.2)), {}, [[0, "curious"], [wf(54), "smile_closed"]], { scale: 0.95, face: bridge }); break; }
+    case 6: case 7: { // the police pull up; the thieves don't run; the boss hands over the papers; the officers read them... and wave them back to work
       out.state.panels = HALF; trucks(4);
       const carK = id === 6 ? (f - wf(58)) / 26 : 1; prop("police", [o[0] + 4.3, 0, o[2] + 1.6 + 16 * (1 - smooth(carK))], Math.PI);
       const out_ = id === 7 || f >= wf(63) + 4;
-      const b = Ps("line", -0.1, 4.3), c1 = Ps("line", 1.05, 4.5), c2 = Ps("line", 2.4, 4.0);
-      actor(1, BOSS, "boss", still(b), id === 6 && f >= wf(69) && f < wf(73) ? G : id === 7 && f >= wf(83) ? G : {}, id === 6 ? [[0, "determined"], [wf(64), "nervous"], [wf(67), "smile"], [wf(71), "smug"]] : [[0, "smug"], [wf(81), "grin"]], { gestures: false });
-      actor(2, LANKY, "lanky", still(Ps("line", -1.0, 3.8)), {}, [[0, "nervous"], [wf(67), "whistle"]], { gestures: false, scale: 1.04 });
-      actor(3, KID, "kid", still(Ps("line", -1.8, 4.6)), {}, [[0, "uhoh"], [wf(67), "smile"]], { gestures: false, scale: 0.95 });
-      if (out_) { const reading = id === 7 && f < wf(83);
-        actor(5, COP1, "cop1", still(c1), reading || (id === 6 && f >= wf(73)) ? G : id === 7 && f >= wf(84) ? { pose: "point" } as FrontOpts : {}, id === 6 ? [[0, "stern"]] : [[0, "skeptic"], [wf(77), "curious"], [wf(79), "smile"]], { gestures: false });
-        actor(6, COP2, "cop2", still(c2), {}, id === 6 ? [[0, "grumpy"], [wf(71), "skeptic"]] : [[0, "curious"], [wf(80), "smile_closed"]], { gestures: false }); }
-      // the clipboard: boss -> officer (6, at "handed"), officer reads it (7), officer -> boss (7, at "back to work")
-      if (id === 6) { if (f < wf(69)) prop("clipboard", chest(b), 0, true); else prop("clipboard", lerp3(chest(b), chest(c1), smooth((f - wf(70)) / 8)), 0, true); }
+      const b = Ps("line", -0.1, 4.3), c1 = Ps("line", 1.05, 4.5), c2 = Ps("line", 2.4, 4.0), l = Ps("line", -1.0, 3.8), k = Ps("line", -1.8, 4.6), car = Ps("line", 4.3, 1.6);
+      const cops = out_ ? c1 : car;
+      actor(1, BOSS, "boss", still(b), id === 6 && f >= wf(70) && f < wf(73) ? G : {}, id === 6 ? [[0, "determined"], [wf(63), "nervous"], [wf(68), "smile_closed"], [wf(73), "smug"]] : [[0, "smile_closed"], [wf(81), "grin"]],
+        { face: cops, sweat: id === 6 && f >= wf(64) && f < wf(70) ? clamp01((f - wf(64)) / 30) : undefined });
+      actor(2, LANKY, "lanky", still(l), {}, [[0, "nervous"], [wf(68), "smile_closed"]], { scale: 1.04, face: id === 6 && f >= wf(65) && f < wf(68) ? b : cops });
+      actor(3, KID, "kid", still(k), {}, [[0, "uhoh"], [wf(68), "smile_closed"]], { scale: 0.95, face: id === 6 && f >= wf(65) && f < wf(68) ? b : cops });
+      if (out_) { const reading = id === 7 && f < wf(82);
+        actor(5, COP1, "cop1", still(c1), reading || (id === 6 && f >= wf(73)) ? G : id === 7 && f >= wf(84) ? { pose: "point" } as FrontOpts : {}, id === 6 ? [[0, "stern"], [wf(73), "skeptic"]] : [[0, "skeptic"], [wf(78), "curious"], [wf(80), "smile_closed"]], { face: reading ? camPt() : b });
+        actor(6, COP2, "cop2", still(c2), {}, id === 6 ? [[0, "grumpy"], [wf(71), "skeptic"]] : [[0, "curious"], [wf(80), "smile_closed"]], { face: id === 7 && f < wf(80) ? c1 : b }); }
+      if (id === 6) { if (f < wf(70)) prop("clipboard", chest(b), 0, true); else prop("clipboard", lerp3(chest(b), chest(c1), smooth((f - wf(70)) / 8)), 0, true); }
       else prop("clipboard", f < wf(82) ? chest(c1) : lerp3(chest(c1), chest(b), smooth((f - wf(82)) / 8)), 0, true);
       break; }
-    case 8: { // the railway tracks too: segment after segment from the far end, onto the truck
+    case 8: { // the railway tracks too: segment after segment, onto the truck; they work on the rails (turned to them)
       out.state.panels = GONE; trucks(6); out.state.railLoad = f >= wf(92) ? 1 : 0;
       const n = Math.min(12, Math.floor((f - wf(88)) / 7)); out.state.tracks = Math.max(0, n);
-      out.state.hook = [o[0], 1.2 + 1.5 * ((f % 7) / 7), o[2] + 38 - (22 - Math.max(0, n)) * 6 + 3];
-      actor(1, BOSS, "boss", still(Ps("line", -2.0, 4.8)), { pose: "point" } as FrontOpts, [[0, "smug"], [wf(95), "laugh"]], { gestures: false });
-      actor(2, LANKY, "lanky", still(Ps("line", 1.6, 2.2)), Rz, [[0, "gritted"], [wf(97), "grin"]], { gestures: false, scale: 1.04 }); prop("wrench", raised(Ps("line", 1.6, 2.2), 1.04), 0.4 * Math.sin(t * 9), true);
-      actor(3, KID, "kid", still(Ps("line", -1.7, 1.0)), {}, [[0, "cheeky"], [wf(98), "laugh"]], { gestures: false, scale: 0.95 }); break; }
-    case 10: { // the scrapyard: about $6,000
-      const b = Ps("scrap", 0, 0.4);
-      actor(1, BOSS, "boss", still(b), G, [[0, "smug"], [wf(121), "cheeky"], [wf(124), "grin"]], { gestures: false }); prop("cash", chest(b), 0.2, true);
-      actor(2, LANKY, "lanky", still(Ps("scrap", -0.85, 0.1)), {}, [[0, "whistle"], [wf(122), "laugh"]], { gestures: false, scale: 1.04 });
-      actor(3, KID, "kid", still(Ps("scrap", 0.8, 0.2)), {}, [[0, "joy"]], { gestures: false, scale: 0.95, kick: hop(wf(122) / FPS, 0.14) }); break; }
-    case 11: { // replacing it? millions: the officials stare at the gap
+      out.state.hook = [o[0] - 1.2, 3.2 + 1.2 * Math.sin(f * 0.15), o[2] + 4.0];
+      const rails = Ps("line", 0, -10);
+      actor(1, BOSS, "boss", still(Ps("line", -2.0, 4.8)), { pose: "point" } as FrontOpts, [[0, "smug"], [wf(95), "grin"]], { face: rails });
+      actor(2, LANKY, "lanky", still(Ps("line", 1.6, 2.2)), G, [[0, "gritted"], [wf(97), "determined"]], { scale: 1.04, face: rails }); prop("wrench", chest(Ps("line", 1.6, 2.2), 1.04), 0.4 * Math.sin(t * 9), true);
+      actor(3, KID, "kid", still(Ps("line", -1.7, 1.0)), {}, [[0, "curious"], [wf(98), "smile_closed"]], { scale: 0.95, face: rails }); break; }
+    case 10: { // the scrapyard: the boss counts the cash, the two watch him, grinning
+      const b = Ps("scrap", 0, 0.4), l = Ps("scrap", -0.85, 0.1), k = Ps("scrap", 0.8, 0.2);
+      actor(1, BOSS, "boss", still(b), G, [[0, "smug"], [wf(124), "grin"]], { face: camPt() }); prop("cash", chest(b), 0.2, true);
+      actor(2, LANKY, "lanky", still(l), {}, [[0, "curious"], [wf(122), "grin"]], { scale: 1.04, face: b });
+      actor(3, KID, "kid", still(k), {}, [[0, "joy"]], { scale: 0.95, face: b }); break; }
+    case 11: { // replacing it: the two officials stare up at the stairs to nowhere (from behind); "Millions": they turn to each other
       out.state.panels = GONE; out.state.tracks = 12;
-      actor(4, CLERK, "clerk", still(Ps("line", -0.5, 21.0)), {}, [[0, "blank"], [wf(128), "stunned"], [wf(129), "shock"]], { gestures: false });
-      actor(7, CHIEF, "chief", still(Ps("line", 0.45, 20.8)), {}, [[0, "sad"], [wf(129), "cry"]], { gestures: false }); break; }
+      const ck = Ps("line", -0.5, 21.0), ch = Ps("line", 0.45, 20.8), gap = Ps("line", 0, 0);
+      actor(4, CLERK, "clerk", still(ck), {}, [[0, "blank"], [wf(129), "stunned"]], { face: f < wf(129) ? gap : ch });
+      actor(7, CHIEF, "chief", still(ch), {}, [[0, "sad"], [wf(129), "cry"]], { face: f < wf(129) ? gap : ck }); break; }
   }
   void W;
   return out;
