@@ -39,6 +39,7 @@ jobs:
   join:
     needs: [plan, render]
     runs-on: ubuntu-latest
+    permissions: { contents: write, actions: read }
     steps:
       - uses: actions/download-artifact@v4
         with: { pattern: "part-*", path: parts, merge-multiple: true }
@@ -49,3 +50,8 @@ jobs:
           ffmpeg -y -f concat -safe 0 -i list.txt -c copy ${{ needs.plan.outputs.comp }}.mp4
       - uses: actions/upload-artifact@v4
         with: { name: "${{ needs.plan.outputs.comp }}-video", path: "${{ needs.plan.outputs.comp }}.mp4", retention-days: 14 }
+      - name: publish the video on branch render-${{ needs.plan.outputs.comp }}
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          mkdir pub && cp ${{ needs.plan.outputs.comp }}.mp4 pub/ && cd pub && git init -q && git add . && git -c user.name=render-bot -c user.email=render-bot@users.noreply.github.com commit -qm "${{ needs.plan.outputs.comp }}"
+          git push -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/render-${{ needs.plan.outputs.comp }}

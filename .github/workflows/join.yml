@@ -1,26 +1,23 @@
-name: join
-# Joins the pieces of an earlier render run into one MP4 (edit join.txt: <run id> <CompositionId>, then push).
+name: publish
+# Copies finished videos (the "<Comp>-video" artifact of a render run) onto a git branch "render-<Comp>",
+# so they can be fetched with plain git. join.txt: one "<run id> <CompositionId>" per line.
 on:
   push:
     paths: [join.txt]
 permissions:
   actions: read
-  contents: read
+  contents: write
 jobs:
-  join:
+  publish:
     runs-on: ubuntu-latest
+    env: { GH_TOKEN: "${{ github.token }}" }
     steps:
       - uses: actions/checkout@v4
         with: { sparse-checkout: join.txt, sparse-checkout-cone-mode: false }
-      - id: p
-        run: |
-          read RUN COMP < <(grep -v '^#' join.txt | head -1)
-          echo "run=$RUN" >> $GITHUB_OUTPUT; echo "comp=$COMP" >> $GITHUB_OUTPUT
-      - uses: actions/download-artifact@v4
-        with: { pattern: "part-*", path: parts, merge-multiple: true, run-id: "${{ steps.p.outputs.run }}", github-token: "${{ github.token }}" }
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: |
-          ls parts | sort | sed "s/^/file 'parts\//; s/$/'/" > list.txt
-          ffmpeg -y -f concat -safe 0 -i list.txt -c copy ${{ steps.p.outputs.comp }}.mp4
-      - uses: actions/upload-artifact@v4
-        with: { name: "${{ steps.p.outputs.comp }}-video", path: "${{ steps.p.outputs.comp }}.mp4", retention-days: 14 }
+          git config --global user.name "render-bot"; git config --global user.email "render-bot@users.noreply.github.com"
+          grep -v '^#' join.txt | grep -v '^\s*$' | while read RUN COMP; do
+            rm -rf d && gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n "$COMP-video" -D d
+            ( cd d && git init -q && git add . && git commit -qm "$COMP" && git push -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/render-$COMP )
+            echo "published $COMP"
+          done
