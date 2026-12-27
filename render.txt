@@ -1,1 +1,1 @@
-CowShort 1454 12
+CowShort 1454 6 848 968

@@ -8,15 +8,17 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       comp: ${{ steps.p.outputs.comp }}
+      tag: ${{ steps.p.outputs.tag }}
       matrix: ${{ steps.p.outputs.matrix }}
     steps:
       - uses: actions/checkout@v4
         with: { sparse-checkout: render.txt, sparse-checkout-cone-mode: false }
       - id: p
         run: |
-          read COMP N K < <(grep -v '^#' render.txt | grep -v '^\s*$' | head -1)
+          read COMP N K A B < <(grep -v '^#' render.txt | grep -v '^\s*$' | head -1)
           echo "comp=$COMP" >> $GITHUB_OUTPUT
-          M=$(python3 -c "import json;n,k=$N,$K;print(json.dumps({'include':[{'i':i,'a':i*n//k,'b':(i+1)*n//k-1} for i in range(k)]}))")
+          if [ -n "$A" ]; then echo "tag=-r$A" >> $GITHUB_OUTPUT; else echo "tag=" >> $GITHUB_OUTPUT; A=0; B=$((N-1)); fi
+          M=$(python3 -c "import json;a,b,k=$A,$B,$K;n=b-a+1;print(json.dumps({'include':[{'i':i,'a':a+i*n//k,'b':a+(i+1)*n//k-1} for i in range(k)]}))")
           echo "matrix=$M" >> $GITHUB_OUTPUT
   render:
     needs: plan
@@ -54,4 +56,4 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           mkdir pub && cp ${{ needs.plan.outputs.comp }}.mp4 pub/ && cd pub && if [ $(stat -c%s *.mp4) -gt 95000000 ]; then split -b 90m -d *.mp4 ${{ needs.plan.outputs.comp }}.mp4.part && rm ${{ needs.plan.outputs.comp }}.mp4; fi && git init -q && git add . && git -c user.name=render-bot -c user.email=render-bot@users.noreply.github.com commit -qm "${{ needs.plan.outputs.comp }}"
-          git push -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/render-${{ needs.plan.outputs.comp }}
+          git push -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/render-${{ needs.plan.outputs.comp }}${{ needs.plan.outputs.tag }}
