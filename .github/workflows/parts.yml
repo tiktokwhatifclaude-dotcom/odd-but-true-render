@@ -1,0 +1,22 @@
+name: parts
+# Copies the finished parts ("part-*" artifacts) of a render run onto a branch "render-<Comp>-parts",
+# so a run that lost one part can be patched by hand. parts.txt: "<run id> <CompositionId>".
+on:
+  push:
+    paths: [parts.txt]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  parts:
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: parts.txt, sparse-checkout-cone-mode: false }
+      - run: |
+          git config --global user.name "render-bot"; git config --global user.email "render-bot@users.noreply.github.com"
+          read RUN COMP < <(grep -v '^#' parts.txt | grep -v '^\s*$' | head -1)
+          mkdir d && gh run download "$RUN" -R "$GITHUB_REPOSITORY" -p "part-*" -D d
+          mkdir out && find d -name "*.mp4" -exec cp {} out/ \;
+          cd out && ls -la && git init -q && git add . && git commit -qm "$COMP parts" && git push -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/render-$COMP-parts
