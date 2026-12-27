@@ -40,9 +40,20 @@ export const SCENE_START = 0;
 export const SCENE_END = TOTAL;
 export const shotById = (id: number) => SHOTS.find((s) => s.id === id)!;
 export const shotAt = (f: number) => SHOTS.find((s) => f >= s.a && f < s.b) ?? SHOTS[SHOTS.length - 1];
-export const layersAt = (f: number): { id: number; alpha: number }[] => [{ id: shotAt(f).id, alpha: 1 }];
+export const DISSOLVE = new Set([3, 7, 9, 10, 11, 12]);
+export const CONT = new Set([2, 4, 5, 6, 8]);
+const DIS = 8;
+export const layersAt = (f: number): { id: number; alpha: number }[] => {
+  const cur = shotAt(f), i = SHOTS.indexOf(cur);
+  if (DISSOLVE.has(cur.id) && i > 0 && f < cur.a + DIS) return [{ id: SHOTS[i - 1].id, alpha: 1 }, { id: cur.id, alpha: smooth((f - cur.a + 1) / DIS) }];
+  return [{ id: cur.id, alpha: 1 }];
+};
+/** the council around the meeting table (set space): standing at the chairs on both sides, turned to each other */
+export const COUNCIL: V3[] = [[-1.0, 0, 0.05], [-1.0, 0, 1.0], [-0.2, 0, -1.7], [1.0, 0, -1.45]]; // two behind the chairs on the long side, one at each end of the table
+/** the store lady's walk out to the box (town space) */
+export const LADYWALK: [V3, V3] = [[-0.3, 0, -1.9], [-0.25, 0, 1.5]];
 /** frames where the cat pops in (poof) and hops off at the end */
-export const POOF = wf(22) - 3;
+export const POOF = wf(22) - 6; // he leaps up into the mayor's chair
 export const HOP = TOTAL - 14;
 export const STAMPS: [number, number, string][] = [];
 
@@ -72,25 +83,46 @@ const at = (set: V3, pos: V3, look: V3, fov: number, f0 = 0, push = 0.0014, drif
   return { pos: [P[0] + (L[0] - P[0]) * k - sd * dz / dl, P[1] + (L[1] - P[1]) * k, P[2] + (L[2] - P[2]) * k + sd * dx / dl], look: L, fov, roll: 0 };
 };
 const Mt = MEET, T = TOWN, St = STORE, Vt = VET;
+const c = (set: V3, pos: V3, look: V3, fov: number) => (): Shot => ({ pos: add(set, pos), look: add(set, look), fov, roll: 0 });
 const KEYS: Record<number, Key[]> = {
-  1: [{ f: 0, s: at(Mt, [-0.35, 1.5, 0.1], [1.0, 0.78, 0.1], 42, 0, 0.0004) }, { f: 4, dur: 26, s: at(Mt, [-3.3, 1.45, 0.25], [1.0, 0.95, 0.1], 50, 4, 0.0016, 0.003) }],
-  2: [{ f: wf(18), s: at(Mt, [-0.35, 1.5, 0.1], [1.0, 0.78, 0.1], 42, wf(18), 0.001) }],
-  3: [{ f: wf(23), s: at(T, [-0.6, 2.0, 10.5], [0.3, 1.7, 0], 54, wf(23), 0.0014, 0.006) }],
-  4: [{ f: wf(36), s: at(T, [1.6, 1.4, 4.8], [0.3, 0.8, 1.2], 46, wf(36), 0.0012) },
-    { f: wf(47) - 3, dur: 7, s: at(T, [0.55, 1.05, 4.0], [0.3, 0.6, 1.6], 40, wf(47), 0.001) }],
-  5: [{ f: wf(56), s: at(T, [0.2, 1.5, 3.4], [0, 1.3, 1.0], 44, wf(56), 0.0016) }],
-  6: [{ f: wf(61), s: at(T, [0.3, 1.6, 6.2], [0, 1.2, 1.0], 48, wf(61), 0.0016) }],
-  7: [{ f: wf(72), s: at(St, [0.15, 1.35, 1.9], [0, 1.0, 0], 42, wf(72), 0.0014) }],
-  8: [{ f: wf(83), s: at(St, [0.15, 1.65, 3.7], [0, 1.1, 0], 58, wf(83), 0.0014) }],
-  9: [{ f: wf(92), s: at(T, [0.4, 1.2, 4.6], [0.2, 0.6, 1.2], 46, wf(92), 0.0016) }],
-  10: [{ f: wf(103), s: at(Vt, [0, 1.5, 2.6], [0, 1.05, 0], 46, wf(103), 0.0014) }],
-  11: [{ f: wf(115), s: at(St, [-0.1, 1.45, 2.9], [0.2, 1.1, 0], 48, wf(115), 0.0006) }],
-  12: [{ f: wf(126), s: at(Mt, [-0.45, 1.5, 0.1], [1.0, 0.8, 0.1], 42, wf(126), 0.0006) }],
+  // HOOK, moving from frame 0: low and fast along the table between the arguing council members -> past them -> "never once showed up":
+  // everyone turns to the head of the table and the camera pushes into the EMPTY mayor's chair
+  1: [{ f: 0, s: (f) => ({ pos: add(Mt, [-1.65 + 0.004 * f, 1.6, -1.05 + 0.006 * f]), look: add(Mt, [0.35, 1.4, -1.7]), fov: 44, roll: 0 }) },
+    { f: wf(6) - 6, dur: 36, s: c(Mt, [-1.9, 2.45, -1.45], [0.3, 0.9, -0.2], 58) },
+    { f: wf(9) + 6, dur: 24, s: c(Mt, [-2.2, 2.2, -0.9], [0.8, 0.9, 0.0], 54) },
+    { f: wf(13), dur: 40, s: c(Mt, [-1.3, 1.85, -0.5], [1.0, 0.85, 0.1], 48) }],
+  // "Because he was a cat.": the push carries on; he leaps up into the chair; close on him
+  2: [{ f: wf(18), dur: 26, s: c(Mt, [-0.25, 1.65, 0.12], [1.0, 0.8, 0.12], 42) }],
+  // the town: from high over the trees, craning down into the street with the people walking about
+  3: [{ f: wf(23), s: c(T, [-0.4, 6.5, 12.5], [0.3, 1.2, 0], 56) }, { f: wf(23) + 2, dur: 90, s: c(T, [-0.6, 1.9, 9.5], [0.3, 1.5, 0], 54) }],
+  // the lady: tracking beside her as she walks out to the box -> low and close on the box as the kitten pops up
+  4: [{ f: wf(36), s: (f) => { const u = clamp01((f - wf(36)) / (wf(45) - wf(36))), z = -1.9 + 3.4 * u; return { pos: add(T, [2.0, 1.4, z + 1.2]), look: add(T, [-0.2, 1.1, z]), fov: 48, roll: 0 }; } },
+    { f: wf(45), dur: 26, s: c(T, [0.95, 0.75, 3.4], [0.35, 0.45, 1.6], 40) }],
+  // the locals gather round the box (CONT)
+  5: [{ f: wf(56), dur: 20, s: c(T, [1.7, 1.9, 5.2], [0.3, 0.9, 1.6], 48) }],
+  6: [{ f: wf(61), dur: 50, s: c(T, [0.3, 1.5, 5.4], [0.3, 1.0, 1.4], 50) }, { f: wf(70), dur: 20, s: c(T, [0.4, 0.9, 3.1], [0.35, 0.7, 1.6], 42) }],
+  // the store: his cushion; a slow push; he dozes off
+  7: [{ f: wf(72), s: c(St, [0.3, 1.4, 2.2], [0, 1.1, -0.18], 44) }, { f: wf(72) + 2, dur: 100, s: c(St, [0.1, 1.3, 1.2], [0, 1.15, -0.18], 40) }],
+  // tourists: pull back to show them lining up with cameras
+  8: [{ f: wf(83), dur: 30, s: c(St, [0.2, 1.65, 3.6], [0, 1.1, 0], 54) }],
+  // the dog: low by the box, the dog charges in from the left; the lady runs out
+  9: [{ f: wf(92), s: c(T, [1.2, 0.9, 4.0], [0.0, 0.6, 1.8], 46) }, { f: wf(97), dur: 30, s: c(T, [1.0, 1.3, 4.2], [0.1, 0.8, 1.7], 48) }],
+  // the vet: bandaged on the table, the vet and the lady with him; slow push
+  10: [{ f: wf(103), s: c(Vt, [0.3, 1.5, 2.8], [0, 1.05, 0], 46) }, { f: wf(103) + 2, dur: 100, s: c(Vt, [0.1, 1.4, 1.8], [0, 1.1, 0], 42) }],
+  // twenty years: on his cushion; a politician walks up beside him
+  11: [{ f: wf(115), s: c(St, [-0.1, 1.45, 2.9], [0.2, 1.1, 0], 48) }, { f: wf(115) + 2, dur: 90, s: c(St, [0.1, 1.4, 2.3], [0.3, 1.15, 0], 46) }],
+  // back at the meeting, in his chair; he hops off: the chair is empty again (= frame 1)
+  12: [{ f: wf(126), s: c(Mt, [-0.25, 1.65, 0.12], [1.0, 0.8, 0.12], 44) }, { f: wf(126) + 2, dur: 60, s: c(Mt, [-1.2, 2.15, -0.75], [1.0, 0.8, 0.1], 48) }],
 };
-const PUNCH: [number, number][] = [[wf(5), 0.1], [wf(9), 0.1], [wf(17), 0.12], [wf(22), 0.14], [wf(35), 0.1], [wf(60), 0.12], [wf(71), 0.14], [wf(82), 0.14],
-  [wf(97), 0.14], [wf(113), 0.12], [wf(125), 0.14], [wf(136), 0.12]];
-const punchK = (id: number, f: number) => { const s = shotById(id); let k = 1; for (const [p, a] of PUNCH) if (p >= s.a && p < s.b && f >= p) k *= 1 - a * Math.min(1, ((f - p) / 5) ** 0.7); return k; };
-const run2 = (id: number, f: number) => { const c = run(KEYS[id], f); return { ...c, fov: c.fov * punchK(id, f) }; };
+const push = (c: Cam, k: number): Cam => ({ ...c, pos: [c.pos[0] + (c.look[0] - c.pos[0]) * k, c.pos[1] + (c.look[1] - c.pos[1]) * k, c.pos[2] + (c.look[2] - c.pos[2]) * k] as V3, fov: c.fov * (1 - 0.35 * k) });
+const run2 = (id: number, f: number): Cam => {
+  const sh = shotById(id), i = SHOTS.indexOf(sh), next = SHOTS[i + 1], prev = SHOTS[i - 1];
+  let c = run(KEYS[id], f);
+  if (CONT.has(id) && prev) { const p0 = run2(prev.id, sh.a - 1), u = glide((f - sh.a) / 26); if (u < 1) c = mixC(p0, c, u); }
+  if (next && DISSOLVE.has(next.id) && f >= next.a - 10) { const u = clamp01((f - (next.a - 10)) / (10 + DIS)); c = push(c, 0.4 * u * u); }
+  if (DISSOLVE.has(id) && f < sh.a + 20) { const u = clamp01((f - sh.a) / 20); c = push(c, 0.35 * (1 - u) * (1 - u)); }
+  return c;
+};
 const nz = (f: number, s: number) => Math.sin(f * 2.1 + s) * 0.6 + Math.sin(f * 3.7 + s * 2.3) * 0.4;
 const shake = (f: number) => { let a = 0; for (const k of [wf(97)]) if (f >= k && f < k + 12) a += 0.9 * Math.exp(-(f - k) / 3); return a; };
 export const WHIPS: [number, number][] = [];

@@ -9,9 +9,9 @@ import { clone as skClone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { useState } from "react";
 import { continueRender, delayRender, staticFile } from "remotion";
 
-export const MODELS = { dining: "dining-room", white: "white-room", grey: "grey-and-white-room", car: "dodge-challenger", chair: "SheenChair", lantern: "Lantern", camera: "AntiqueCamera", lamp: "little-lamp" } as const;
+export const MODELS = { dining: "dining-room", white: "white-room", grey: "grey-and-white-room", car: "dodge-challenger", chair: "SheenChair", lantern: "Lantern", camera: "AntiqueCamera", lamp: "little-lamp", house: "house", bungalow: "bungalow", poles: "poles", mailbox: "mailbox", grass: "grass", drygrass: "drygrass" } as const;
 export type ModelName = keyof typeof MODELS;
-export const HDRS = { meet: "photo_studio_loft_hall_2k", town: "phalzer_forest_01_2k", store: "leadenhall_market_2k", vet: "studio_small_09_2k" } as const;
+export const HDRS = { meet: "photo_studio_loft_hall_2k", town: "phalzer_forest_01_2k", store: "leadenhall_market_2k", vet: "studio_small_09_2k", sky: "kloofendal_48d_partly_cloudy_2k" } as const;
 export type HdrName = keyof typeof HDRS;
 
 const G: Partial<Record<ModelName, THREE.Group>> = {};

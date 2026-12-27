@@ -220,7 +220,7 @@ const blob = (out: Stage, x: number, y: number, z: number, sc = 1, k = 1) => {
 // ---------------- the cast by shot ----------------
 export type Bit = { x: number; y: number; z: number; q: number; kind: string; seed: number };
 export type Stage = { places: Place[]; fx: FxPlace[]; bits: Bit[] };
-import { W, wf, V3 as V3t, MEET, TOWN, STORE, VET, POOF, HOP } from "./story";
+import { W, wf, V3 as V3t, MEET, TOWN, STORE, VET, POOF, HOP, COUNCIL, LADYWALK } from "./story";
 import { perform, applyFront, Beat } from "./acting";
 import { fxCat, fxDog, fxPoof, fxBulb, fxZzz, fxScuffle, fxLetter, CatLook } from "./cat";
 
@@ -281,20 +281,53 @@ export const stage = (id: number, t: number, f: number, cam: CamInfo, wi?: World
   const FX = (key: string, cw: number, ch: number, draw: (p: Pen) => void, x: number, y: number, z: number, w: number, h: number, soft = false, rot = 0) => out.fx.push({ key, cw, ch, draw, x, y, z, w, h, soft, rot });
   const near = (p: V3t, toward: number, side = 0, up = 0): V3t => { const dx = cam.pos.x - p[0], dz = cam.pos.z - p[2], d = Math.hypot(dx, dz) || 1;
     return [p[0] + toward * dx / d + side * cam.right.x, p[1] + up, p[2] + toward * dz / d + side * cam.right.z]; };
-  type ActOpts = { kick?: (t: number) => number; shadow?: boolean; amp?: number; gestures?: boolean; mode?: "stand" | "chair" | "sit" | "stroll"; scale?: number; jit?: number; noAct?: boolean; phase?: number };
+  type ActOpts = { kick?: (t: number) => number; shadow?: boolean; amp?: number; gestures?: boolean; mode?: "stand" | "chair" | "sit" | "stroll"; scale?: number; jit?: number; noAct?: boolean; phase?: number;
+    /** the point (world) this character is turned toward: front / 3-4 / profile / back, like the reference */
+    face?: V3t;
+    /** frame windows in which THIS character speaks: the mouth follows the narration's syllables */
+    talk?: [number, number][];
+    sweat?: number;
+    /** the old automatic acting (off: bodies stay still unless the shot says otherwise) */
+    act?: boolean };
+  const talkAt = (f: number, wins?: [number, number][]) => {
+    if (!wins || !wins.some(([a, b]) => f >= a && f < b)) return 0;
+    const tt = f / FPS; for (const w of W) if (tt >= w.s && tt < w.e) return 0.15 + 0.85 * Math.abs(Math.sin(Math.PI * (tt - w.s) / 0.12));
+    return 0;
+  };
+  const viewTo = (x: number, z: number, tgt?: V3t): { kind: "front" | "side" | "back"; facing: -1 | 0 | 1; mirror: boolean } => {
+    if (!tgt) return { kind: "front", facing: 0, mirror: false };
+    const dx = tgt[0] - x, dz = tgt[2] - z, L = Math.hypot(dx, dz) || 1, tx = cam.pos.x - x, tz = cam.pos.z - z, tl = Math.hypot(tx, tz) || 1;
+    const c = (dx * tx + dz * tz) / (L * tl), lat = (dx * cam.right.x + dz * cam.right.z) / L;
+    if (c < -0.45) return { kind: "back", facing: 0, mirror: false };
+    if (c < 0.42) return { kind: "side", facing: 0, mirror: lat < 0 };
+    return { kind: "front", facing: Math.abs(lat) > 0.22 ? (lat > 0 ? 1 : -1) : 0, mirror: false };
+  };
+  const camPt = (): V3t => [cam.pos.x, 0, cam.pos.z];
   const actor = (i: number, o: Outfit, okey: string, root: (t: number) => V3t, fo: FrontOpts, keys: [number, Expr][], ao: ActOpts = {}) => {
     const [x, y, z] = root(t), mode = ao.mode ?? "stand";
-    const phys = physOf(cam, root, t, ao.kick, 1);
-    const pf = perform(i, f, beatsOf(keys, sh.a, sh.b, ao.gestures ?? (mode === "stand" && !fo.pose)), 0.5 * (ao.amp ?? 1), 2, 0.4);
-    let fo2: FrontOpts = { mode, expr: exprAt(keys, f), phys, facing: 0, look: 0, ...(ao.phase !== undefined ? { phase: ao.phase } : {}), ...fo };
-    if (!ao.noAct && mode !== "stroll") fo2 = applyFront(fo2, pf);
-    if (fo.expr) fo2.expr = fo.expr;
+    const phys = physOf(cam, root, t, ao.kick, ao.act ? 1 : 0.35);
+    const ex = exprAt(keys, f), talk = talkAt(f, ao.talk), lid = fo.blink ?? lidAt(t, i, keys.map(([k]) => k / FPS).filter((s) => s > 0));
+    const v = viewTo(x, z, ao.face);
+    let fo2: FrontOpts = { mode, expr: ex, phys, facing: v.facing, look: 0, talk, sweat: ao.sweat, ...(ao.phase !== undefined ? { phase: ao.phase } : {}), ...fo, blink: lid };
+    if (fo.facing === undefined) fo2.facing = v.facing;
+    if (v.kind === "back") fo2.back = true;
+    if (ao.act) { const pf = perform(i, f, beatsOf(keys, sh.a, sh.b, ao.gestures ?? false), 0.5 * (ao.amp ?? 1), 2, 0.4); fo2 = applyFront(fo2, pf); if (fo.expr) fo2.expr = fo.expr; }
     if (fo.pose) { fo2.pose = fo.pose; fo2.poseK = fo.poseK ?? 1; }
-    fo2.blink = fo.blink ?? lidOf(i, f, pf.swaps);
-    if (mode === "stand" && !ao.noAct) fo2.crouch = (fo.crouch ?? 0) + 8 * pf.bounce;
-    const p = person(cam, who(i, o, okey), x, y, z, FRONT, fo2, {}, ao.scale ?? 1);
+    const jx = ao.jit ? ao.jit * Math.sin(f * 2.9 + i) : 0;
+    const view = v.kind === "side" && mode === "stand" && !fo.pose ? { side: true, mirror: v.mirror } : FRONT;
+    const so: SideOpts = { mode: "stand", expr: fo2.expr, blink: lid, talk, sweat: ao.sweat, phys };
+    const p = person(cam, who(i, o, okey), x + jx * cam.right.x, y, z + jx * cam.right.z, view, fo2, so, ao.scale ?? 1);
     P(p, ao.shadow ?? true);
     return p;
+  };
+  /** a walker: profile with a real stride while walking from a to b (t0..t1 seconds), then stands at b turned to `face` */
+  const walker = (i: number, o: Outfit, okey: string, a: V3t, b: V3t, t0: number, t1: number, keys: [number, Expr][], fo: FrontOpts = {}, ao: ActOpts = {}) => {
+    const u = clamp01((t - t0) / (t1 - t0)), pos: V3t = [a[0] + (b[0] - a[0]) * u, a[1], a[2] + (b[2] - a[2]) * u];
+    if (u <= 0 || u >= 1) return actor(i, o, okey, () => pos, fo, keys, ao);
+    const dx = b[0] - a[0], dz = b[2] - a[2], L = Math.hypot(dx, dz), v = viewOf(cam, pos[0], pos[2], dx / L, dz / L), dist = L * u;
+    const stepPh = ((dist / (STEP * WS)) % 1 + 1) % 1, bobY = 3 * Math.sin(4 * Math.PI * stepPh - 1.1), ex = exprAt(keys, f), lid = lidAt(t, i, []);
+    const p = person(cam, who(i, o, okey), pos[0], pos[1], pos[2], { side: v.side, mirror: v.mirror }, { ...fo, expr: ex, mode: "march", phase: ph(dist, WS), blink: lid } as FrontOpts,
+      { mode: "march", phase: ph(dist, (v.fs || 1) * WS), stride: (v.fs || 1) * WS, expr: ex, blink: lid, phys: { hdy: bobY } }, ao.scale ?? 1); P(p); return p;
   };
   const still = (p: V3t) => () => p;
   const add = (a: V3t, b: V3t): V3t => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -310,69 +343,79 @@ export const stage = (id: number, t: number, f: number, cam: CamInfo, wi?: World
   const bx: V3t = wi ? [wi.boxAt.x, 0, wi.boxAt.z] : Tn([0.35, 0, 1.6]);
   const vt: V3t = wi ? [wi.vtable.x, wi.vtable.y, wi.vtable.z] : Vv([0, 0.92, 0]);
   const flashAt = (k: number) => { for (const z of [wf(84), wf(86) + 3, wf(88), wf(90) + 2]) if (f >= z && f < z + 3) return 1 - (f - z) / 3; return 0; };
-  const meeting = (waiting: boolean) => { // people stand behind the table, waiting for the mayor
-    const spots: V3t[] = [[1.45, 0, -1.15], [1.5, 0, -0.55], [1.5, 0, 0.75], [1.45, 0, 1.35]];
-    spots.forEach((s, i) => actor(10 + i, FOLK[i], "m" + i, still(M(s)), {}, waiting ? [[0, i % 2 ? "skeptic" : "grumpy"], [wf(9) + 4 * i, i % 2 ? "blank" : "skeptic"]] : [[0, "neutral"]], { gestures: false }));
+  /** the council at the meeting table: standing at the chairs on both sides, arguing across the table (mouths moving), then turning to
+   *  the empty chair at the head; all turned to whoever they are dealing with */
+  const meeting = (phase: "argue" | "wait" | "cat" | "calm") => {
+    const head = seat, talkW: [number, number][][] = [[[wf(3), wf(6)], [wf(9), wf(10)]], [[wf(6), wf(9)]], [[0, wf(3)], [wf(10), wf(11)]], [[wf(6) - 6, wf(10)]]];
+    COUNCIL.forEach((s, i) => { const me = M(s), across = M(COUNCIL[(i + 2) % 4]);
+      const turnF = wf(13) + 3 * i, toHead = phase !== "argue" || f >= turnF;
+      const keys: [number, Expr][] = phase === "cat" ? [[0, i % 2 ? "stunned" : "gasp"], [wf(21), i % 2 ? "curious" : "smile"]] : phase === "calm" ? [[0, i % 2 ? "smile_closed" : "smile"]] :
+        [[0, i % 2 ? "grumpy" : "stern"], [wf(5), i % 2 ? "gritted" : "skeptic"], [turnF, i % 2 ? "blank" : "skeptic"]];
+      actor(10 + i, FOLK[i], "m" + i, still(me), {}, keys, { face: toHead ? head : across, talk: phase === "argue" ? talkW[i] : undefined, sweat: phase === "wait" && i === 1 ? 0.5 : undefined }); });
   };
   switch (id) {
-    case 1: meeting(true); break;
-    case 2: { meeting(false); const pf = f - POOF;
-      if (pf >= 0) cat(seat, { pose: "sit", eyes: "half", mouth: "flat", tie: true }, 0.4);
-      if (pf >= -2 && pf < 14) { const m = near(add(seat, [0, 0.25, 0]), 0.05); FX("poof|" + Math.round(Math.max(0, pf) / 2), 300, 300, (p) => fxPoof(p, Math.max(0, pf) / 14), m[0], m[1], m[2], 0.7, 0.7, true); }
+    case 1: meeting("argue"); break;
+    case 2: { meeting(f >= POOF ? "cat" : "wait"); const pf = f - POOF;
+      // he leaps up from the floor into the chair (an arc), lands, sits: the mayor
+      if (pf >= 0 && pf < 10) { const u = pf / 10; cat(add(seat, [0, -0.46 + 0.46 * u + 0.25 * Math.sin(u * Math.PI), -0.5 + 0.5 * u]), { pose: "stretch", eyes: "open", mouth: "flat", tie: true }, 0.4, false, 1.05); }
+      else if (pf >= 10) cat(seat, { pose: "sit", eyes: "half", mouth: "flat", tie: true }, 0.4, true, pf < 14 ? 0.92 : 1);
       break; }
-    case 3: { // the town: folks walking about; one holds a "MAYOR: ???" sign on "no human mayor"
-      [[-2.2, 0, 2.2, -0.8, 0, 2.0], [1.8, 0, 1.0, 2.6, 0, 1.5], [-0.5, 0, 3.4, 0.6, 0, 3.2]].forEach((w, i) => actor(10 + i, FOLK[i], "t" + i, walk([w[0], 0, w[2]].map((v, k) => v + TOWN[k]) as V3t, [w[3], 0, w[5]].map((v, k) => v + TOWN[k]) as V3t, wf(23), wf(36)), {}, [[0, "smile"]], { mode: "stroll", phase: t * 1.6 + i, gestures: false }));
-      const hp: V3t = Tn([0.3, 0, 3.0]);
-      actor(14, FOLK[3], "t3", still(hp), { pose: f >= wf(32) ? "hooray" : undefined }, [[0, "smile"], [wf(32), "uhoh"]], { gestures: false });
-      if (f >= wf(32)) { const m = near([hp[0], 1.78, hp[2]], 0.08); FX("sgM", 360, 220, (p) => { p.poly([[10, 10], [350, 14], [346, 200], [14, 196]], "#f4ecd2", 6); p.g.fillStyle = "#1d1a16"; p.g.font = "bold 54px 'Arial Black', Impact, sans-serif"; p.g.textAlign = "center"; p.g.fillText("MAYOR:", 180, 88); p.g.fillStyle = "#b01e16"; p.g.fillText("???", 180, 160); }, m[0], m[1], m[2], 0.6, 0.37); }
+    case 3: { // the town: folks walking about the street (profile, real steps); on "no human mayor" two of them look over at the empty town hall door
+      [[-2.2, 2.2, -0.6, 2.0], [2.4, 1.0, 1.0, 1.5], [-0.6, 3.4, 0.9, 3.2]].forEach((w, i) => walker(10 + i, FOLK[i], "t" + i, Tn([w[0], 0, w[1]]), Tn([w[2], 0, w[3]]), wf(23) / FPS, (wf(36) - 10) / FPS, [[0, i % 2 ? "smile_closed" : "curious"]]));
+      actor(14, FOLK[3], "t3", still(Tn([0.3, 0, 3.0])), {}, [[0, "smile_closed"], [wf(33), "uhoh"]], { face: f >= wf(33) ? Tn([0.3, 0, -1.8]) : Tn([-0.6, 0, 2.0]) });
       break; }
-    case 4: { // she walks out of the store to the box... a kitten pops up
-      const lp = walk(Tn([-0.3, 0, -1.9]), add(bx, [-0.6, 0, -0.1]), wf(36), wf(45));
-      const walking = f < wf(45);
-      actor(1, LADY, "lady", lp, {}, [[0, "curious"], [wf(46), "gasp"], [wf(49), "joy"]], { mode: walking ? "stroll" : "stand", phase: t * 1.8, gestures: false });
-      const u = smooth((f - wf(46)) / 8); cat(add(bx, [0, -0.3 + 0.46 * u, 0.02]), { pose: "sit", eyes: f >= wf(50) ? "wide" : "open", mouth: f >= wf(52) ? "open" : "flat" }, 0.3, false);
+    case 4: { // the lady walks out of the store to the box (profile, real steps), crouches; the kitten pops up; she lights up
+      const arrive = wf(45), kneel = wf(46), lp = Tn(LADYWALK[1]);
+      if (f < arrive) walker(1, LADY, "lady", Tn(LADYWALK[0]), lp, wf(36) / FPS, arrive / FPS, [[0, "curious"]]);
+      else actor(1, LADY, "lady", still(add(bx, [-0.6, 0, -0.1])), { mode: f >= kneel ? "sit" : "stand" } as FrontOpts, [[0, "curious"], [wf(47), "gasp"], [wf(49), "joy"]], { mode: f >= kneel ? "sit" : "stand", face: bx });
+      const u = smooth((f - wf(47)) / 8); cat(add(bx, [0, -0.3 + 0.46 * u, 0.02]), { pose: "sit", eyes: f >= wf(50) ? "wide" : "open", mouth: f >= wf(52) ? "open" : "flat", look: -0.5 }, 0.3, false);
       break; }
-    case 5: { // the locals have an idea
-      [[-0.65, 0, 1.0], [0, 0, 0.8], [0.65, 0, 1.05]].forEach((s, i) => actor(10 + i, FOLK[i + 1], "l" + i, still(Tn(s as V3t)), {}, [[0, "curious"], [wf(58) + 2 * i, "grin"]], { gestures: false }));
-      if (f >= wf(58)) { const on = f >= wf(58) + 3 ? 1 : 0, m = near(Tn([0.05, 1.98 + 0.02 * Math.sin(f * 0.4), 0.8]), 0.1); FX("bulb" + on, 200, 260, (p) => fxBulb(p, on), m[0], m[1], m[2], 0.32, 0.42); }
+    case 5: { // the locals gather round the box, look down at the kitten... then at each other: an idea
+      const spots: V3t[] = [[-0.55, 0, 2.25], [0.4, 0, 2.55], [1.2, 0, 2.1]], idea = wf(59);
+      spots.forEach((s, i) => actor(10 + i, FOLK[i + 1], "l" + i, still(Tn(s)), {}, [[0, "curious"], [idea + 2 * i, "grin"]], { face: f < idea ? bx : Tn(spots[(i + 1) % 3]) }));
+      actor(1, LADY, "lady", still(add(bx, [-0.6, 0, -0.1])), {}, [[0, "joy"]], { face: bx });
+      cat(add(bx, [0, 0.16, 0.02]), { pose: "sit", eyes: "open", mouth: "flat" }, 0.3, false);
       break; }
-    case 6: { // "they wrote him in... he won!": the crowd; the cat sits on top of his box; confetti
-      const won = f >= wf(71);
-      [[-1.5, 0, 1.3], [-0.85, 0, 1.6], [0.95, 0, 1.6], [1.6, 0, 1.25], [-0.3, 0, 0.6], [0.5, 0, 0.55]].forEach((s, i) => actor(10 + i, FOLK[i], "w" + i, still(Tn(s as V3t)), { pose: won ? "hooray" : undefined }, [[0, "curious"], [wf(66), "uhoh"], [wf(71) + i, "joy"]], { gestures: false, kick: won ? hop((wf(71) + 2 * i) / FPS, 0.08) : undefined }));
-      cat(add(bx, [0, 0.36, 0]), { pose: "sit", eyes: won ? "open" : "half", mouth: won ? "smile" : "flat", tie: won }, 0.3, false);
+    case 6: { // "they wrote him in... he won!": the townsfolk around the box cheering (faces, a little hop), the kitten on top of his box, a tie
+      const won = wf(71);
+      [[-1.5, 0, 2.3], [-0.85, 0, 2.6], [0.95, 0, 2.6], [1.6, 0, 2.25], [-0.55, 0, 1.6], [1.2, 0, 1.55]].forEach((s, i) => actor(10 + i, FOLK[i % FOLK.length], "w" + i, still(Tn(s as V3t)), {},
+        [[0, "curious"], [wf(66), "uhoh"], [won + i, i % 2 ? "joy" : "laugh"]], { face: bx, kick: hop((won + 2 * i) / FPS, 0.1) }));
+      cat(add(bx, [0, 0.36, 0]), { pose: "sit", eyes: f >= won ? "open" : "half", mouth: f >= won ? "smile" : "flat", tie: f >= won }, 0.3, false);
       break; }
-    case 7: { // the office: Mayor Stubbs on his cushion... office hours, naps
-      const asleep = f >= wf(77);
-      if (asleep) { cat(add(cush, [0, -0.02, 0]), { pose: "loaf" }, 0.3, false); const m = near(add(cush, [0.18, 0.42, 0]), 0.05); FX("zzz|" + Math.round((t * 0.7 % 1) * 12), 200, 200, (p) => fxZzz(p, (t * 0.7) % 1), m[0], m[1], m[2], 0.3, 0.3); }
-      else cat(cush, { pose: "sit", eyes: f >= wf(75) ? "half" : "open", mouth: "flat", tie: true }, 0.3, false);
+    case 7: { // Mayor Stubbs on his cushion in the store; "whenever he woke up": he blinks awake... "Naps.": he curls up asleep
+      const wake = wf(77), nap = wf(82);
+      if (f >= nap) cat(add(cush, [0, -0.02, 0]), { pose: "loaf", eyes: "closed" }, 0.3, false);
+      else cat(cush, { pose: "sit", eyes: f < wake ? "closed" : f < wake + 6 ? "half" : "open", mouth: "flat", tie: true }, 0.3, false);
       break; }
-    case 8: { // tourists line up with cameras; flashes
+    case 8: { // tourists line up and photograph him (camera / phone), flashes; he sits up for them
       cat(cush, { pose: "sit", eyes: "open", mouth: "smile", tie: true, look: -0.4 }, 0.3, false);
-      [[1.2, 0, 0.75], [0.62, 0, 1.1], [-0.62, 0, 1.1], [-1.2, 0, 0.75]].forEach((s, i) => actor(10 + i, TOUR[i], "tr" + i, still(S2(s as V3t)), { pose: i % 2 ? "selfie" : "camera" }, [[0, i % 2 ? "grin" : "smile"], [wf(87), "joy"]], { gestures: false }));
+      [[1.2, 0, 0.75], [0.62, 0, 1.1], [-0.62, 0, 1.1], [-1.2, 0, 0.75]].forEach((s, i) => actor(10 + i, TOUR[i], "tr" + i, still(S2(s as V3t)), { pose: i % 2 ? "selfie" : "camera" }, [[0, i % 2 ? "grin" : "smile"], [wf(87), "joy"]], { face: cush }));
       const fl = flashAt(0); if (fl > 0) { const m = near(add(cush, [0, 0.25, 0]), 0.2); FX("flash", 400, 400, (p) => fxFlash(p, 1 - fl), m[0], m[1], m[2], 0.9 * fl + 0.3, 0.9 * fl + 0.3, true); }
       break; }
-    case 9: { // a dog charges in... a scuffle... she runs out
-      const pos = add(bx, [-0.1, 0, 0.4]); const cl = f >= wf(97) && f < wf(99) + 4;
-      if (f < wf(97)) { cat(pos, { pose: "sit", eyes: f >= wf(95) ? "wide" : "open", mouth: f >= wf(96) ? "open" : "flat" }, 0.3);
-        const u = clamp01((f - wf(94)) / (wf(97) - wf(94))); if (u > 0) P({ key: "dog|" + Math.round((t * 3 % 1) * 6), draw: (p) => { p.g.translate(-20, 520); p.g.scale(0.85, 0.85); fxDog(p, (t * 3) % 1); }, x: pos[0] - 1.9 + 1.45 * u, y: 0, z: pos[2] + 0.1, scale: 0.6, size: [600, 1000, 1] }); }
-      if (cl) { const m = near(add(pos, [-0.1, 0.25, 0]), 0.1); FX("sc|" + (f % 4), 500, 400, (p) => fxScuffle(p, f / FPS), m[0], m[1] + 0.1, m[2], 0.85, 0.68); }
-      if (f >= wf(99) + 4) cat(pos, { pose: "loaf" }, 0.3);
-      if (f >= wf(98)) actor(1, LADY, "lady", walk(Tn([-1.6, 0, -1.4]), add(pos, [0.6, 0, -0.3]), wf(98), wf(101)), {}, [[0, "shock"], [wf(101), "cry"]], { mode: f < wf(101) ? "stroll" : "stand", phase: t * 2.4, gestures: false });
+    case 9: { // the dog charges in at him (real run); the camera shakes on the attack; then he lies hurt; the lady runs out to him
+      const pos = add(bx, [-0.1, 0, 0.4]), hit = wf(97);
+      if (f < hit) { cat(pos, { pose: "sit", eyes: f >= wf(95) ? "wide" : "open", mouth: f >= wf(96) ? "open" : "flat" }, 0.3);
+        const u = clamp01((f - wf(94)) / (hit - wf(94))); if (u > 0) P({ key: "dog|" + Math.round((t * 3 % 1) * 6), draw: (p) => { p.g.translate(-20, 520); p.g.scale(0.85, 0.85); fxDog(p, (t * 3) % 1); }, x: pos[0] - 1.9 + 1.55 * u, y: 0, z: pos[2] + 0.1, scale: 0.6, size: [600, 1000, 1] }, true); }
+      else if (f < hit + 10) { const j = 0.04 * Math.sin(f * 3); cat(add(pos, [j, 0, 0]), { pose: "sit", eyes: "wide", mouth: "open" }, 0.3);
+        P({ key: "dog|" + (f % 2 ? 2 : 4), draw: (p) => { p.g.translate(-20, 520); p.g.scale(0.85, 0.85); fxDog(p, f % 2 ? 0.3 : 0.6); }, x: pos[0] - 0.35 - j, y: 0, z: pos[2] + 0.1, scale: 0.6, size: [600, 1000, 1] }, true); }
+      else { cat(pos, { pose: "loaf", eyes: "half", mouth: "frown" }, 0.3);
+        const run = clamp01((f - (hit + 10)) / 24); if (run < 1) P({ key: "dog|" + Math.round((t * 3 % 1) * 6), draw: (p) => { p.g.translate(-20, 520); p.g.scale(-0.85, 0.85); fxDog(p, (t * 3) % 1); }, x: pos[0] - 0.35 - 3 * run, y: 0, z: pos[2] + 0.1, scale: 0.6, size: [600, 1000, 1] }, true); }
+      if (f >= wf(98)) { const ar = wf(101); if (f < ar) walker(1, LADY, "lady", Tn([-1.6, 0, -1.4]), add(pos, [0.6, 0, -0.3]), wf(98) / FPS, ar / FPS, [[0, "shock"]]);
+        else actor(1, LADY, "lady", still(add(pos, [0.6, 0, -0.3])), { mode: "sit" } as FrontOpts, [[0, "shock"], [ar + 4, "cry"]], { mode: "sit", face: pos }); }
       break; }
-    case 10: { // the vet: bandaged; letters pour in; he pulls through
-      const ok = f >= wf(113);
-      cat(vt, ok ? { pose: "sit", eyes: "open", mouth: "smile", bandage: true } : { pose: "sit", eyes: "half", mouth: "frown", bandage: true }, 0.34, false);
-      actor(1, VETO, "vet", still(Vv([0.66, 0, -0.35])), { pose: ok ? "hooray" : undefined }, [[0, "nervous"], [wf(106), "relief"], [wf(113), "joy"]], { gestures: false });
-      actor(2, LADY, "lady", still(Vv([-0.66, 0, -0.3])), {}, [[0, "sad"], [wf(108), "relief_open"], [wf(113), "joy"]], { gestures: false });
-      for (let i = 0; i < 26; i++) { const st0 = wf(104) + i * 2; if (f < st0) continue; const u = (f - st0) / FPS, y = 2.6 - 2.2 * u * 1.2, fy = Math.max(vt[1] + 0.05 + 0.03 * (i % 5), y);
-        const x = vt[0] + (i % 2 ? 1 : -1) * (0.36 + 0.24 * hh(i, 1)), z = vt[2] - 0.05 - 0.15 * hh(i, 2); FX("let" + (i % 4), 200, 140, (p) => fxLetter(p, i), x, fy, z, 0.2, 0.14, false, (hh(i, 3) - 0.5) * (y > fy ? 1.2 + u : 0.6)); }
+    case 10: { // the vet: bandaged on the table; the vet and the lady with him; he pulls through: he opens his eyes, they light up
+      const ok = wf(113);
+      cat(vt, f >= ok ? { pose: "sit", eyes: "open", mouth: "smile", bandage: true } : { pose: "loaf", eyes: "half", mouth: "frown", bandage: true }, 0.34, false);
+      actor(1, VETO, "vet", still(Vv([0.66, 0, -0.35])), {}, [[0, "nervous"], [wf(106), "determined"], [ok, "joy"]], { face: vt });
+      actor(2, LADY, "lady", still(Vv([-0.66, 0, -0.3])), {}, [[0, "sad"], [wf(108), "nervous"], [ok, "joy"]], { face: vt });
       break; }
-    case 11: { // twenty years... longer than most politicians
+    case 11: { // twenty years on his cushion; a politician walks up beside him (profile), looks at him... grumpy
       cat(cush, { pose: "sit", eyes: f >= wf(123) ? "half" : "open", mouth: f >= wf(123) ? "smile" : "flat", tie: true }, 0.3, false);
-      if (f >= wf(121)) actor(1, POL, "pol", walk(S2([1.9, 0, 0.75]), S2([0.62, 0, 0.6]), wf(121), wf(124)), {}, [[0, "smug"], [wf(124), "grumpy"]], { mode: f < wf(124) ? "stroll" : "stand", phase: t * 1.8, gestures: false });
+      if (f >= wf(121)) { const ar = wf(124); if (f < ar) walker(1, POL, "pol", S2([1.9, 0, 0.75]), S2([0.62, 0, 0.6]), wf(121) / FPS, ar / FPS, [[0, "smug"]]);
+        else actor(1, POL, "pol", still(S2([0.62, 0, 0.6])), {}, [[0, "smug"], [ar + 2, "grumpy"]], { face: cush }); }
       break; }
-    case 12: { // not bad for a guy who never said a word... he hops off: the chair is empty again
-      const hp = f - HOP;
+    case 12: { // back at the meeting: the council calm around the table, him in the chair; he hops off: the chair is empty again
+      meeting("calm"); const hp = f - HOP;
       if (hp < 0) cat(seat, { pose: "sit", eyes: f >= wf(131) ? "half" : "open", mouth: "flat", tie: true, look: f >= wf(133) ? 0.6 : 0 }, 0.4);
       else if (hp < 10) { const u = hp / 10; cat(add(seat, [0, 0.25 * Math.sin(u * Math.PI) - 0.6 * u * u, 0.9 * u]), { pose: "stretch", eyes: "open", mouth: "smile", tie: true }, 0.4, false, 1.08); }
       break; }

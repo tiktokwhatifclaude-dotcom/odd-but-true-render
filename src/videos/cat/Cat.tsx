@@ -122,24 +122,7 @@ export const CatShort: React.FC = () => {
       <AbsoluteFill style={blur > 0 ? { filter: "url(#whipblur)" } : {}}>
         {layersAt(f).map((l, i) => <ShotView key={i ? "over" : "base"} id={l.id} alpha={l.alpha} />)}
       </AbsoluteFill>
-      <Paper a={wf(61)} b={wf(70)} top={1430} w={640} rot={-2}>
-        <div style={{ fontSize: 34, letterSpacing: 5, textAlign: "center", color: "#7a1a14" }}>OFFICIAL BALLOT</div>
-        <div style={{ fontSize: 46, fontWeight: 900, textAlign: "center", marginTop: 6 }}>MAYOR</div>
-        {["(no one)", "(no one)"].map((n, i) => <div key={i} style={{ fontSize: 34, marginTop: 10, fontFamily: "Courier New, monospace", color: "#6a6050" }}>{"\u2610"} {n}</div>)}
-        <div style={{ fontSize: 34, marginTop: 10, fontFamily: "Courier New, monospace" }}>{useCurrentFrame() >= wf(62) + 4 ? "\u2611" : "\u2610"} write-in: <span style={{ fontFamily: "'Brush Script MT', cursive", fontSize: 60, color: "#1a2a8a", opacity: Math.min(1, Math.max(0, (useCurrentFrame() - wf(62)) / 8)) }}>Stubbs</span></div>
-      </Paper>
-      <Paper a={wf(74)} b={wf(80)} top={1430} w={640} rot={2}>
-        <div style={{ fontSize: 40, letterSpacing: 4, textAlign: "center", color: "#7a1a14" }}>OFFICE HOURS</div>
-        <div style={{ fontSize: 56, fontWeight: 900, textAlign: "center", fontFamily: "'Arial Black', Impact, sans-serif" }}>whenever he wakes up</div>
-      </Paper>
-      <Paper a={wf(80)} b={wf(83) + 10} top={1430} w={640} rot={-2}>
-        <div style={{ fontSize: 40, letterSpacing: 4, textAlign: "center", color: "#7a1a14" }}>MAIN POLICY</div>
-        <div style={{ fontSize: 96, fontWeight: 900, textAlign: "center", fontFamily: "'Arial Black', Impact, sans-serif" }}>NAPS</div>
-      </Paper>
-      <Paper a={wf(115)} b={wf(122)} top={1430} w={600} rot={-1}>
-        <div style={{ fontSize: 40, letterSpacing: 4, textAlign: "center", color: "#7a1a14" }}>YEARS IN OFFICE</div>
-        <div style={{ fontSize: 150, lineHeight: "160px", fontWeight: 900, textAlign: "center", fontFamily: "'Arial Black', Impact, sans-serif" }}>{Math.max(1, Math.min(20, 1 + Math.floor(19 * (useCurrentFrame() - wf(115)) / (wf(121) - wf(115)))))}</div>
-      </Paper>
+
       {on.captions && <Caption />}
       {on.audio && <Audio src={staticFile("cat/mix.wav")} />}
     </AbsoluteFill>

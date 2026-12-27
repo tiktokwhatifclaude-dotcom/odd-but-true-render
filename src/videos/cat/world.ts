@@ -2,6 +2,7 @@
 // for the vet, and photo domes (Poly Haven) for the forest town and the inside of the general store, dressed with a
 // wooden store front, a 1970 car, a cardboard box, a lantern, the counter with the mayor's cushion and plaque, shelves.
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { GroundedSkybox } from "three/examples/jsm/objects/GroundedSkybox.js";
 import { V } from "./build";
 import { LIGHTS } from "./lights";
@@ -11,8 +12,8 @@ import { Pool, Actor, Fx, stage } from "./cast";
 import { MEET, TOWN, STORE, VET, wf, shotById, FPS, camAt, SetName, smooth } from "./story";
 import { inst, hdr, raw, ModelName, HdrName } from "./assets";
 
-export const NEED_MODELS: ModelName[] = ["dining", "car", "chair", "lantern"];
-export const NEED_HDRS: HdrName[] = ["meet", "town", "store", "vet"];
+export const NEED_MODELS: ModelName[] = ["dining", "car", "chair", "lantern", "house", "bungalow", "mailbox", "grass", "drygrass"];
+export const NEED_HDRS: HdrName[] = ["meet", "town", "store", "vet", "sky"];
 
 const hh = (i: number, s = 0) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
 const cvTex = (w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) => {
@@ -82,7 +83,57 @@ export class World {
       for (let r = 0; r < 3; r++) for (let i = 0; i < 5; i++) { const b2 = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.14, 12), std(["#e85a3a", "#ffffff", "#3a8ae8", "#f6c21a"][(i + r) % 4], 0.4)); b2.position.set(-0.32 + i * 0.16, 0.9 + r * 0.38, 0.12); cab.add(b2); }
       const pst = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.8), new THREE.MeshStandardMaterial({ map: signTex("VET", "HAPPY PETS CLINIC", "#ffffff", "#2a6a9a", 600, 800), roughness: 0.8 })); pst.position.set(VET[0] - 1.3, 1.5, VET[2] - 1.5); G.add(pst); }
     // ======== the town: forest dome, the general store front, the car, the box ========
-    { const G = this.sets.town, T = TOWN; dome("town", T, 1.8, 40, "town", RO);
+    { const G = this.sets.town, T = TOWN; void RO;
+      // ---- real 3D ground: grass field with large-scale colour patches, a dirt street + lot in front of the store ----
+      const grassTex = cvTex(1024, 1024, (g) => { g.fillStyle = "#56653a"; g.fillRect(0, 0, 1024, 1024);
+        for (let i = 0; i < 26000; i++) { const x = hh(i, 3) * 1024, y = hh(i, 4) * 1024, v = hh(i, 5), dry = hh(i, 6) < 0.18; g.strokeStyle = dry ? `rgb(${150 + 40 * v},${135 + 30 * v},${80 + 20 * v})` : `rgb(${50 + 45 * v},${70 + 50 * v},${28 + 22 * v})`; g.lineWidth = 1.5; const a = -1.57 + (hh(i, 7) - 0.5) * 0.9, l = 6 + 10 * hh(i, 8); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } });
+      grassTex.wrapS = grassTex.wrapT = THREE.RepeatWrapping; grassTex.repeat.set(70, 70);
+      const gg = new THREE.PlaneGeometry(240, 240, 120, 120); gg.rotateX(-Math.PI / 2); { const pp = gg.attributes.position, cc: number[] = [];
+        for (let i = 0; i < pp.count; i++) { const x = pp.getX(i), z = pp.getZ(i), n = 0.5 * Math.sin(x * 0.13 + 1.3) * Math.cos(z * 0.11) + 0.3 * Math.sin(x * 0.41 + z * 0.37) + 0.2 * (hh(i, 9) - 0.5), k = 0.82 + 0.22 * n; cc.push(k * (1 + 0.12 * n), k, k * (0.95 - 0.08 * n)); }
+        gg.setAttribute("color", new THREE.Float32BufferAttribute(cc, 3)); }
+      const ground = new THREE.Mesh(gg, new THREE.MeshStandardMaterial({ map: grassTex, bumpMap: grassTex, bumpScale: 1.2, roughness: 0.97, vertexColors: true })); ground.position.set(T[0], 0, T[2]); ground.receiveShadow = true; G.add(ground);
+      const dirtTex = cvTex(1024, 1024, (g) => { g.fillStyle = "#7a6650"; g.fillRect(0, 0, 1024, 1024);
+        for (let i = 0; i < 9000; i++) { const x = hh(i, 13) * 1024, y = hh(i, 14) * 1024, v = hh(i, 15), r = 1 + 3.5 * hh(i, 16) * hh(i, 17); g.fillStyle = `rgb(${95 + 70 * v},${82 + 60 * v},${66 + 50 * v})`; g.beginPath(); g.ellipse(x, y, r * 1.3, r, hh(i, 18) * 3, 0, 7); g.fill(); }
+        for (let i = 0; i < 2500; i++) { const x = hh(i, 23) * 1024, y = hh(i, 24) * 1024; g.fillStyle = `rgba(40,30,22,${0.15 + 0.2 * hh(i, 25)})`; g.fillRect(x, y, 2 + 4 * hh(i, 26), 2); }
+        for (const y0 of [330, 420, 610, 700]) { g.fillStyle = "rgba(60,46,34,0.22)"; for (let x = 0; x < 1024; x += 3) g.fillRect(x, y0 + 8 * Math.sin(x * 0.006 + y0), 3, 26 + 6 * Math.sin(x * 0.02)); } });
+      dirtTex.wrapS = dirtTex.wrapT = THREE.RepeatWrapping;
+      const dirtA = cvTex(256, 256, (g) => { const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, "#000"); gr.addColorStop(0.07, "#fff"); gr.addColorStop(0.93, "#fff"); gr.addColorStop(1, "#000"); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 900; i++) { g.fillStyle = "#000"; const e = hh(i, 2) < 0.5 ? hh(i, 3) * 18 : 256 - hh(i, 3) * 18; g.fillRect(hh(i, 4) * 256, e, 3, 3); } });
+      const dirtM = (rx: number, rz: number) => { const t = dirtTex.clone(); t.repeat.set(rx, rz); t.needsUpdate = true; return new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: 2, roughness: 1, alphaMap: dirtA, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); };
+      const street = new THREE.Mesh(new THREE.PlaneGeometry(240, 6.8), dirtM(60, 1.7)); street.rotation.x = -Math.PI / 2; street.position.set(T[0], 0.004, T[2] + 1.7); street.receiveShadow = true; street.renderOrder = 1; G.add(street);
+      const lot = new THREE.Mesh(new THREE.PlaneGeometry(9.5, 3.2), dirtM(2.4, 0.8)); lot.rotation.x = -Math.PI / 2; lot.position.set(T[0], 0.006, T[2] - 2.0); lot.receiveShadow = true; lot.renderOrder = 2; G.add(lot);
+      // ---- a little Alaskan main street: houses either side of the store, power line along the street, a mailbox ----
+      inst("house", { s: 1 }, T[0] - 15.5, 0, T[2] - 8.5, 0, G);
+      inst("bungalow", { l: 11 }, T[0] + 12.5, 0, T[2] - 6.5, 0, G);
+      inst("bungalow", { l: 10 }, T[0] - 6, 0, T[2] + 15, Math.PI, G);
+      inst("mailbox", { h: 1.2 }, T[0] + 4.6, 0, T[2] - 0.9, -0.3, G);
+      // ---- grass tufts along the street edges and round the buildings ----
+      for (let i = 0, k = 0; i < 900 && k < 170; i++) { const x = -24 + 48 * hh(i, 31), z = -9 + 24 * hh(i, 32); const onStreet = z > -1.7 && z < 5.1, onLot = Math.abs(x) < 4.8 && z > -3.7 && z < -0.3, inStore = Math.abs(x) < 3.9 && z < -1.5 && z > -6.4; if (onStreet || onLot || inStore) continue; if (Math.abs(x + 2.9) < 3 && Math.abs(z - 0.4) < 2) continue; if (z > 4.5 && Math.abs(x) < 9) continue; k++;
+        inst(hh(i, 33) < 0.6 ? "grass" : "drygrass", { h: 0.22 + 0.25 * hh(i, 34) }, T[0] + x, 0, T[2] + z, hh(i, 35) * 6, G); }
+      // ---- real 3D pine forest round the town (bark trunks + whorls of needle branches), the street and camera lanes stay open ----
+      { const barkM = new THREE.MeshStandardMaterial({ map: cvTex(128, 512, (g) => { g.fillStyle = "#4a382a"; g.fillRect(0, 0, 128, 512); for (let i = 0; i < 260; i++) { const x = hh(i, 1) * 128, y = hh(i, 2) * 512, v = 40 + 50 * hh(i, 3); g.fillStyle = `rgb(${v + 20},${v + 8},${v - 6})`; g.fillRect(x, y, 2 + 5 * hh(i, 4), 10 + 40 * hh(i, 5)); } }), roughness: 0.95 });
+        const needleTex = cvTex(512, 256, (g) => { const twig = (x0: number, y0: number, len: number, ang: number, w: number, depth: number) => {
+            const x1 = x0 + Math.cos(ang) * len, y1 = y0 + Math.sin(ang) * len; g.strokeStyle = "#3a2c1e"; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+            for (let t = 0.05; t < 1; t += 0.018) { const px = x0 + (x1 - x0) * t, py = y0 + (y1 - y0) * t, nl = (depth ? 16 : 24) * (1.1 - 0.6 * t);
+              for (const sd of [-1, 1]) { const a2 = ang + sd * (0.75 + 0.35 * hh(Math.floor(t * 999), x0)), v = hh(Math.floor(t * 777) + sd, y0); g.strokeStyle = `rgb(${28 + 30 * v},${58 + 40 * v},${24 + 18 * v})`; g.lineWidth = 2;
+                g.beginPath(); g.moveTo(px, py); g.lineTo(px + Math.cos(a2) * nl, py + Math.sin(a2) * nl); g.stroke(); } }
+            if (depth) for (let k = 1; k < 6; k++) { const t = k / 6.5; twig(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, len * (0.42 - 0.05 * k), ang + (k % 2 ? 0.7 : -0.7), w * 0.5, 0); } };
+          twig(4, 128, 490, 0, 5, 1); });
+        const needleM = new THREE.MeshStandardMaterial({ map: needleTex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.85, vertexColors: true });
+        const nd: THREE.BufferGeometry[] = [], tk: THREE.BufferGeometry[] = [], m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+        const pine = (x: number, z: number, h: number, seed: number) => {
+          const tr = new THREE.CylinderGeometry(h * 0.004, h * 0.026, h, 10, 1); tr.translate(x, h / 2, z); tk.push(tr);
+          const tint = new THREE.Color().setHSL(0.27 + 0.04 * hh(seed, 1), 0.35 + 0.2 * hh(seed, 2), 0.3 + 0.12 * hh(seed, 3)), lv = 10 + Math.floor(3 * hh(seed, 4));
+          for (let i = 0; i < lv; i++) { const u = i / lv, y = h * (0.18 + 0.82 * u), len = h * 0.28 * Math.pow(1 - u, 0.85) + 0.35, nb = u > 0.85 ? 5 : 10;
+            for (let k = 0; k < nb; k++) { const ang = (k / nb) * 6.283 + hh(i * 13 + k, seed) * 0.8 + i * 0.7, droop = -0.25 - 0.35 * (1 - u) - 0.15 * hh(k, seed + i);
+              for (const flat of [true, false]) { const pg = new THREE.PlaneGeometry(len, len * 0.62); pg.translate(len / 2, 0, 0); if (flat) pg.rotateX(-Math.PI / 2);
+                e.set(0, ang, droop, "YZX"); q.setFromEuler(e); m4.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(1, 1, 1)); pg.applyMatrix4(m4);
+                const sh = (0.75 + 0.3 * u) * (0.9 + 0.2 * hh(k, i)), c: number[] = []; for (let v = 0; v < pg.attributes.position.count; v++) c.push(tint.r * 2.2 * sh, tint.g * 2.2 * sh, tint.b * 2.2 * sh);
+                pg.setAttribute("color", new THREE.Float32BufferAttribute(c, 3)); nd.push(pg); } } } };
+        const free = (x: number, z: number) => { if (z > -6.5 && z < 9.5 && Math.abs(x) < 26) return false; // the street, the store, the lot and the cameras
+          if (Math.hypot(x + 15.5, z + 8.5) < 9 || Math.hypot(x - 12.5, z + 6.5) < 7.5 || Math.hypot(x + 6, z - 15) < 7) return false; return true; };
+        for (let i = 0, k = 0; i < 3000 && k < 230; i++) { const x = -70 + 140 * hh(i, 41), z = -60 + 90 * hh(i, 42); if (!free(x, z)) continue; const d = Math.hypot(x, z); pine(T[0] + x, T[2] + z, (d < 20 ? 9 : 12) + 9 * hh(i, 43), i + 7); k++; }
+        for (let i = 0, k = 0; i < 2000 && k < 40; i++) { const x = -30 + 60 * hh(i, 51), z = -14 + 30 * hh(i, 52); if (!free(x, z) && !(z > 9.5)) continue; if (z > -6.5 && z < 9.5) continue; pine(T[0] + x, T[2] + z, 2.5 + 3 * hh(i, 53), i + 900); k++; }
+        for (const [gs, m] of [[nd, needleM], [tk, barkM]] as const) { const me = new THREE.Mesh(mergeGeometries(gs as THREE.BufferGeometry[]), m); me.castShadow = true; me.receiveShadow = true; G.add(me); } }
       const S = new THREE.Group(); S.position.set(T[0], 0, T[2] - 3.2); G.add(S);
       const wood = new THREE.MeshStandardMaterial({ map: planks("#8a6a48"), roughness: 0.85 }), trim = std("#e8dcc0", 0.7), dark = std("#2a2018", 0.6);
       box(7.0, 3.4, 3.0, wood, 0, 1.7, -1.5, S);                        // the building
@@ -107,7 +158,15 @@ export class World {
       this.confetti = new THREE.InstancedMesh(cg, cm, 400); const cols = ["#e8423a", "#f6c21a", "#3a8ae8", "#3ac46a", "#e85ab8", "#ffffff"];
       for (let i = 0; i < 400; i++) this.confetti.setColorAt(i, new THREE.Color(cols[i % cols.length])); this.confetti.visible = false; G.add(this.confetti); }
     // ======== inside the store: market dome, counter, the mayor's cushion + plaque, shelves ========
-    { const G = this.sets.store, St = STORE; dome("store", St, 1.6, 14, "store", RO);
+    { const G = this.sets.store, St = STORE;
+      { const R2 = new THREE.Group(); R2.position.set(St[0], 0, St[2]); G.add(R2);
+        const wallM = new THREE.MeshStandardMaterial({ map: planks("#7a5a3c", 12), roughness: 0.85, side: THREE.DoubleSide }), floorM = new THREE.MeshStandardMaterial({ map: planks("#5a4030", 16), roughness: 0.8 });
+        box(9, 0.05, 10, floorM, 0, -0.025, 0, R2); box(9, 3.4, 0.1, wallM, 0, 1.7, -2.2, R2); box(0.1, 3.4, 10, wallM, -4.5, 1.7, 0, R2); box(0.1, 3.4, 10, wallM, 4.5, 1.7, 0, R2); box(9, 3.4, 0.1, wallM, 0, 1.7, 5, R2); box(9, 0.08, 10, std("#4a3424", 0.8), 0, 3.4, 0, R2);
+        for (let i = 0; i < 6; i++) box(0.16, 0.2, 10, std("#3a2818", 0.8), -3.8 + i * 1.52, 3.28, 0, R2);
+        // side shelving along the walls, a window with daylight, a hanging lamp
+        for (const sx of [-4.2, 4.2]) { box(0.5, 2.2, 3.2, wallM, sx, 1.1, 0.8, R2); for (let r = 0; r < 4; r++) for (let i = 0; i < 12; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.18, 14), std(["#c83a2a", "#e8b030", "#3a6ab0", "#2a8a4a", "#e8e0c8"][(i + r) % 5], 0.5)); c.position.set(sx - Math.sign(sx) * 0.3, 0.4 + r * 0.5, -0.6 + i * 0.24); R2.add(c); } }
+        const win = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.0), new THREE.MeshBasicMaterial({ color: "#e8eef2" })); win.position.set(-2.6, 1.8, -2.14); R2.add(win);
+        inst("lantern", { h: 0.45 }, 0, 2.6, 0.6, 0, R2); }
       const D = new THREE.Group(); D.position.set(St[0], 0, St[2] - 0.2); G.add(D);
       const wood = new THREE.MeshStandardMaterial({ map: planks("#6a4a30", 10), roughness: 0.75 });
       box(2.6, 0.95, 0.65, wood, 0, 0.475, 0, D); box(2.7, 0.05, 0.75, std("#4a3220", 0.45), 0, 0.975, 0, D);
@@ -144,6 +203,7 @@ export class World {
     for (const [k, g] of Object.entries(this.sets)) g.visible = k === set;
     const env = set === "meet" ? "store" : set === "vet" ? "vet" : set;
     scene.environment = hdr(env as HdrName); scene.environmentIntensity = set === "town" ? 0.9 : set === "meet" || set === "vet" ? 0.7 : 0.85; scene.background = new THREE.Color("#202020"); scene.fog = null;
+    if (set === "town") { scene.background = hdr("sky"); scene.backgroundIntensity = 0.75; scene.backgroundBlurriness = 0; scene.backgroundRotation.set(0, 1.2, 0); scene.fog = new THREE.FogExp2("#aeb8bf", 0.009); } else scene.backgroundIntensity = 1;
     const tgt = V(c.look[0], Math.max(0, Math.min(c.look[1], 2)), c.look[2]);
     this.key.position.copy(tgt).add(set === "town" ? V(5, 10, 6) : V(2.5, 6, 4)); this.key.target.position.copy(tgt);
     this.key.color.set(L.sunCol); this.key.intensity = set === "town" ? 1.8 : 1.1; this.hemi.intensity = 0.25;
