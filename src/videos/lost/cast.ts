@@ -220,7 +220,7 @@ const blob = (out: Stage, x: number, y: number, z: number, sc = 1, k = 1) => {
 // ---------------- the cast by shot ----------------
 export type Bit = { x: number; y: number; z: number; q: number; kind: string; seed: number };
 export type Stage = { places: Place[]; fx: FxPlace[]; bits: Bit[] };
-import { W, wf, V3 as V3t, WOODS, CAMP, HOME, BASE } from "./story";
+import { HIM1, STUMBLE, ROUTE7, SHOUT, stumbleAt, W, wf, V3 as V3t, WOODS, CAMP, HOME, BASE } from "./story";
 import { perform, applyFront, Beat } from "./acting";
 
 
@@ -287,91 +287,154 @@ export const stage = (id: number, t: number, f: number, cam: CamInfo, wi?: World
   const FX = (key: string, cw: number, ch: number, draw: (p: Pen) => void, x: number, y: number, z: number, w: number, h: number, soft = false, rot = 0) => out.fx.push({ key, cw, ch, draw, x, y, z, w, h, soft, rot });
   const near = (p: V3t, toward: number, side = 0, up = 0): V3t => { const dx = cam.pos.x - p[0], dz = cam.pos.z - p[2], d = Math.hypot(dx, dz) || 1;
     return [p[0] + toward * dx / d + side * cam.right.x, p[1] + up, p[2] + toward * dz / d + side * cam.right.z]; };
-  type ActOpts = { kick?: (t: number) => number; shadow?: boolean; amp?: number; gestures?: boolean; mode?: "stand" | "chair" | "sit" | "stroll"; scale?: number; jit?: number; noAct?: boolean; phase?: number };
+  type ActOpts = { kick?: (t: number) => number; shadow?: boolean; amp?: number; gestures?: boolean; mode?: "stand" | "chair" | "sit" | "stroll"; scale?: number; jit?: number; noAct?: boolean; phase?: number;
+    /** the point (world) this character is turned toward: front / 3-4 / profile / back, like the reference */
+    face?: V3t;
+    /** frame windows in which THIS character speaks: the mouth follows the narration's syllables */
+    talk?: [number, number][];
+    sweat?: number;
+    /** the old automatic acting (off: bodies stay still unless the shot says otherwise) */
+    act?: boolean };
+  const talkAt = (f: number, wins?: [number, number][]) => {
+    if (!wins || !wins.some(([a, b]) => f >= a && f < b)) return 0;
+    const tt = f / FPS; for (const w of W) if (tt >= w.s && tt < w.e) return 0.15 + 0.85 * Math.abs(Math.sin(Math.PI * (tt - w.s) / 0.12));
+    return 0;
+  };
+  const viewTo = (x: number, z: number, tgt?: V3t): { kind: "front" | "side" | "back"; facing: -1 | 0 | 1; mirror: boolean } => {
+    if (!tgt) return { kind: "front", facing: 0, mirror: false };
+    const dx = tgt[0] - x, dz = tgt[2] - z, L = Math.hypot(dx, dz) || 1, tx = cam.pos.x - x, tz = cam.pos.z - z, tl = Math.hypot(tx, tz) || 1;
+    const c = (dx * tx + dz * tz) / (L * tl), lat = (dx * cam.right.x + dz * cam.right.z) / L;
+    if (c < -0.45) return { kind: "back", facing: 0, mirror: false };
+    if (c < 0.42) return { kind: "side", facing: 0, mirror: lat < 0 };
+    return { kind: "front", facing: Math.abs(lat) > 0.22 ? (lat > 0 ? 1 : -1) : 0, mirror: false };
+  };
+  const camPt = (): V3t => [cam.pos.x, 0, cam.pos.z];
   const actor = (i: number, o: Outfit, okey: string, root: (t: number) => V3t, fo: FrontOpts, keys: [number, Expr][], ao: ActOpts = {}) => {
     const [x, y, z] = root(t), mode = ao.mode ?? "stand";
-    const phys = physOf(cam, root, t, ao.kick, 1);
-    const pf = perform(i, f, beatsOf(keys, sh.a, sh.b, ao.gestures ?? (mode === "stand" && !fo.pose)), 0.5 * (ao.amp ?? 1), 2, 0.4);
-    let fo2: FrontOpts = { mode, expr: exprAt(keys, f), phys, facing: 0, look: 0, ...(ao.phase !== undefined ? { phase: ao.phase } : {}), ...fo };
-    if (!ao.noAct && mode !== "stroll") fo2 = applyFront(fo2, pf);
-    if (fo.expr) fo2.expr = fo.expr;
+    const phys = physOf(cam, root, t, ao.kick, ao.act ? 1 : 0.35);
+    const ex = exprAt(keys, f), talk = talkAt(f, ao.talk), lid = fo.blink ?? lidAt(t, i, keys.map(([k]) => k / FPS).filter((s) => s > 0));
+    const v = viewTo(x, z, ao.face);
+    let fo2: FrontOpts = { mode, expr: ex, phys, facing: v.facing, look: 0, talk, sweat: ao.sweat, ...(ao.phase !== undefined ? { phase: ao.phase } : {}), ...fo, blink: lid };
+    if (fo.facing === undefined) fo2.facing = v.facing;
+    if (v.kind === "back") fo2.back = true;
+    if (ao.act) { const pf = perform(i, f, beatsOf(keys, sh.a, sh.b, ao.gestures ?? false), 0.5 * (ao.amp ?? 1), 2, 0.4); fo2 = applyFront(fo2, pf); if (fo.expr) fo2.expr = fo.expr; }
     if (fo.pose) { fo2.pose = fo.pose; fo2.poseK = fo.poseK ?? 1; }
-    fo2.blink = fo.blink ?? lidOf(i, f, pf.swaps);
-    if (mode === "stand" && !ao.noAct) fo2.crouch = (fo.crouch ?? 0) + 8 * pf.bounce;
     const jx = ao.jit ? ao.jit * Math.sin(f * 2.9 + i) : 0;
-    const p = person(cam, who(i, o, okey), x + jx * cam.right.x, y, z + jx * cam.right.z, FRONT, fo2, {}, ao.scale ?? 1);
+    const view = v.kind === "side" && mode === "stand" && !fo.pose ? { side: true, mirror: v.mirror } : FRONT;
+    const so: SideOpts = { mode: "stand", expr: fo2.expr, blink: lid, talk, sweat: ao.sweat, phys };
+    const p = person(cam, who(i, o, okey), x + jx * cam.right.x, y, z + jx * cam.right.z, view, fo2, so, ao.scale ?? 1);
     P(p, ao.shadow ?? true);
     return p;
+  };
+  /** a walker: profile with a real stride while walking from a to b (t0..t1 seconds), then stands at b turned to `face` */
+  const walker = (i: number, o: Outfit, okey: string, a: V3t, b: V3t, t0: number, t1: number, keys: [number, Expr][], fo: FrontOpts = {}, ao: ActOpts = {}) => {
+    const u = clamp01((t - t0) / (t1 - t0)), pos: V3t = [a[0] + (b[0] - a[0]) * u, a[1], a[2] + (b[2] - a[2]) * u];
+    if (u <= 0 || u >= 1) return actor(i, o, okey, () => pos, fo, keys, ao);
+    const dx = b[0] - a[0], dz = b[2] - a[2], L = Math.hypot(dx, dz), v = viewOf(cam, pos[0], pos[2], dx / L, dz / L), dist = L * u;
+    const stepPh = ((dist / (STEP * WS)) % 1 + 1) % 1, bobY = 3 * Math.sin(4 * Math.PI * stepPh - 1.1), ex = exprAt(keys, f), lid = lidAt(t, i, []);
+    const p = person(cam, who(i, o, okey), pos[0], pos[1], pos[2], { side: v.side, mirror: v.mirror }, { ...fo, expr: ex, mode: "march", phase: ph(dist, WS), blink: lid } as FrontOpts,
+      { mode: "march", phase: ph(dist, (v.fs || 1) * WS), stride: (v.fs || 1) * WS, expr: ex, blink: lid, phys: { hdy: bobY } }, ao.scale ?? 1); P(p); return p;
   };
   const still = (p: V3t) => () => p;
   const add = (a: V3t, b: V3t): V3t => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
   const walk = (a: V3t, b: V3t, f0: number, f1: number) => (tt: number): V3t => { const u = smooth((tt * FPS - f0) / (f1 - f0)); return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]; };
   const Wd = (r: V3t) => add(WOODS, r), Cp = (r: V3t) => add(CAMP, r), Hm = (r: V3t) => add(HOME, r), Bs = (r: V3t) => add(BASE, r);
   /** extra searchers in the background: [x, z, extra index], placed relative to a set; optional walk forward by dz over the shot */
-  const crowd = (rel: (r: V3t) => V3t, spots: [number, number, number][], ex: (k: number) => [number, Expr][], dz = 0) => {
-    spots.forEach(([x, z, k], n) => actor(40 + n, EXTRAS[k % EXTRAS.length], "x" + k, dz ? walk(rel([x, 0, z]), rel([x, 0, z + dz]), sh.a, sh.b) : still(rel([x, 0, z])),
-      (k % 3) !== 1 ? { pose: "torch" } as FrontOpts : {}, ex(k), dz ? { mode: "stroll", phase: t * 1.25 + n * 0.9, gestures: false } : { gestures: false, jit: 0 })); };
-  const LINE_X: [number, number, number][] = [[-2.0, -1.9, 0], [-0.98, -2.0, 1], [-0.33, -2.3, 2], [0.33, -1.95, 3], [0.98, -2.2, 4], [1.95, -2.0, 5], [-1.6, -3.5, 6], [-0.65, -3.7, 7], [0.0, -3.4, 8], [0.7, -3.75, 9], [1.55, -3.5, 10], [2.5, -3.3, 11]];
-  const WOODS_BG: [number, number, number][] = [[-1.7, -1.9, 0], [-0.9, -2.4, 2], [-0.1, -2.1, 5], [0.8, -2.5, 6], [1.3, -1.7, 8], [2.2, -2.2, 9], [-1.3, -3.2, 3], [0.3, -3.4, 11], [1.8, -3.3, 1]];
-  /** the search line: five searchers with flashlights walking slowly toward camera through the forest; him in the middle */
-  const line = (kx: (i: number) => [number, Expr][]) => {
-    const ppl: [number, Outfit, string, number, number, number][] = [[10, LEADER, "ld", -1.3, 0.1, 1], [11, VOL1, "v1", -0.65, -0.3, 1.06], [1, HIM, "him", 0.0, 0.15, 1], [12, VOL2, "v2", 0.65, -0.25, 0.9], [13, VOL3, "v3", 1.3, 0.05, 0.98]];
-    for (const [i, o, k, x, z, sc] of ppl) actor(i, o, k, walk(Wd([x, 0, z - 0.9]), Wd([x, 0, z - 0.1]), sh.a, sh.b), { pose: "torch" } as FrontOpts, kx(i), { mode: "stroll", phase: t * 1.25 + i * 0.7, gestures: false, scale: sc }); };
+  /** searchers spread through the forest, each on their own slow sweep (profile, real steps), flashlights, turned the way they walk */
+  type Sr = { i: number; o: Outfit; key: string; a: V3t; b: V3t; sc: number };
+  const SEARCH: Sr[] = [
+    { i: 40, o: EXTRAS[0], key: "x0", a: [-3.4, 0, -3.2], b: [-2.6, 0, -5.4], sc: 1.0 }, { i: 41, o: EXTRAS[1], key: "x1", a: [-4.4, 0, -0.4], b: [-5.2, 0, -2.6], sc: 1.0 },
+    { i: 42, o: EXTRAS[2], key: "x2", a: [2.6, 0, -2.0], b: [3.4, 0, -4.2], sc: 0.95 }, { i: 43, o: EXTRAS[3], key: "x3", a: [-0.6, 0, -4.6], b: [0.8, 0, -5.6], sc: 1.0 },
+    { i: 44, o: EXTRAS[4], key: "x4", a: [1.9, 0, -3.4], b: [0.9, 0, -5.0], sc: 0.98 }, { i: 45, o: EXTRAS[5], key: "x5", a: [-2.6, 0, -0.2], b: [-3.6, 0, -1.8], sc: 1.04 },
+    { i: 11, o: VOL1, key: "v1", a: [3.7, 0, -2.4], b: [4.3, 0, -4.4], sc: 1.06 }, { i: 13, o: VOL3, key: "v3", a: [-0.9, 0, -2.6], b: [-0.2, 0, -4.0], sc: 0.98 },
+  ];
+  const sweep = (s: Sr, keys: [number, Expr][], fa: number, fb: number, fo: FrontOpts = {}, ao: any = {}) => walker(s.i, s.o, s.key, Wd(s.a), Wd(s.b), fa / FPS, fb / FPS, keys, { pose: "torch", ...fo } as FrontOpts, { scale: s.sc, ...ao });
+  /** the crowd at the base, gathered round the leader at the map table (turned to him) */
+  const BASECROWD: [number, Outfit, string, V3t, number][] = [[11, VOL1, "v1", [-0.35, 0, 0.35], 1.06], [12, VOL2, "v2", [0.3, 0, 0.75], 0.9], [13, VOL3, "v3", [-0.95, 0, 0.05], 0.98], [15, VOL4, "v4", [1.55, 0, 0.45], 1],
+    [40, EXTRAS[0], "x0", [-1.5, 0, 0.9], 1], [41, EXTRAS[1], "x1", [-0.4, 0, 1.3], 1], [42, EXTRAS[2], "x2", [0.75, 0, 1.4], 0.95], [43, EXTRAS[3], "x3", [2.2, 0, 1.0], 1], [44, EXTRAS[4], "x4", [-2.1, 0, 0.3], 0.98], [45, EXTRAS[5], "x5", [1.2, 0, 1.9], 1.04]];
+  const ldAt = Bs([0.95, 0, -0.55]);
+  const baseCrowd = (keys: (k: number) => [number, Expr][]) => { BASECROWD.forEach(([i, o, k, p, sc], n) => actor(i, o, k, still(Bs(p)), n % 3 !== 1 ? { pose: "torch" } as FrontOpts : {}, keys(n), { scale: sc, face: ldAt })); };
+  /** everyone gathered in the woods for the shouting / the reveal: spots around him */
+  const RING: [number, Outfit, string, V3t, number][] = [[11, VOL1, "v1", [1.5, 0, -0.9], 1.06], [12, VOL2, "v2", [-1.7, 0, -1.4], 0.9], [13, VOL3, "v3", [0.7, 0, -1.9], 0.98], [15, VOL4, "v4", [2.3, 0, 0.1], 1],
+    [40, EXTRAS[0], "x0", [-2.4, 0, -0.2], 1], [41, EXTRAS[1], "x1", [-0.5, 0, -2.6], 1], [42, EXTRAS[2], "x2", [1.9, 0, -2.6], 0.95], [43, EXTRAS[3], "x3", [-1.4, 0, -3.3], 1], [44, EXTRAS[4], "x4", [3.0, 0, -1.6], 0.98], [45, EXTRAS[5], "x5", [-3.0, 0, -2.2], 1.04]];
+  const out8 = (p: V3t): V3t => { const d = Math.hypot(p[0] - SHOUT.him[0], p[2] - SHOUT.him[2]) || 1; return Wd([p[0] + 3 * (p[0] - SHOUT.him[0]) / d, 0, p[2] + 3 * (p[2] - SHOUT.him[2]) / d]); };
   switch (id) {
-    case 1: line((i) => (i === 1 ? [[0, "determined"], [wf(6), "curious"]] : [[0, i % 2 ? "curious" : "determined"]])); crowd(Wd, LINE_X, (k) => [[0, k % 2 ? "curious" : "determined"]], 0.8); break;
-    case 11: line((i) => (i === 1 ? [[0, "sheepish"]] : [[0, i % 2 ? "laugh" : "grin"]])); crowd(Wd, LINE_X, (k) => [[0, k % 2 ? "laugh" : "grin"]], 0.8); break;
-    case 2: // his poster on the pine, right next to his face
-      actor(1, HIM, "him", still(Wd([1.18, 0, 0.05])), { pose: "torch" } as FrontOpts, [[0, "curious"], [wf(13), "blank"]], { gestures: false });
-      break;
-    case 3: { // the night before: both sitting by the fire drinking; then he gets up, wobbles, and walks off into the dark trees
-      const up = f >= wf(23), off = f >= wf(24) + 4;
-      actor(2, FRIEND, "fr", still(Cp([0.8, 0, 0.25])), { pose: "bottle" } as FrontOpts, [[0, "laugh"], [wf(20), "grin"], [wf(26), "dazed"]], { gestures: false, mode: "chair" });
-      if (!up) actor(1, HIM, "him", still(Cp([-0.75, 0, 0.2])), { pose: "bottle" } as FrontOpts, [[0, "laugh"], [wf(19), "dazed"]], { gestures: false, mode: "chair" });
-      else actor(1, HIM, "him", off ? walk(Cp([-0.25, 0, 0.8]), Cp([-1.4, 0, -2.2]), wf(24) + 4, wf(29)) : still(Cp([-0.25, 0, 0.8])), { pose: off ? undefined : "bottle" } as FrontOpts, [[0, "dazed"]], { mode: off ? "stroll" : "stand", phase: t * 1.4, gestures: false, jit: 0.03 });
+    case 1: case 11: { // HOOK / end: the searchers sweep the forest; he walks toward us to the pine with his own poster on it
+      if (id === 1) {
+        SEARCH.forEach((s, n) => sweep(s, [[0, n % 2 ? "curious" : "determined"]], -20, sh.b + 30));
+        walker(1, HIM, "him", Wd(HIM1[0]), Wd(HIM1[1]), 0, (wf(9) + 4) / FPS, [[0, "determined"], [wf(6), "curious"]], { pose: "torch" } as FrontOpts, { face: camPt() });
+      } else { // everyone round him, laughing; him sheepish
+        actor(1, HIM, "him", still(Wd(SHOUT.him)), {}, [[0, "sheepish"]], { face: camPt() });
+        actor(2, FRIEND, "fr", still(Wd(SHOUT.friendTo)), {}, [[0, "laugh"]], { face: Wd(SHOUT.him) });
+        actor(10, LEADER, "ld", still(Wd(SHOUT.lead)), {}, [[0, "laugh"]], { face: Wd(SHOUT.him) });
+        RING.forEach(([i, o, k, p, sc], n) => actor(i, o, k, still(Wd(p)), {}, [[0, n % 2 ? "laugh" : "grin"]], { scale: sc, face: Wd(SHOUT.him) }));
+      }
       break; }
-    case 4: // his wife calls it in, worried
-      actor(3, WIFE, "wife", still(Hm([0.4, 0, 0.45])), { pose: "phone" }, [[0, "uhoh"], [wf(31), "nervous"]], { gestures: false });
-      break;
-    case 5: { // the base: the leader points at the map; the officer, the volunteers with flashlights
-      actor(10, LEADER, "ld", still(Bs([0.95, 0, -0.55])), { pose: f >= wf(36) ? "point" : undefined }, [[0, "determined"]], { gestures: false });
-      actor(14, COP, "cop", still(Bs([1.9, 0, -0.2])), {}, [[0, "stern"]], { gestures: false });
-      const g: [number, Outfit, string, V3t, number, Expr][] = [[11, VOL1, "v1", [-0.35, 0, 0.35], 1.06, "curious"], [12, VOL2, "v2", [0.3, 0, 0.75], 0.9, "nervous"], [13, VOL3, "v3", [-0.95, 0, 0.05], 0.98, "determined"], [15, VOL4, "v4", [1.55, 0, 0.45], 1, "curious"]];
-      for (const [i, o, k, p, sc, e] of g) actor(i, o, k, still(Bs(p)), { pose: "torch" } as FrontOpts, [[0, e]], { gestures: false, scale: sc });
-      crowd(Bs, [[-1.6, -0.6, 0], [-0.7, -1.0, 1], [-2.2, -1.5, 2], [-1.2, -2.0, 4], [0.1, -1.6, 5], [2.9, 0.1, 6], [-0.2, -2.6, 9], [-1.9, 0.6, 10]], (k) => [[0, k % 2 ? "curious" : "determined"]]);
+    case 2: { // he stops at the pine, glances at the MISSING poster (his own face), doesn't get it, looks back at us
+      const p = Wd(HIM1[1]), poster = Wd([1.75, 1.5, -0.45]); void p;
+      actor(1, HIM, "him", still(p), { pose: "torch" } as FrontOpts, [[0, "curious"], [wf(13), "blank"]], { face: f >= wf(11) + 4 && f < wf(13) ? poster : camPt() });
+      SEARCH.forEach((s, n) => sweep(s, [[0, n % 2 ? "curious" : "determined"]], -20, shotById(1).b + 30));
       break; }
-    case 6: { // he stumbles out of the trees on the left, sees the group, walks over and cheers
-      actor(1, HIM, "him", walk(Bs([-2.9, 0, -2.4]), Bs([-1.15, 0, -0.35]), wf(44), wf(53)), { pose: f >= wf(55) ? "hooray" : undefined }, [[0, "dazed"], [wf(50), "curious"], [wf(54), "grin"], [wf(57), "joy"]], { mode: f < wf(53) ? "stroll" : "stand", phase: t * 1.4, gestures: false, jit: f < wf(50) ? 0.02 : 0 });
-      for (const [i, o, k, p, sc] of [[10, LEADER, "ld", [0.55, 0, -0.1], 1], [11, VOL1, "v1", [-0.1, 0, 0.35], 1.06], [12, VOL2, "v2", [-0.5, 0, -0.15], 0.9], [14, COP, "cop", [1.15, 0, -0.45], 1], [13, VOL3, "v3", [0.95, 0, 0.4], 0.98]] as [number, Outfit, string, V3t, number][])
-        actor(i, o, k, still(Bs(p)), i === 14 ? {} : { pose: "torch" } as FrontOpts, [[0, "determined"], [wf(56), "smile"]], { gestures: false, scale: sc });
-      crowd(Bs, [[0.2, -0.9, 0], [1.75, 0.1, 1], [2.4, 0.7, 5], [-0.4, -1.5, 6], [0.4, -1.9, 9], [2.9, -0.1, 11]], (k) => [[0, "determined"], [wf(56), "smile"]]);
+    case 3: { // the night before: both sitting by the fire drinking, the friend laughing and talking; he gets up, wobbles, wanders off into the dark
+      const up = wf(23), off = wf(24) + 4, me = Cp([-0.75, 0, 0.2]);
+      actor(2, FRIEND, "fr", still(Cp([0.8, 0, 0.25])), { pose: "bottle" } as FrontOpts, [[0, "laugh"], [wf(20), "grin"], [wf(26), "dazed"]], { mode: "chair", face: f < off ? me : Cp([-1.4, 0, -2.2]), talk: [[wf(15) + 4, wf(22)]] });
+      if (f < up) actor(1, HIM, "him", still(me), { pose: "bottle" } as FrontOpts, [[0, "laugh"], [wf(19), "dazed"]], { mode: "chair", face: Cp([0.8, 0, 0.25]) });
+      else if (f < off) actor(1, HIM, "him", still(Cp([-0.6, 0, 0.6])), { pose: "bottle", headTilt: 8 * Math.sin(f * 0.2) } as FrontOpts, [[0, "dazed"]], { face: Cp([-1.4, 0, -2.2]) });
+      else walker(1, HIM, "him", Cp([-0.6, 0, 0.6]), Cp([-1.6, 0, -2.4]), off / FPS, wf(29) / FPS, [[0, "dazed"]], { headTilt: 8 * Math.sin(f * 0.2) } as FrontOpts);
       break; }
-    case 7: // he searches: peeks around a pine... then pushes into the ferns
-      if (f < wf(66)) actor(1, HIM, "him", still(Wd([-2.02, 0, -1.05])), { pose: "torch" } as FrontOpts, [[0, "determined"], [wf(63), "curious"]], { gestures: false });
-      else actor(1, HIM, "him", still(Wd([1.05, 0, 0.6])), { crouch: 34 } as FrontOpts, [[0, "curious"], [wf(68), "smile"]], { gestures: false, noAct: true });
+    case 4: // his wife calls it in, worried, talking on the phone, turned to the window
+      actor(3, WIFE, "wife", still(Hm([0.4, 0, 0.45])), { pose: "phone" }, [[0, "uhoh"], [wf(31), "nervous"]], { face: Hm([-0.4, 0, 2.4]), talk: [[wf(29) + 6, wf(34)]], sweat: undefined });
       break;
-    case 8: // the leader shouts the name through his megaphone... it's his name (close-up)
-      actor(10, LEADER, "ld", still(Wd([-0.7, 0, 0.3])), { pose: "megaphone" } as FrontOpts, [[0, "determined"]], { gestures: false });
-      actor(12, VOL2, "v2", still(Wd([0.85, 0, -0.1])), { pose: "torch" } as FrontOpts, [[0, "curious"]], { gestures: false, scale: 0.9 });
-      crowd(Wd, WOODS_BG, (k) => [[0, k % 2 ? "curious" : "determined"]]);
-      actor(1, HIM, "him", still(Wd([0.1, 0, 0.45])), { pose: f < wf(79) ? "torch" : undefined } as FrontOpts, [[0, "determined"], [wf(76), "curious"], [wf(79), "stunned"]], { gestures: false });
-      break;
-    case 9: { // cold sweat; "I'm right here! It's me!"; they don't believe him
-      const tell = f >= wf(88);
-      actor(1, HIM, "him", still(Wd([0.05, 0, 0.5])), { pose: tell ? "point" : undefined, mirror: true } as FrontOpts, [[0, "nervous"], [wf(88), "gasp"], [wf(94), "sad"]], { gestures: false });
-      if (!tell) for (let k = 0; k < 2; k++) { const u = ((t * 0.9 + k * 0.5) % 1), m = near(Wd([0.05 + (k ? 0.13 : -0.13), 1.62 - 0.12 * u, 0.5]), 0.14); FX("drop", 60, 90, (p) => { p.poly([[30, 6], [50, 56], [30, 84], [10, 56]], "#bfe6ff", 4); }, m[0], m[1], m[2], 0.05, 0.075); }
-      actor(10, LEADER, "ld", still(Wd([-0.9, 0, 0.15])), { pose: "megaphone" } as FrontOpts, [[0, "determined"], [wf(94), "skeptic"]], { gestures: false, jit: f >= wf(94) ? 0.012 : 0 });
-      actor(13, VOL3, "v3", still(Wd([0.95, 0, 0.05])), { pose: "torch" } as FrontOpts, [[0, "curious"], [wf(95), "skeptic"]], { gestures: false, scale: 0.98, jit: f >= wf(95) ? 0.012 : 0 });
-      actor(12, VOL2, "v2", still(Wd([-0.4, 0, -0.45])), {}, [[0, "curious"], [wf(95), "grumpy"]], { gestures: false, scale: 0.9 });
-      crowd(Wd, WOODS_BG, (k) => [[0, "curious"], [wf(95), k % 2 ? "skeptic" : "grumpy"]]);
+    case 5: { // the base: the leader points at the map and briefs everyone; the crowd turned to him (most seen from behind); the officer
+      actor(10, LEADER, "ld", still(ldAt), { pose: f >= wf(36) ? "point" : undefined }, [[0, "determined"]], { face: camPt(), talk: [[wf(34) + 4, wf(43)]] });
+      actor(14, COP, "cop", still(Bs([1.9, 0, -0.2])), {}, [[0, "stern"]], { face: Bs([0, 0, 0.8]) });
+      baseCrowd((n) => [[0, n % 2 ? "curious" : "determined"]]);
       break; }
-    case 10: // his friend walks up, points: that's him! everyone turns, stunned... then laughs
-      actor(1, HIM, "him", still(Wd([-0.15, 0, 0.45])), {}, [[0, "sad"], [wf(101), "sheepish"], [wf(107), "smile"]], { gestures: false });
-      actor(2, FRIEND, "fr", walk(Wd([1.6, 0, 0.9]), Wd([0.75, 0, 0.65]), wf(97), wf(100)), { pose: f >= wf(100) ? "point" : undefined, mirror: true } as FrontOpts, [[0, "curious"], [wf(100), "shock"], [wf(104), "laugh"]], { mode: f < wf(100) ? "stroll" : "stand", phase: t * 2, gestures: false });
-      actor(10, LEADER, "ld", still(Wd([-0.95, 0, 0.1])), {}, [[0, "skeptic"], [wf(101), "stunned"], [wf(106), "laugh"]], { gestures: false });
-      actor(12, VOL2, "v2", still(Wd([-0.55, 0, -0.4])), {}, [[0, "curious"], [wf(102), "gasp"], [wf(107), "laugh"]], { gestures: false, scale: 0.9 });
-      actor(13, VOL3, "v3", still(Wd([0.35, 0, -0.35])), {}, [[0, "curious"], [wf(102), "stunned"], [wf(107), "grin"]], { gestures: false, scale: 0.98 });
-      crowd(Wd, WOODS_BG, (k) => [[0, "skeptic"], [wf(102), k % 2 ? "stunned" : "gasp"], [wf(107), k % 2 ? "laugh" : "grin"]]);
-      break;
+    case 6: { // he stumbles out of the trees (a drunk sway), sees the crowd, walks to the back of it and joins in: someone hands him a flashlight
+      const p = stumbleAt(f), seeF = wf(50), joinF = wf(55);
+      actor(10, LEADER, "ld", still(ldAt), { pose: "point" }, [[0, "determined"]], { face: camPt(), talk: [[wf(43), wf(52)]] });
+      actor(14, COP, "cop", still(Bs([1.9, 0, -0.2])), {}, [[0, "stern"]], { face: Bs([0, 0, 0.8]) });
+      baseCrowd((n) => [[0, n % 2 ? "curious" : "determined"]]);
+      const keys: [number, Expr][] = [[0, "dazed"], [seeF, "curious"], [wf(54), "grin"], [joinF, "determined"]];
+      if (f < wf(45)) actor(1, HIM, "him", still(Wd(STUMBLE[0])), { headTilt: 8 * Math.sin(f * 0.2) } as FrontOpts, keys, { face: Wd(STUMBLE[1]) });
+      else if (f < wf(52)) walker(1, HIM, "him", Wd(STUMBLE[0]), Wd(STUMBLE[1]), wf(45) / FPS, wf(52) / FPS, keys, { headTilt: 8 * Math.sin(f * 0.2) } as FrontOpts);
+      else actor(1, HIM, "him", still(Wd(STUMBLE[1])), { pose: f >= joinF ? "torch" : undefined }, keys, { face: ldAt });
+      break; }
+    case 7: { // he searches: walks off with his flashlight, peeks behind a pine, checks the ferns (crouched), then stands helping a volunteer
+      const R = ROUTE7.map(([, p]) => p), t1 = wf(62), t2 = wf(63) - 4, t3 = wf(65), t4 = wf(66) - 2, t5 = wf(68), t6 = wf(69);
+      if (f < t1) walker(1, HIM, "him", Wd(R[0]), Wd(R[1]), wf(60) / FPS, t1 / FPS, [[0, "determined"]], { pose: "torch" } as FrontOpts);
+      else if (f < t2) walker(1, HIM, "him", Wd(R[1]), Wd(R[2]), t1 / FPS, t2 / FPS, [[0, "determined"]], { pose: "torch" } as FrontOpts);
+      else if (f < t3) actor(1, HIM, "him", still(Wd(R[2])), { pose: "torch", headTilt: 10 } as FrontOpts, [[0, "curious"]], { face: Wd([-2.7, 0, -1.6]) });
+      else if (f < t4) walker(1, HIM, "him", Wd(R[2]), Wd(R[4]), t3 / FPS, t4 / FPS, [[0, "determined"]], { pose: "torch" } as FrontOpts);
+      else if (f < t5) actor(1, HIM, "him", still(Wd(R[4])), { mode: "sit" } as FrontOpts, [[0, "curious"], [wf(67), "smile_closed"]], { mode: "sit", face: Wd([1.25, 0, 1.4]) });
+      else actor(1, HIM, "him", still(Wd(R[5])), { pose: "torch" } as FrontOpts, [[0, "smile_closed"]], { face: Wd([1.2, 0, -0.4]) });
+      if (f >= t5 - 10) actor(12, VOL2, "v2", still(Wd([1.2, 0, -0.4])), { pose: "torch" } as FrontOpts, [[0, "curious"], [t6, "smile_closed"]], { scale: 0.9, face: Wd(R[5]) });
+      SEARCH.forEach((s, n) => sweep(s, [[0, n % 2 ? "curious" : "determined"]], wf(60) - 40, wf(70) + 20));
+      break; }
+    case 8: case 9: case 10: { // the shouting: everyone calls the name in every direction (mouths moving); "it's his name": he freezes
+      // 9: cold sweat; he turns to the leader: "I'm right here! It's me!"; the leader stares, shakes his head, turns away; nobody believes him
+      // 10: his friend pushes through and points: that's him!; everyone turns to him, stunned, then laughs
+      const him = Wd(SHOUT.him), ld = Wd(SHOUT.lead), shoutW: [number, number][] = [[wf(73), wf(79) + 4], [wf(82), wf(86)]];
+      const turned = id === 10 && f >= wf(103), laughF = wf(108);
+      const ringKeys = (n: number): [number, Expr][] => id === 10 ? [[0, "determined"], [wf(103), n % 2 ? "stunned" : "gasp"], [laughF, n % 2 ? "laugh" : "grin"]] : id === 9 ? [[0, "determined"], [wf(94), n % 2 ? "skeptic" : "grumpy"]] : [[0, "determined"]];
+      RING.forEach(([i, o, k, p, sc], n) => actor(i, o, k, still(Wd(p)), turned ? {} : { pose: "torch" } as FrontOpts, ringKeys(n),
+        { scale: sc, face: turned ? him : id === 9 && f >= wf(94) && f < wf(96) && n % 3 === 0 ? him : out8(p), talk: id === 10 ? undefined : shoutW }));
+      // the leader with his megaphone
+      const ldFace = id === 9 && f >= wf(89) && f < wf(96) ? him : id === 10 && f >= wf(103) ? him : out8(SHOUT.lead);
+      actor(10, LEADER, "ld", still(ld), { pose: id === 10 && f >= wf(103) ? undefined : "megaphone", headTilt: id === 9 && f >= wf(94) && f < wf(96) ? 8 * Math.sin((f - wf(94)) * 0.6) : 0 } as FrontOpts,
+        id === 10 ? [[0, "skeptic"], [wf(103), "stunned"], [laughF, "laugh"]] : id === 9 ? [[0, "determined"], [wf(90), "skeptic"], [wf(94), "grumpy"]] : [[0, "determined"]],
+        { face: ldFace, talk: id === 10 ? undefined : [[wf(73), wf(80)]] });
+      // him: shouting along with them... then it hits him
+      const hk: [number, Expr][] = id === 8 ? [[0, "determined"], [wf(79), "stunned"]] : id === 9 ? [[0, "nervous"], [wf(88), "gasp"], [wf(95), "sad"]] : [[0, "sad"], [wf(103), "sheepish"], [laughF, "smile_closed"]];
+      const hFace = id === 9 && f >= wf(88) - 6 ? ld : id === 10 && f >= wf(101) ? Wd(SHOUT.friendTo) : camPt();
+      actor(1, HIM, "him", still(him), id === 8 && f < wf(79) ? { pose: "torch" } as FrontOpts : {}, hk,
+        { face: hFace, talk: id === 8 ? [[wf(73), wf(79)]] : id === 9 ? [[wf(88), wf(94)]] : undefined, sweat: id === 9 ? clamp01((f - wf(82)) / 40) : undefined });
+      if (id === 10) { // the friend walks through the crowd, stops, points
+        const arrive = wf(101);
+        if (f < arrive) walker(2, FRIEND, "fr", Wd(SHOUT.friendFrom), Wd(SHOUT.friendTo), wf(97) / FPS, arrive / FPS, [[0, "curious"]]);
+        else actor(2, FRIEND, "fr", still(Wd(SHOUT.friendTo)), { pose: f < laughF ? "point" : undefined }, [[0, "shock"], [laughF, "laugh"]], { face: him, talk: [[arrive + 2, wf(106)]] });
+      }
+      break; }
   }
   void W;
   return out;

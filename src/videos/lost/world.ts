@@ -99,6 +99,12 @@ export class World {
       this.peekTree = pine(W[0] - 2.3, W[2] - 0.9, 0.26, G);
       for (const [x, z, s] of [[-1.3, 1.0, 1.0], [1.2, 0.9, 0.9], [0.9, 1.5, 1.1], [-2.1, -0.2, 1.1], [2.3, 0.3, 0.9], [-1.8, 2.0, 0.8], [2.6, 1.8, 1.0]] as const) fern(W[0] + x, W[2] + z, s, G);
       this.bushAt.set(W[0] + 1.2, 0, W[2] + 0.9);
+      // a real forest round the search: tall pine trunks in depth, ferns at their feet (the people's area in the middle stays clear)
+      { const hh2 = (i: number, s: number) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
+        for (let i = 0, k = 0; i < 400 && k < 46; i++) { const a = hh2(i, 3) * 6.283, d = 4.6 + 11 * Math.sqrt(hh2(i, 4)), x = Math.cos(a) * d, z = Math.sin(a) * d - 1.2;
+          if (z > 4.5 && Math.abs(x) < 6) continue; // the camera side stays open
+          pine(W[0] + x, W[2] + z, 0.16 + 0.16 * hh2(i, 5), G); if (hh2(i, 6) < 0.6) fern(W[0] + x + 0.4, W[2] + z + 0.3, 0.8 + 0.5 * hh2(i, 7), G); k++; }
+        for (let i = 0; i < 40; i++) { const a = hh2(i, 13) * 6.283, d = 3.9 + 6 * hh2(i, 14), x = Math.cos(a) * d, z = Math.sin(a) * d - 1.2; if (z > 4.0 && Math.abs(x) < 5) continue; fern(W[0] + x, W[2] + z, 0.7 + 0.5 * hh2(i, 15), G); } }
       // the MISSING poster on the pine
       const pst = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.41), new THREE.MeshStandardMaterial({ map: posterTex(), roughness: 0.85 })); pst.position.set(W[0] + 1.75, 1.55, W[2] - 0.16); pst.rotation.y = -0.24; G.add(pst);
       for (const [dx, dy] of [[-0.13, 0.18], [0.13, 0.18], [-0.13, -0.18], [0.13, -0.18]]) { const pin = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 6), std("#c8281e", 0.4)); pin.position.set(W[0] + 1.75 + dx, 1.55 + dy, W[2] - 0.15); G.add(pin); }
