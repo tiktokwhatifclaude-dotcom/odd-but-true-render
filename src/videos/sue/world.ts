@@ -163,7 +163,7 @@ export class World {
     // the flag ripples
     { const p = this.flag.geometry.attributes.position as THREE.BufferAttribute, b = this.flagBase; for (let i = 0; i < p.count; i++) { const x = b[i * 3], y = b[i * 3 + 1], k = (x + 0.48) / 0.95; p.setZ(i, 0.04 * k * Math.sin(x * 9 - t * 3 + y * 2)); } p.needsUpdate = true; this.flag.geometry.computeVertexNormals(); }
     // the gavel: raised, then slams on GAVEL
-    { const q = f - GAVEL; let a = 0; if (id === 11) { if (q < -10) a = 0; else if (q < 0) a = -1.1 * ((q + 10) / 10); else if (q < 3) a = -1.1 * (1 - q / 3); else a = 0; } this.gavel.rotation.x = a; this.gavel.position.y = 1.34 + (id === 11 && q >= -10 && q < 0 ? 0.12 * ((q + 10) / 10) : 0); }
+    { const q = id === 1 ? f - 4 : f - GAVEL; let a = 0; if (id === 11 || id === 1) { if (q < -10) a = 0; else if (q < 0) a = -1.1 * ((q + 10) / 10); else if (q < 3) a = -1.1 * (1 - q / 3); else a = 0; } this.gavel.rotation.x = a; this.gavel.position.y = 1.34 + ((id === 11 || id === 1) && q >= -10 && q < 0 ? 0.12 * ((q + 10) / 10) : 0); }
     // police lights flash during the arrest
     { const on = id === 4 && f >= wf(35) - 4; this.police.forEach((pl, i) => (pl.intensity = on ? 6 * (Math.floor(f / 4) % 2 === i ? 1 : 0.1) : 0)); }
 

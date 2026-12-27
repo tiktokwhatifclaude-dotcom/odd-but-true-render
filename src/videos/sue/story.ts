@@ -88,9 +88,12 @@ const c = (set: V3, pos: V3, look: V3, fov: number, roll = 0) => (): Shot => ({ 
 const KEYS: Record<number, Key[]> = {
   // HOOK: close on him at the plaintiff's table, glaring across the aisle; he points at "the person" -> one slow pull back that reveals
   // who is at the defendant's table: him
-  1: [{ f: 0, s: c(C, [-0.1, 1.45, -0.95], [-0.42, 1.42, 0.35], 44) }, { f: wf(9), dur: 46, s: c(C, [1.55, 1.55, -1.35], [-0.1, 1.25, 0.35], 56) }],
-  2: [{ f: wf(13), s: c(C, [1.55, 1.55, -1.35], [-0.1, 1.25, 0.35], 56) }, { f: wf(13) + 1, dur: 24, s: c(C, [1.35, 1.5, -1.1], [-0.1, 1.3, 0.35], 52) }],
-  // prison: from outside the bars, a slow push toward him sitting on his cot staring at his tally marks; "a theory": he turns to us
+  1: [{ f: 0, s: (f) => ({ pos: add(C, [0.75, 1.42 - 0.004 * f, -1.55 + 0.01 * f]), look: add(C, [0.55, 1.36, -2.05]), fov: 34, roll: 0 }) },
+    { f: 13, dur: 10, s: c(C, [-0.05, 1.45, -0.95], [-0.42, 1.42, 0.35], 46) },
+    { f: 24, dur: 26, s: c(C, [-0.2, 1.42, -0.85], [-0.48, 1.35, 0.35], 42) },
+    { f: wf(8), dur: 8, s: c(C, [0.2, 1.45, -0.85], [0.47, 1.38, 0.35], 42) },
+    { f: wf(10) + 2, dur: 30, s: c(C, [1.55, 1.55, -1.35], [-0.1, 1.25, 0.35], 56) }],
+  2: [{ f: wf(13), s: c(C, [1.55, 1.55, -1.35], [-0.1, 1.25, 0.35], 56) }, { f: wf(13) + 1, dur: 16, s: c(C, [1.35, 1.5, -1.1], [-0.1, 1.3, 0.35], 52) }],
   3: [{ f: wf(14), s: c(Ce, [0.35, 1.45, 3.0], [-0.4, 1.0, -0.9], 50) }, { f: wf(14) + 2, dur: 120, s: c(Ce, [0.2, 1.4, 2.05], [-0.4, 1.0, -0.9], 46) }],
   // the alley: tracking alongside his drunk walk under the street lamp; the officer walks into frame
   4: [{ f: wf(28), s: (f) => ({ pos: add(A, [drunkX(f) + 0.4, 1.35, 3.7]), look: add(A, [drunkX(f) + 0.2, 1.15, 0.6]), fov: 50, roll: 0 }) },
@@ -98,7 +101,7 @@ const KEYS: Record<number, Key[]> = {
   // behind bars: close on him gripping the bars, pulling slowly back
   5: [{ f: wf(38), s: c(Ce, [0.09, 1.5, 2.3], [0.09, 1.45, 1.3], 40) }, { f: wf(38) + 2, dur: 80, s: c(Ce, [0.12, 1.45, 3.2], [0.09, 1.35, 1.1], 46) }],
   // writing the lawsuit: inside the cell over his shoulder at the desk, slow push
-  6: [{ f: wf(45), s: c(Ce, [-0.35, 1.5, 0.95], [0.85, 0.95, -0.35], 50) }, { f: wf(45) + 2, dur: 76, s: c(Ce, [0.0, 1.45, 0.55], [0.85, 0.9, -0.3], 44) }],
+  6: [{ f: wf(45), s: c(Ce, [-0.15, 1.35, 1.25], [0.75, 0.95, -0.35], 48) }, { f: wf(45) + 2, dur: 76, s: c(Ce, [0.15, 1.3, 0.85], [0.75, 0.95, -0.35], 42) }],
   // "Plaintiff: him." on him -> "Defendant: also him." a smooth pan across the aisle to... him
   7: [{ f: wf(53), s: c(C, [-0.25, 1.45, -1.3], [-0.42, 1.37, 0.35], 46) }, { f: wf(55), dur: 26, s: c(C, [0.25, 1.45, -1.3], [0.42, 1.37, 0.35], 46) }],
   // the damages: push in on the plaintiff rubbing his hands -> pan to the defendant sweating
@@ -125,7 +128,7 @@ const run2 = (id: number, f: number): Cam => {
   return c;
 };
 const nz = (f: number, s: number) => Math.sin(f * 2.1 + s) * 0.6 + Math.sin(f * 3.7 + s * 2.3) * 0.4;
-const shake = (f: number) => { let a = 0; for (const k of [GAVEL]) if (f >= k && f < k + 12) a += 0.9 * Math.exp(-(f - k) / 3); return a; };
+const shake = (f: number) => { let a = 0; for (const k of [4, GAVEL]) if (f >= k && f < k + 12) a += 0.9 * Math.exp(-(f - k) / 3); return a; };
 export const WHIPS: [number, number][] = [];
 export const whipAt = (f: number) => { for (const [a, n] of WHIPS) if (f >= a && f < a + n) return Math.sin(Math.PI * (f - a + 0.5) / n); return 0; };
 export const baseCam = (id: number, f: number): Cam => run2(id, f);

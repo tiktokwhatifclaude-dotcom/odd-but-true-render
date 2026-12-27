@@ -331,10 +331,13 @@ export const stage = (id: number, t: number, f: number, cam: CamInfo, wi?: World
     actor(2, BROCK, "bd", still(df), { facing: 0, look: 0.75, ...dFo } as FrontOpts, dk, { face: pl, noSide: true, ...dAo });
   };
   switch (id) {
-    case 1: both([[0, "grumpy"], [wf(6), "gritted"], [wf(10), "sad"]], [[0, "nervous"], [wf(9), "uhoh"], [wf(12), "sheepish"]], f >= wf(8) && f < wf(11) ? { pose: "point" } : {}, {}, {}, { sweat: f >= wf(10) ? clamp01((f - wf(10)) / 30) : undefined }); break;
+    case 1: both([[0, "gritted"], [wf(6), "grumpy"], [wf(10), "sad"]], [[0, "nervous"], [wf(9), "uhoh"], [wf(12), "sheepish"]],
+        f >= wf(5) && f < wf(8) + 2 ? { pose: "point" } as FrontOpts : { pose: "grip", crouch: f < 30 ? 10 * Math.max(0, 1 - Math.abs(f - 18) / 8) : 0 } as FrontOpts, {}, { jit: f < 26 && f > 12 ? 0.008 : 0 }, { sweat: f >= wf(10) ? clamp01((f - wf(10)) / 30) : undefined });
+      if (f < 16) actor(4, JUDGE, "judge", still(judgeAt), {}, [[0, "stern"]], { face: camPt() });
+      break;
     case 2: both([[0, "stern"]], [[0, "sheepish"]], {}, {}, {}, { sweat: 0.6 }); break;
     case 3: { // the cell: sitting on his cot, staring at the tally marks on the wall; "a theory": he turns to us, finger up
-      const me = Cl([-0.4, 0, -0.8]), tally = Cl([-1.0, 1.0, -1.8]), th = wf(26) - 2;
+      const me = Cl([-0.4, 0.09, -0.86]), tally = Cl([-1.0, 1.0, -1.8]), th = wf(26) - 2;
       actor(1, BROCK, "bc", still(me), { mode: "chair", pose: f >= th ? "point" : undefined } as FrontOpts, [[0, "sad"], [wf(21), "blank"], [th, "cheeky"]], { mode: "chair", face: f < th ? tally : camPt() });
       const n = Math.min(23, Math.max(0, Math.floor((f - wf(18)) / 1.2))); if (n > 0) { const m = Cl([-1.0, 1.55, -1.75]); FX("tally" + n, 400, 260, (p) => fxTally(p, n), m[0], m[1], m[2] + 0.05, 0.7, 0.45); }
       break; }
@@ -350,7 +353,7 @@ export const stage = (id: number, t: number, f: number, cam: CamInfo, wi?: World
       actor(1, BROCK, "bc", still(Cl([0.09, 0, 1.3])), { pose: "grip" }, [[0, "grumpy"], [wf(41), "shock"], [wf(43), "gritted"]], { face: camPt() });
       break;
     case 6: // he writes the seven-page lawsuit by hand at his steel desk (on the stool, turned to the desk)
-      actor(1, BROCK, "bc", still(Cl([0.5, 0, -0.3])), { mode: "chair", pose: "diary", act: (f % 8) / 8 } as FrontOpts, [[0, "determined"], [wf(50), "smug"]], { mode: "chair", face: Cl([1.2, 0, -0.3]) });
+      actor(1, BROCK, "bc", still(Cl([0.6, 0.2, -0.3])), { mode: "chair", pose: "diary", act: (f % 8) / 8, facing: 1, look: 0.6, headTilt: 6 } as FrontOpts, [[0, "determined"], [wf(50), "smug"]], { mode: "chair", noSide: true });
       break;
     case 7: both([[0, "smug"]], f < wf(55) ? [[0, "blank"]] : [[0, "blank"], [wf(56), "uhoh"]]); break;
     case 8: // the damages: the plaintiff rubs his hands; the defendant sweats
