@@ -9,9 +9,9 @@ import { clone as skClone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { useState } from "react";
 import { continueRender, delayRender, staticFile } from "remotion";
 
-export const MODELS = { table: "table", typewriter: "typewriter", bench: "bench" } as const;
+export const MODELS = { table: "table", typewriter: "typewriter", bench: "bench", grass: "grass", drygrass: "drygrass", lantern: "Lantern" } as const;
 export type ModelName = keyof typeof MODELS;
-export const HDRS = { office: "vintage_measuring_lab_2k", field: "noon_grass_2k", jail: "drachenfels_cellar_2k", hall: "dancing_hall_2k" } as const;
+export const HDRS = { office: "vintage_measuring_lab_2k", field: "noon_grass_2k", jail: "drachenfels_cellar_2k", hall: "dancing_hall_2k", sky: "kloofendal_48d_partly_cloudy_2k" } as const;
 export type HdrName = keyof typeof HDRS;
 
 const G: Partial<Record<ModelName, THREE.Group>> = {};
@@ -37,9 +37,7 @@ const fixNormals = (g: THREE.BufferGeometry) => {
 export const loadAll = (models: ModelName[], hdrs: HdrName[]) => {
   if (ready) return ready;
   const gl = new GLTFLoader(), rg = new RGBELoader(); const dr = new DRACOLoader(); dr.setDecoderPath(staticFile("dead/draco/")); gl.setDRACOLoader(dr);
-  const T = (globalThis as any).__T3D as string | undefined;
   ready = Promise.all([
-    ...(T ? [gl.loadAsync(staticFile(`dead/t3d/${T}.glb`)).then((g) => { g.scene.traverse((o) => { const me = o as THREE.Mesh; if (me.isMesh) { me.castShadow = true; me.receiveShadow = true; me.frustumCulled = false; } }); T3D = { scene: g.scene, anims: g.animations }; })] : []),
     ...models.map((m) => gl.loadAsync(staticFile(`dead/m/${MODELS[m]}.glb`)).then((g) => {
       g.scene.traverse((o) => {
         const me = o as THREE.Mesh;
@@ -61,7 +59,7 @@ export const loadAll = (models: ModelName[], hdrs: HdrName[]) => {
 export const useAssets = (models: ModelName[], hdrs: HdrName[]) => {
   const [ok, setOk] = useState(false);
   const [h] = useState(() => {
-    const hd = delayRender("dead assets", { timeoutInMilliseconds: 240000 });
+    const hd = delayRender("cat assets", { timeoutInMilliseconds: 240000 });
     loadAll(models, hdrs).then(() => setOk(true)).catch((e) => { console.error(e); continueRender(hd); });
     return hd;
   });
@@ -70,7 +68,8 @@ export const useAssets = (models: ModelName[], hdrs: HdrName[]) => {
   return { ok, done };
 };
 export const hdr = (h: HdrName) => H[h]!;
-export let T3D: { scene: THREE.Group; anims: THREE.AnimationClip[] } | null = null;
+/** the model itself (not a copy), for rooms placed once at their own scale */
+export const raw = (m: ModelName) => G[m]!;
 
 const box = new THREE.Box3(), sz = new THREE.Vector3(), ctr = new THREE.Vector3();
 export type Fit = { h?: number; l?: number; w?: number; d?: number; s?: number; drop?: RegExp; keep?: RegExp };

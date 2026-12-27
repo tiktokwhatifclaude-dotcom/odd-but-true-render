@@ -1,1 +1,1 @@
-CatShort 1250 10
+DeadShort 1563 10

@@ -220,7 +220,7 @@ const blob = (out: Stage, x: number, y: number, z: number, sc = 1, k = 1) => {
 // ---------------- the cast by shot ----------------
 export type Bit = { x: number; y: number; z: number; q: number; kind: string; seed: number };
 export type Stage = { places: Place[]; fx: FxPlace[]; bits: Bit[] };
-import { W, wf, V3 as V3t, OFFICE, FIELD, JAIL, HALL, OFFICIAL, LAL_OFF, STAMPS } from "./story";
+import { W, wf, V3 as V3t, OFFICE, FIELD, JAIL, HALL, OFFICIAL, LAL_OFF, WIFE_OFF, COUS_OFF, WALKIN, FUNWALK, PORCH } from "./story";
 import { perform, applyFront, Beat } from "./acting";
 
 const who = (i: number, o: Outfit, okey: string) => ({ i, o, okey });
@@ -232,17 +232,23 @@ const ph = (dist: number, stride = 1) => Math.round((((dist / (STEP * stride)) %
 
 // ---- the cast ----
 const LAL: Outfit = { jacket: "#efeadc", pants: "#e4dccb", boots: "#5a3a22", hat: "hair", hair: "#1a1614", moustache: "#1a1614", skin: "#b07a52", buttons: "#c9b48a" };
+const LAL_OLD: Outfit = { ...LAL, hair: "#b8b4ac", moustache: "#d8d4cc" };
 const OFF: Outfit = { jacket: "#9a8a62", pants: "#6a5a40", boots: "#2a2018", hat: "hair", hair: "#2a2420", moustache: "#2a2420", glasses: true, skin: "#a8754e", build: "stout", buttons: "#5a4a30" };
+const OFF_OLD: Outfit = { ...OFF, hair: "#a8a49c", moustache: "#c8c4bc" };
 const COUS1: Outfit = { jacket: "#6a4a8a", pants: "#3a3040", boots: "#2a2018", hat: "hair", hair: "#1a1614", moustache: "#1a1614", skin: "#9a6a44" };
-const COUS2: Outfit = { jacket: "#3a6a5a", pants: "#2e3a32", boots: "#2a2018", hat: "hair", hair: "#1a1614", skin: "#a87650", build: "stout" };
+const COUS2: Outfit = { jacket: "#3a6a5a", pants: "#2e3a32", boots: "#2a2018", hat: "cap", cap: "#d8d0bc", skin: "#a87650", build: "stout" };
 const WIFE: Outfit = { jacket: "#c0306a", pants: "#8a1f48", boots: "#3a2018", hat: "bun", hair: "#1a1614", dress: "#c0306a", skin: "#b07a52" };
+const CLERK: Outfit = { jacket: "#e8e2d0", pants: "#5a5a62", boots: "#2a2018", hat: "hair", hair: "#3a3430", skin: "#9a6a44", glasses: true };
+const GUARD: Outfit = { jacket: "#b09a62", pants: "#a08a56", boots: "#2a2018", hat: "cap", cap: "#8a7a4a", moustache: "#1a1614", skin: "#a8754e", build: "stout", buttons: "#d8c070" };
 const CROWD: Outfit[] = [
   { jacket: "#e8d8a8", pants: "#d8ccb0", boots: "#3a2a1a", hat: "hair", hair: "#1a1614", skin: "#9a6a44", moustache: "#1a1614" },
   { jacket: "#d86a2a", pants: "#7a3a1a", boots: "#3a2a1a", hat: "bun", hair: "#1a1614", skin: "#b07a52", dress: "#d86a2a" },
   { jacket: "#4a7ab0", pants: "#2e3e5e", boots: "#3a2a1a", hat: "hair", hair: "#2a2220", skin: "#a8754e" },
   { jacket: "#f0ece2", pants: "#e0d8c8", boots: "#3a2a1a", hat: "hair", hair: "#9a9a9a", skin: "#8a5a3a", moustache: "#cfcfcf", glasses: true },
-  { jacket: "#7a9a4a", pants: "#3a4a2a", boots: "#3a2a1a", hat: "hair", hair: "#1a1614", skin: "#b88458" },
+  { jacket: "#7a9a4a", pants: "#3a4a2a", boots: "#3a2a1a", hat: "cap", cap: "#e8e2d0", skin: "#b88458" },
   { jacket: "#b04a6a", pants: "#5a2a3a", boots: "#3a2a1a", hat: "bun", hair: "#1a1614", skin: "#9a6a44", dress: "#b04a6a" },
+  { jacket: "#e8c23a", pants: "#4a3a2a", boots: "#3a2a1a", hat: "hair", hair: "#1a1614", skin: "#8a5a3a", moustache: "#1a1614", build: "stout" },
+  { jacket: "#3a9a8a", pants: "#2a3a3a", boots: "#3a2a1a", hat: "bun", hair: "#2a1a14", skin: "#c08a60", dress: "#3a9a8a" },
 ];
 
 const physOf = (cam: CamInfo, root: (t: number) => V3t, t: number, kick?: (t: number) => number, flip = 1): Phys => {
@@ -266,124 +272,166 @@ const lidOf = (i: number, f: number, swaps: number[]) => {
   for (let n = 0; s <= f && n < 400; n++) { const k = f - s; if (k >= 0 && k < 4) return LIDS[k]; s += Math.round(30 + 40 * hh(i * 31 + n, 13)); }
   return 0;
 };
-/** a hand-painted protest sign (360 x 220) */
-const fxSign = (text: string, bg = "#f4ecd2", ink = "#b01e16") => (p: Pen) => { p.poly([[10, 10], [350, 14], [346, 200], [14, 196]], bg, 6);
-  p.g.fillStyle = ink; p.g.font = "bold 64px 'Arial Black', Impact, sans-serif"; p.g.textAlign = "center"; p.g.textBaseline = "middle"; p.g.fillText(text, 180, 104); };
-/** an envelope stuffed with banknotes (200 x 120) */
-const fxCash = (p: Pen) => { p.poly([[20, 20], [180, 20], [180, 110], [20, 110]], "#c9a46a", 5); p.poly([[40, 8], [90, 4], [92, 30], [42, 34]], "#6aa05a", 3); p.poly([[95, 6], [150, 10], [146, 34], [93, 30]], "#6aa05a", 3); p.stroke([[20, 20], [100, 70], [180, 20]], 4); };
-/** a golden trophy (200 x 260) */
-const fxTrophy = (p: Pen) => { p.poly([[50, 30], [150, 30], [140, 110], [110, 140], [90, 140], [60, 110]], "#e6b832", 6); p.stroke([[50, 45], [20, 50], [28, 90], [62, 100]], 8, "#e6b832"); p.stroke([[150, 45], [180, 50], [172, 90], [138, 100]], 8, "#e6b832");
-  p.poly([[90, 140], [110, 140], [114, 190], [86, 190]], "#d4a428", 5); p.poly([[60, 190], [140, 190], [146, 230], [54, 230]], "#5a3a22", 5); p.stroke([[75, 50], [80, 100]], 6, "#fff2b0"); };
-
 export type WorldInfo = { frame: THREE.Vector3 };
 export const stage = (id: number, t: number, f: number, cam: CamInfo, wi?: WorldInfo): Stage => {
   const out: Stage = { places: [], fx: [], bits: [] };
   if (cam.sun) SUN.copy(cam.sun);
-  const sh = shotById(id);
-  LNAME = sh.light;
+  const sh = shotById(id); LNAME = sh.light;
   const P = (p: Place, shadow = true, bs = 1) => { out.places.push(p); if (shadow) blob(out, p.x, p.y, p.z, (p.scale ?? 1) * bs); };
   const FX = (key: string, cw: number, ch: number, draw: (p: Pen) => void, x: number, y: number, z: number, w: number, h: number, soft = false, rot = 0) => out.fx.push({ key, cw, ch, draw, x, y, z, w, h, soft, rot });
   const near = (p: V3t, toward: number, side = 0, up = 0): V3t => { const dx = cam.pos.x - p[0], dz = cam.pos.z - p[2], d = Math.hypot(dx, dz) || 1;
     return [p[0] + toward * dx / d + side * cam.right.x, p[1] + up, p[2] + toward * dz / d + side * cam.right.z]; };
-  type ActOpts = { kick?: (t: number) => number; shadow?: boolean; amp?: number; gestures?: boolean; mode?: "stand" | "chair" | "sit"; scale?: number; jit?: number; noAct?: boolean };
+  type ActOpts = { kick?: (t: number) => number; shadow?: boolean; amp?: number; gestures?: boolean; mode?: "stand" | "chair" | "sit" | "stroll"; scale?: number; jit?: number; noAct?: boolean; phase?: number;
+    /** the point (world) this character is turned toward: front / 3-4 / profile / back, like the reference */
+    face?: V3t;
+    /** frame windows in which THIS character speaks: the mouth follows the narration's syllables */
+    talk?: [number, number][];
+    sweat?: number;
+    /** the old automatic acting (off: bodies stay still unless the shot says otherwise) */
+    act?: boolean };
+  const talkAt = (f: number, wins?: [number, number][]) => {
+    if (!wins || !wins.some(([a, b]) => f >= a && f < b)) return 0;
+    const tt = f / FPS; for (const w of W) if (tt >= w.s && tt < w.e) return 0.15 + 0.85 * Math.abs(Math.sin(Math.PI * (tt - w.s) / 0.12));
+    return 0;
+  };
+  const viewTo = (x: number, z: number, tgt?: V3t): { kind: "front" | "side" | "back"; facing: -1 | 0 | 1; mirror: boolean } => {
+    if (!tgt) return { kind: "front", facing: 0, mirror: false };
+    const dx = tgt[0] - x, dz = tgt[2] - z, L = Math.hypot(dx, dz) || 1, tx = cam.pos.x - x, tz = cam.pos.z - z, tl = Math.hypot(tx, tz) || 1;
+    const c = (dx * tx + dz * tz) / (L * tl), lat = (dx * cam.right.x + dz * cam.right.z) / L;
+    if (c < -0.45) return { kind: "back", facing: 0, mirror: false };
+    if (c < 0.42) return { kind: "side", facing: 0, mirror: lat < 0 };
+    return { kind: "front", facing: Math.abs(lat) > 0.22 ? (lat > 0 ? 1 : -1) : 0, mirror: false };
+  };
+  const camPt = (): V3t => [cam.pos.x, 0, cam.pos.z];
   const actor = (i: number, o: Outfit, okey: string, root: (t: number) => V3t, fo: FrontOpts, keys: [number, Expr][], ao: ActOpts = {}) => {
     const [x, y, z] = root(t), mode = ao.mode ?? "stand";
-    const phys = physOf(cam, root, t, ao.kick, 1);
-    const pf = perform(i, f, beatsOf(keys, sh.a, sh.b, ao.gestures ?? (mode === "stand" && !fo.pose)), 0.5 * (ao.amp ?? 1), 2, 0.4);
-    let fo2: FrontOpts = { mode, expr: exprAt(keys, f), phys, facing: 0, look: 0, ...fo };
-    if (!ao.noAct) fo2 = applyFront(fo2, pf);
-    if (fo.expr) fo2.expr = fo.expr;
+    const phys = physOf(cam, root, t, ao.kick, ao.act ? 1 : 0.35);
+    const ex = exprAt(keys, f), talk = talkAt(f, ao.talk), lid = fo.blink ?? lidAt(t, i, keys.map(([k]) => k / FPS).filter((s) => s > 0));
+    const v = viewTo(x, z, ao.face);
+    let fo2: FrontOpts = { mode, expr: ex, phys, facing: v.facing, look: 0, talk, sweat: ao.sweat, ...(ao.phase !== undefined ? { phase: ao.phase } : {}), ...fo, blink: lid };
+    if (fo.facing === undefined) fo2.facing = v.facing;
+    if (v.kind === "back") fo2.back = true;
+    if (ao.act) { const pf = perform(i, f, beatsOf(keys, sh.a, sh.b, ao.gestures ?? false), 0.5 * (ao.amp ?? 1), 2, 0.4); fo2 = applyFront(fo2, pf); if (fo.expr) fo2.expr = fo.expr; }
     if (fo.pose) { fo2.pose = fo.pose; fo2.poseK = fo.poseK ?? 1; }
-    fo2.blink = fo.blink ?? lidOf(i, f, pf.swaps);
-    if (mode === "stand" && !ao.noAct) fo2.crouch = (fo.crouch ?? 0) + 8 * pf.bounce;
     const jx = ao.jit ? ao.jit * Math.sin(f * 2.9 + i) : 0;
-    const p = person(cam, who(i, o, okey), x + jx * cam.right.x, y, z + jx * cam.right.z, FRONT, fo2, {}, ao.scale ?? 1);
-    P(p, ao.shadow ?? mode === "stand");
+    const view = v.kind === "side" && mode === "stand" && !fo.pose ? { side: true, mirror: v.mirror } : FRONT;
+    const so: SideOpts = { mode: "stand", expr: fo2.expr, blink: lid, talk, sweat: ao.sweat, phys };
+    const p = person(cam, who(i, o, okey), x + jx * cam.right.x, y, z + jx * cam.right.z, view, fo2, so, ao.scale ?? 1);
+    P(p, ao.shadow ?? true);
     return p;
+  };
+  /** a walker: profile with a real stride while walking from a to b (t0..t1 seconds), then stands at b turned to `face` */
+  const walker = (i: number, o: Outfit, okey: string, a: V3t, b: V3t, t0: number, t1: number, keys: [number, Expr][], fo: FrontOpts = {}, ao: ActOpts = {}) => {
+    const u = clamp01((t - t0) / (t1 - t0)), pos: V3t = [a[0] + (b[0] - a[0]) * u, a[1], a[2] + (b[2] - a[2]) * u];
+    if (u <= 0 || u >= 1) return actor(i, o, okey, () => pos, fo, keys, ao);
+    const dx = b[0] - a[0], dz = b[2] - a[2], L = Math.hypot(dx, dz), v = viewOf(cam, pos[0], pos[2], dx / L, dz / L), dist = L * u;
+    const stepPh = ((dist / (STEP * WS)) % 1 + 1) % 1, bobY = 3 * Math.sin(4 * Math.PI * stepPh - 1.1), ex = exprAt(keys, f), lid = lidAt(t, i, []);
+    const p = person(cam, who(i, o, okey), pos[0], pos[1], pos[2], { side: v.side, mirror: v.mirror }, { ...fo, expr: ex, mode: "march", phase: ph(dist, WS), blink: lid } as FrontOpts,
+      { mode: "march", phase: ph(dist, (v.fs || 1) * WS), stride: (v.fs || 1) * WS, expr: ex, blink: lid, phys: { hdy: bobY } }, ao.scale ?? 1); P(p); return p;
   };
   const still = (p: V3t) => () => p;
   const add = (a: V3t, b: V3t): V3t => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-  const O = (r: V3t) => add(OFFICE, r);
-  const stampHit = (() => { for (const [z, sid] of STAMPS) if (sid === id && f >= z && f < z + 10) return f - z; return -1; })();
-  const sign = (pos: V3t, text: string, up = 1.78, bg?: string, ink?: string) => { const m = near([pos[0], up + 0.04 * Math.sin(f * 0.5), pos[2]], 0.08);
-    FX("sign" + text, 360, 220, fxSign(text, bg, ink), m[0], m[1], m[2], 0.6, 0.37, false, 0.08 * Math.sin(f * 0.35)); };
+  const walk = (a: V3t, b: V3t, f0: number, f1: number) => (tt: number): V3t => { const u = smooth((tt * FPS - f0) / (f1 - f0)); return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]; };
+  /** the cat: a drawn card, sc = scale (0.3 = a real-ish cat next to the toon people) */
+  const O = (r: V3t) => add(OFFICE, r), Fd = (r: V3t) => add(FIELD, r), Jl = (r: V3t) => add(JAIL, r), Hl = (r: V3t) => add(HALL, r);
+  const offP = O(OFFICIAL), lalP = O(LAL_OFF);
+  /** the official at his desk (seated), turned to whoever is in front of him */
+  const official = (o: Outfit, keys: [number, Expr][], face: V3t, ao: ActOpts = {}, fo: FrontOpts = {}) => actor(2, o, o === OFF ? "off" : "offo", still(offP), fo, keys, { mode: "chair", face, shadow: false, ...ao });
+  /** the background of the office: a clerk typing at his own desk, a villager waiting on the bench */
+  const officeLife = () => {
+    actor(30, CLERK, "clerk", still(O([2.35, 0, -1.55])), { pose: "type" } as FrontOpts, [[0, "blank"]], { mode: "chair", face: O([2.35, 0, -0.6]), shadow: false });
+    actor(31, CROWD[3], "wait", still(O([-2.9, 0, 0.9])), {}, [[0, "sad"]], { mode: "chair", face: O([0, 0, 0.9]), shadow: false });
+  };
   switch (id) {
-    case 1: // HOOK: the stamp slams DEAD; he waves his sign, shouting
-      actor(2, OFF, "off", still(O(OFFICIAL)), {}, [[0, "blank"], [6, "smug"]], { gestures: false, kick: stampHit >= 0 ? undefined : undefined });
-      actor(1, LAL, "lal", still(O(LAL_OFF)), { pose: "hooray" }, [[0, "gasp"], [12, "grumpy"], [wf(7), "determined"], [wf(10), "gasp"]], { gestures: false, jit: f < 10 ? 0.008 : 0 });
-      sign(O(LAL_OFF), "I'M ALIVE!");
+    case 1: // HOOK: the stamp slams DEAD; he shouts across the desk at the official, who couldn't care less
+      officeLife();
+      official(OFF, [[0, "blank"], [8, "smug"]], lalP);
+      actor(1, LAL, "lal", still(lalP), {}, [[0, "gasp"], [14, "gritted"], [wf(6), "determined"], [wf(9), "gritted"]], { face: offP, talk: [[10, wf(6)], [wf(8), wf(11)]], jit: f < 12 ? 0.006 : 0 });
       break;
-    case 2: // close on the record: DEAD. He waves behind.
-      actor(1, LAL, "lal", still(O([0.55, 0, -1.2])), { pose: "hooray" }, [[0, "smile"], [wf(17), "uhoh"]], { gestures: false });
+    case 2: // the record says DEAD; he glares
+      officeLife();
+      official(OFF, [[0, "smug"]], lalP);
+      actor(1, LAL, "lal", still(lalP), {}, [[0, "grumpy"], [wf(17), "skeptic"]], { face: offP });
       break;
-    case 3: { // the cousins pay the official
-      actor(2, OFF, "off", still(O(OFFICIAL)), {}, [[0, "curious"], [wf(23) + 6, "cheeky"], [wf(27), "smug"]], { gestures: false });
-      actor(3, COUS1, "c1", still(O([0.2, 0, 0.35])), { pose: "point" }, [[0, "cheeky"], [wf(29), "smug"]], { gestures: false });
-      actor(4, COUS2, "c2", still(O([0.65, 0, 0.55])), {}, [[0, "smug"], [wf(29), "grin"]], { gestures: false });
-      const u = Math.min(1, Math.max(0, (f - wf(23)) / 10)), a = O([0.05, 1.05, 0.4]), b = O([-0.12, 0.86, -0.2]);
-      FX("cash", 200, 120, fxCash, a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + 0.08 * Math.sin(u * Math.PI), a[2] + (b[2] - a[2]) * u, 0.24, 0.15);
-      break;
-    }
-    case 4: // the tiny plot: the cousins dance on it
-      actor(3, COUS1, "c1", still(add(FIELD, [-0.35, 0, 0])), { pose: "hooray" }, [[0, "joy"], [wf(34), "laugh"]], { gestures: false, kick: hop((wf(33) / FPS), 0.06) });
-      actor(4, COUS2, "c2", still(add(FIELD, [0.35, 0, 0.1])), { pose: "hooray" }, [[0, "grin"], [wf(35), "joy"]], { gestures: false, kick: hop((wf(35) / FPS), 0.06) });
-      break;
-    case 5: // "Family."
-      actor(1, LAL, "lal", still(add(FIELD, [0, 0, 0])), {}, [[0, "blank"]], { gestures: false, noAct: true });
-      break;
-    case 6: // "Hi, I'm alive." "Sir, you're dead. It says so right here."
-      if (!(globalThis as any).__T3D) actor(1, LAL, "lal", still(O(LAL_OFF)), { pose: f < wf(47) ? "hooray" : undefined }, [[0, "smile"], [wf(45), "joy"], [wf(47), "uhoh"], [wf(50), "grumpy"]], { gestures: false });
-      actor(2, OFF, "off", still(O(OFFICIAL)), { pose: f >= wf(50) ? "point" : undefined }, [[0, "blank"], [wf(47), "smug"]], { gestures: false });
-      break;
-    case 7: // STEP 1: he sues. Nothing.
-      actor(1, LAL, "lal", still(O(LAL_OFF)), { pose: "paper" }, [[0, "determined"], [wf(59), "grumpy"]], { gestures: false });
-      actor(2, OFF, "off", still(O(OFFICIAL)), {}, [[0, "blank"], [wf(58), "yawn"]], { gestures: false });
-      break;
-    case 8: // STEP 2: arrested on purpose, delighted behind bars
-      actor(1, LAL, "lal", still(add(JAIL, [0, 0, -0.3])), { pose: f >= wf(68) ? "hooray" : "grip" }, [[0, "smug"], [wf(64), "grin"], [wf(68), "joy"]], { gestures: false });
-      break;
-    case 9: { // STEP 3: the rally. He loses... a dead man got votes.
-      const lost = f >= wf(91), on = add(HALL, [0, 0.45, -0.3]);
-      actor(1, LAL, "lal", still(on), { pose: lost ? (f >= wf(96) ? "hooray" : undefined) : "point" }, [[0, "determined"], [wf(85), "joy"], [wf(91), "sad"], [wf(96), "smug"]], { gestures: false });
-      const n = lost && f < wf(96) ? 2 : 5;
-      for (let i = 0; i < n; i++) actor(10 + i, CROWD[i], "cr" + i, still(add(HALL, [-1.3 + 0.65 * i + 0.1 * hh(i, 2), 0, 3.0 + 0.4 * hh(i, 3)])), { back: true }, [[0, "neutral"]], { noAct: true, gestures: false });
+    case 3: { // the cousins slide the envelope across; the official rubs his hands
+      officeLife();
+      official(OFF, [[0, "curious"], [wf(23) + 6, "cheeky"], [wf(27), "smug"]], O([0.05, 0, 0.45]), {}, f >= wf(27) ? { pose: "rub", rub: f / 12 } : {});
+      actor(3, COUS1, "c1", still(O(COUS_OFF[0])), {}, [[0, "cheeky"], [wf(29), "smug"]], { face: offP, talk: [[wf(21), wf(27)]] });
+      actor(4, COUS2, "c2", still(O(COUS_OFF[1])), {}, [[0, "smug"], [wf(29), "grin"]], { face: offP });
       break;
     }
-    case 10: // STEP 4: a widow's pension for his wife
-      actor(1, LAL, "lal", still(O([0.62, 0, 0.5])), {}, [[0, "determined"], [wf(113), "cheeky"]], { gestures: false });
-      actor(5, WIFE, "wife", still(O([0.12, 0, 0.42])), {}, [[0, "smile"], [wf(110), "sheepish"]], { gestures: false });
-      actor(2, OFF, "off", still(O(OFFICIAL)), {}, [[0, "curious"], [wf(108), "stunned"], [wf(114), "dazed"]], { gestures: false });
+    case 4: case 5: { // the plot: the cousins drive their stakes in and gloat; "Family.": he watches from the lane
+      const c1 = Fd([-0.45, 0, 0.15]), c2 = Fd([0.5, 0, -0.15]);
+      actor(3, COUS1, "c1", still(c1), f >= wf(34) ? { pose: "rub", rub: f / 10 } : {}, [[0, "grin"], [wf(34), "laugh"]], { face: id === 5 ? Fd([1.5, 0, 1.3]) : c2 });
+      actor(4, COUS2, "c2", still(c2), {}, [[0, "smug"], [wf(35), "grin"]], { face: id === 5 ? Fd([1.5, 0, 1.3]) : c1 });
+      if (id === 5 || f >= wf(35)) actor(1, LAL, "lal", still(Fd([1.5, 0, 1.3])), {}, [[0, "blank"]], { face: Fd([0, 0, 0]) });
       break;
-    case 11: { // STEP 5: his own funeral... and he shows up
+    }
+    case 6: { // he walks in: "Hi, I'm alive." / "Sir, you're dead." stamp. "It says so right here."
+      officeLife();
+      official(OFF, [[0, "blank"], [wf(47), "smug"]], lalP, { talk: [[wf(47), wf(55)]] });
+      const arr = wf(43) + 4;
+      walker(1, LAL, "lal", O(WALKIN[0]), O(WALKIN[1]), wf(38) / FPS, arr / FPS, [[0, "smile"], [wf(44), "joy"], [wf(47), "uhoh"], [wf(50), "grumpy"]], {}, { face: offP, talk: [[wf(44), wf(47)]] });
+      break;
+    }
+    case 7: // Step one: the lawsuit lands on the desk. The official yawns.
+      officeLife();
+      official(OFF, [[0, "blank"], [wf(58), "yawn"]], lalP);
+      actor(1, LAL, "lal", still(lalP), {}, [[0, "determined"], [wf(59), "grumpy"]], { face: offP, talk: [[wf(55) + 4, wf(58)]] });
+      break;
+    case 8: { // Step two: gripping the bars, grinning; then smug at the guard
+      const gp = Jl([1.05, 0, 1.35]), lp = Jl([0.0, 0, 0.12]);
+      actor(1, LAL, "lal", still(lp), f < wf(68) ? { pose: "grip" } : {}, [[0, "grin"], [wf(65), "joy"], [wf(68), "smug"]], { face: f < wf(68) ? camPt() : gp, talk: [[wf(68), wf(75)]] });
+      actor(5, GUARD, "guard", still(gp), {}, [[0, "skeptic"], [wf(69) + 4, "stunned"]], { face: lp });
+      break;
+    }
+    case 9: { // Step three: the rally; he loses; two people still cheer
+      const on = Hl([0, 0.45, -0.3]), lost = f >= wf(91);
+      actor(1, LAL, "lal", still(on), {}, [[0, "determined"], [wf(85), "joy"], [wf(91), "sad"], [wf(96), "smug"]], { face: Hl([0, 0, 4]), talk: [[wf(76), wf(91)]] });
+      for (let i = 0; i < 12; i++) { const r = Math.floor(i / 4), k = i % 4, p = Hl([-1.6 + 1.05 * k + 0.25 * hh(i, 2) + (r % 2) * 0.4, 0, 2.3 + 1.05 * r + 0.3 * hh(i, 3)]);
+        const fan = i === 5 || i === 2, gone = lost && !fan;
+        actor(10 + i, CROWD[i % 8], "cr" + i, still(p), {}, fan && f >= wf(93) ? [[0, "joy"]] : gone ? [[0, i % 3 ? "blank" : "yawn"]] : [[0, "curious"]],
+          { face: gone ? [p[0] + (i % 2 ? 3 : -3), 0, p[2] + 2] : on, kick: fan ? hop((wf(94) + 3 * i) / FPS, 0.08) : undefined }); }
+      break;
+    }
+    case 10: // Step four: his wife asks for a widow's pension; he looks on, pleased
+      officeLife();
+      official(OFF, [[0, "curious"], [wf(108), "stunned"], [wf(114), "dazed"]], O(WIFE_OFF));
+      actor(6, WIFE, "wife", still(O(WIFE_OFF)), {}, [[0, "smile"], [wf(110), "sheepish"]], { face: offP, talk: [[wf(103), wf(113)]] });
+      actor(1, LAL, "lal", still(lalP), {}, [[0, "determined"], [wf(113), "cheeky"]], { face: f >= wf(113) ? O(WIFE_OFF) : offP });
+      break;
+    case 11: { // Step five: his own funeral, mourners at his portrait... and he walks up
       const fr = wi ? wi.frame : null;
       if (fr) P({ ...person(cam, who(20, LAL, "lalp"), fr.x, fr.y - 0.02, fr.z, FRONT, { expr: "smile_closed", mode: "stand", blink: 0 } as FrontOpts, {}, 0.36) }, false);
-      const MO: V3t[] = [[-1.2, 0, 0.3], [-1.05, 0, -0.6], [0.6, 0, 0.15]];
-      for (let i = 0; i < 3; i++) actor(10 + i, CROWD[[1, 3, 5][i]], "mo" + i, still(add(FIELD, MO[i])), {}, [[0, i === 1 ? "sad" : "cry"], [wf(125) + 4 * i, "shock"]], { gestures: false, kick: hop((wf(125) + 4 * i) / FPS, 0.06) });
-      const u = smooth(Math.min(1, Math.max(0, (f - wf(124) + 4) / 12)));
-      if (f >= wf(124) - 4) actor(1, LAL, "lal", still(add(FIELD, [1.5 - 0.9 * u, 0, 1.6])), { pose: "hooray" }, [[0, "joy"]], { gestures: false });
+      const port: V3t = Fd([-0.3, 0, -0.4]), MO: V3t[] = [[-1.2, 0, -0.1], [0.65, 0, -0.05], [-0.75, 0, 0.75], [0.25, 0, 0.85]];
+      const arr = wf(125) + 10, lp: V3t = Fd(FUNWALK[1]);
+      for (let i = 0; i < 4; i++) { const turn = wf(125) + 4 * i, me = Fd(MO[i]);
+        actor(10 + i, CROWD[[1, 3, 5, 0][i]], "mo" + i, still(me), {}, [[0, i === 1 ? "sad" : "cry"], [turn, "shock"]], { face: f >= turn ? lp : port, kick: hop(turn / FPS, 0.06) }); }
+      if (f >= wf(124) - 8) walker(1, LAL, "lal", Fd(FUNWALK[0]), lp, (wf(124) - 8) / FPS, arr / FPS, [[0, "joy"]], {}, { face: port });
       break;
     }
-    case 12: // he types his letters: "the late Lal Bihari"
-      actor(1, LAL, "lal", still(O([-0.3, 0, -0.5])), { pose: "type" } as FrontOpts, [[0, "determined"], [wf(136), "smug"], [wf(142), "cheeky"]], { gestures: false });
+    case 12: // on his porch, typing: "the late Lal Bihari"
+      actor(1, LAL, "lal", still(Fd(PORCH)), { pose: "type" } as FrontOpts, [[0, "determined"], [wf(136), "smug"], [wf(142), "cheeky"]], { mode: "chair", face: Fd([PORCH[0], 0, PORCH[2] + 2]), shadow: false });
+      actor(6, WIFE, "wife", still(Fd([PORCH[0] - 1.3, 0, PORCH[2] - 0.5])), {}, [[0, "curious"], [wf(138), "skeptic"]], { face: Fd(PORCH) });
       break;
-    case 13: // finally: ALIVE
-      actor(2, OFF, "off", still(O(OFFICIAL)), {}, [[0, "skeptic"], [wf(151), "curious"], [wf(156), "smile"]], { gestures: false });
-      actor(1, LAL, "lal", still(O(LAL_OFF)), { pose: f >= wf(156) ? "hooray" : undefined }, [[0, "nervous"], [wf(153), "uhoh"], [wf(156), "joy"]], { gestures: false, kick: hop((wf(157)) / FPS, 0.1) });
+    case 13: // eighteen years later: "Yeah. You're alive." stamp ALIVE; he jumps for joy
+      officeLife();
+      official(OFF_OLD, [[0, "skeptic"], [wf(151), "curious"], [wf(156), "smile"]], lalP, { talk: [[wf(155), wf(159)]] });
+      actor(1, LAL_OLD, "lalo", still(lalP), {}, [[0, "nervous"], [wf(153), "uhoh"], [wf(156) + 2, "joy"]], { face: offP, kick: hop(wf(157) / FPS, 0.1) });
       break;
-    case 14: { // the Association of Dead People: everyone holds up a sign
-      const on = add(HALL, [0, 0.45, -0.5]);
-      actor(1, LAL, "lal", still(add(on, [0, 0, 0.1])), { pose: "hooray" }, [[0, "joy"], [wf(170), "grin"]], { gestures: false });
-      for (let i = 0; i < 4; i++) { const p = add(on, [[-1.3, -0.65, 0.65, 1.3][i], 0, -0.1]); actor(10 + i, CROWD[i + 2], "mb" + i, still(p), { pose: "hooray" }, [[0, i % 2 ? "grin" : "smile"]], { gestures: false });
-        sign(p, ["DEAD", "ALIVE?", "STILL HERE", "NOT DEAD"][i], 2.18, "#f4ecd2", "#1d1a16"); }
+    case 14: { // the Association of Dead People: him and the members on the stage, the crowd in front
+      const on = Hl([0, 0.45, -0.45]);
+      actor(1, LAL_OLD, "lalo", still(add(on, [0, 0, 0.12])), {}, [[0, "joy"], [wf(170), "grin"]], { face: Hl([0, 0, 4]), talk: [[wf(162), wf(168)]] });
+      for (let i = 0; i < 4; i++) { const p = add(on, [[-1.3, -0.65, 0.65, 1.3][i], 0, -0.1]); actor(10 + i, CROWD[i + 2], "mb" + i, still(p), {}, [[0, i % 2 ? "grin" : "smile"], [wf(168) + 3 * i, "joy"]], { face: Hl([0, 0, 4]) }); }
+      for (let i = 0; i < 8; i++) { const p = Hl([-1.5 + 1.0 * (i % 4) + 0.3 * hh(i, 4), 0, 2.6 + 1.1 * Math.floor(i / 4)]); actor(20 + i, CROWD[(i + 3) % 8], "au" + i, still(p), {}, [[0, i % 2 ? "smile" : "curious"]], { face: on }); }
       break;
     }
-    case 15: { // the prize. Not bad for a dead guy.
-      const on = add(HALL, [0, 0.45, -0.3]);
-      actor(1, LAL, "lal", still(on), { pose: "hooray" }, [[0, "joy"], [wf(179), "smug"], [wf(183), "cheeky"]], { gestures: false });
-      const m = near([on[0], on[1] + 1.72 + 0.03 * Math.sin(f * 0.4), on[2]], 0.04); FX("trophy", 200, 260, fxTrophy, m[0], m[1], m[2], 0.36, 0.47);
+    case 15: { // the prize: he admires the trophy on the lectern, then turns to us
+      const on = Hl([0, 0.45, -0.3]);
+      actor(1, LAL_OLD, "lalo", still(on), {}, [[0, "joy"], [wf(176), "smug"], [wf(181), "cheeky"]], { face: f >= wf(179) ? camPt() : Hl([0.55, 0.45, -0.3]) });
+      for (let i = 0; i < 4; i++) { const p = Hl([[-1.3, -0.65, 0.75, 1.4][i], 0.45, -0.55]); actor(10 + i, CROWD[i + 2], "mb" + i, still(p), {}, [[0, "joy"]], { face: on }); }
       break;
     }
   }
-  void OFFICE; void stampHit;
   return out;
 };
