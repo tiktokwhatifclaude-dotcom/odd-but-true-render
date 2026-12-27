@@ -1,1 +1,1 @@
-DeadShort 1563 10
+CowShort 1454 12
