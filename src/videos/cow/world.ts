@@ -336,17 +336,17 @@ export class World {
       const wallM = new THREE.MeshStandardMaterial({ map: rep(cvTex(512, 512, (g) => { g.fillStyle = "#d8c8a0"; g.fillRect(0, 0, 512, 512); g.strokeStyle = "rgba(150,110,60,0.35)"; g.lineWidth = 6; for (let x = 0; x < 512; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 512); g.stroke(); } for (let i = 0; i < 60; i++) { g.fillStyle = "rgba(160,90,60,0.35)"; g.beginPath(); g.arc(32 + 64 * (i % 8), 40 + 64 * Math.floor(i / 8), 7, 0, 7); g.fill(); } }), 6, 2), roughness: 0.9 });
       const R2 = room(G, Rm, -3, 3, -1.6, 4.6, 2.6, wallM, new THREE.MeshStandardMaterial({ map: rep(planks("#8a5a34", 10), 4, 4), roughness: 0.7 }), std("#efe8d8", 0.95));
       // the TV on a cabinet, facing the sofa; its screen shows her
-      box(1.4, 0.55, 0.5, woodM, 0, 0.275, -1.2, R2); inst("crt", { w: 0.75 }, 0, 0.55, -1.25, 0, R2);
+      box(1.4, 0.55, 0.5, woodM, 0, 0.275, -1.2, R2); const crt = inst("crt", { w: 0.75 }, 0, 0.55, -1.25, 0, R2) as THREE.Object3D;
       this.tvScreen = new THREE.MeshBasicMaterial({ map: cvTex(400, 300, (g) => { g.fillStyle = "#7aa8d8"; g.fillRect(0, 0, 400, 200); g.fillStyle = "#3a6a2a"; g.fillRect(0, 170, 400, 130);
         g.fillStyle = "#1a3a1a"; for (let i = 0; i < 14; i++) { g.beginPath(); g.moveTo(10 + 30 * i, 175); g.lineTo(25 + 30 * i, 60 + 30 * hh(i, 3)); g.lineTo(40 + 30 * i, 175); g.fill(); }
         g.fillStyle = "#f4f0e8"; g.beginPath(); g.ellipse(200, 205, 70, 34, 0, 0, 7); g.fill(); g.fillStyle = "#9a5226"; g.beginPath(); g.ellipse(180, 200, 28, 18, 0, 0, 7); g.fill();
         g.fillStyle = "#f4f0e8"; g.beginPath(); g.ellipse(275, 185, 28, 22, 0, 0, 7); g.fill(); g.fillStyle = "#efb7ad"; g.beginPath(); g.ellipse(296, 195, 14, 11, 0, 0, 7); g.fill();
         g.fillStyle = "#9a5226"; for (const x of [150, 175, 225, 245]) g.fillRect(x, 225, 9, 34);
         g.fillStyle = "#c81e1e"; g.fillRect(0, 262, 400, 38); g.fillStyle = "#ffffff"; g.fillRect(12, 274, 150, 14); g.fillRect(180, 274, 80, 14); }) });
-      const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.42), this.tvScreen); scr.position.set(0, 0.86, -0.84); R2.add(scr);
+      const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.42), this.tvScreen); R2.add(scr); R2.updateMatrixWorld(true); { const bb = new THREE.Box3().setFromObject(crt), lo = R2.worldToLocal(bb.max.clone()), lo2 = R2.worldToLocal(bb.min.clone()); scr.position.set((lo.x + lo2.x) / 2, lo2.y + (lo.y - lo2.y) * 0.56, Math.max(lo.z, lo2.z) + 0.006); }
       // the sofa (seat, back, arms, cushions), a coffee table, a lamp, a window, framed pictures, a rug
-      const sofaM = std("#6a3a3a", 0.9); box(2.2, 0.42, 0.85, sofaM, 0, 0.21, 2.6, R2); box(2.2, 0.75, 0.22, sofaM, 0, 0.6, 3.0, R2); for (const x of [-1.15, 1.15]) box(0.2, 0.62, 0.85, sofaM, x, 0.31, 2.6, R2);
-      for (const x of [-0.72, 0, 0.72]) box(0.68, 0.12, 0.74, std("#7a4444", 0.9), x, 0.48, 2.58, R2);
+      const sofaM = std("#6a3a3a", 0.9); box(2.2, 0.32, 0.85, sofaM, 0, 0.16, 2.6, R2); box(2.2, 0.75, 0.22, sofaM, 0, 0.6, 3.0, R2); for (const x of [-1.15, 1.15]) box(0.2, 0.62, 0.85, sofaM, x, 0.31, 2.6, R2);
+      for (const x of [-0.72, 0, 0.72]) box(0.68, 0.12, 0.74, std("#7a4444", 0.9), x, 0.38, 2.6, R2);
       box(1.0, 0.04, 0.55, woodM, 0, 0.42, 1.6, R2); for (const [x, z] of [[-0.45, -0.24], [0.45, -0.24], [-0.45, 0.24], [0.45, 0.24]] as const) box(0.04, 0.4, 0.04, woodM, x, 0.2, 1.6 + z, R2);
       cyl(0.08, 0.08, 0.1, std("#f2f2f2", 0.4), 0.25, 0.49, 1.6, R2, 16); cyl(0.12, 0.1, 0.06, std("#c8a040", 0.4, 0.6), -0.2, 0.47, 1.55, R2, 20);
       const rug = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.8), std("#8a5a3a", 0.95)); rug.rotation.x = -Math.PI / 2; rug.position.set(0, 0.005, 1.7); R2.add(rug);
@@ -414,11 +414,11 @@ export class World {
     CHAR.uCharTint.value.set(...L.charTint); CHAR.uCharShade.value = L.charShade; CHAR.uGrad.value = L.charGrad; CHAR.uBodyGrad.value = L.bodyGrad; CHAR.uSideTint.value.set(...L.sideTint);
 
     // ---- the fence snaps: the loose ends swing down after the hit (hook and shot 3), stay down after ----
-    { const hit = id === 1 ? BREAK : id === 4 ? BREAK2 : -999, broken = id === 1 ? f >= BREAK : id === 4 ? f >= BREAK2 : !(id === 2 || id === 3), q = f - hit;
+    { const hit = id === 1 ? BREAK : id >= 2 && id <= 5 ? BREAK2 : -999, broken = id === 1 ? f >= BREAK : id >= 2 && id <= 5 ? f >= BREAK2 : true, q = f - hit;
       this.snapped.children.forEach((piv) => { const sgn = piv.userData.s as number, k = !broken ? 0 : hit < 0 ? 1 : Math.min(1, q / 8), wob = hit < 0 ? 0 : Math.exp(-Math.max(0, q - 8) / 6) * Math.sin(q * 0.9) * 0.25;
         piv.rotation.z = sgn * (k * (1.25 + 0.15 * piv.position.y) + wob); }); }
     // ---- the police car: drives up the road and stops hard as she crosses (shot 5) ----
-    { const Fo = FOREST; this.car.visible = id === 8; const u = clamp01((f - (BRAKE - 40)) / 40), x = -14 + 13.2 * (1 - (1 - u) * (1 - u)), dip = f >= BRAKE && f < BRAKE + 14 ? Math.sin((f - BRAKE) / 14 * Math.PI) * 0.06 : 0;
+    { const Fo = FOREST; this.car.visible = id === 7 || id === 8 || id === 9; const u = clamp01((f - (BRAKE - 40)) / 40), x = -14 + 13.2 * (1 - (1 - u) * (1 - u)), dip = f >= BRAKE && f < BRAKE + 14 ? Math.sin((f - BRAKE) / 14 * Math.PI) * 0.06 : 0;
       this.car.position.set(Fo[0] + x, 0, Fo[2] + ROAD_Z + 0.9); this.car.rotation.set(dip, 0, 0); }
     // ---- the helicopter hovers and sways; rotors spin; the sunbeam shows in the three-months shot ----
     this.heli.visible = id === 12 || id === 16; this.rotor.rotation.y = f * 1.1; this.tail.rotation.x = f * 1.6; this.heli.position.y = 15 + 0.25 * Math.sin(f * 0.07); this.heli.rotation.z = 0.04 * Math.sin(f * 0.05);

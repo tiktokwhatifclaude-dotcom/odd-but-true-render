@@ -170,7 +170,11 @@ const drawCow = (p: Pen, o: CowLook, coat: CowCoat) => {
 const drawCowFront = (p: Pen, o: CowLook, coat: CowCoat) => {
   const ch = Math.sin((o.chew ?? 0) * Math.PI * 2) * 7, eyes = o.eyes ?? "open", bl = o.blink ?? 0;
   // body behind + legs
-  for (const [x, far] of [[205, true], [395, true], [235, false], [365, false]] as const) { p.line([[x, 470], [x + (x < 300 ? -6 : 6), 700]], far ? shadeCol(coat.body, 0.8) : coat.body, 46, true); p.poly([[x - 24, 690], [x + 24, 690], [x + 26, 740], [x - 26, 740]], coat.hoof, 6); }
+  // running at us: the body bobs, each leg folds up in turn (front-on gallop)
+  const run = o.gait === "run", ph = o.phase ?? 0, T2 = Math.PI * 2, bobF = run ? -26 * Math.abs(Math.sin(T2 * ph)) : 0;
+  p.g.save(); p.g.translate(0, bobF);
+  ([[205, true, 0.0], [395, true, 0.1], [235, false, 0.45], [365, false, 0.55]] as const).forEach(([x, far, q]) => { const lift = run ? 150 * Math.max(0, Math.sin(T2 * (ph + q))) : 0, yb = 700 - lift - bobF * 0;
+    p.line([[x, 470], [x + (x < 300 ? -6 : 6), yb]], far ? shadeCol(coat.body, 0.8) : coat.body, 46, true); p.poly([[x - 24, yb - 10], [x + 24, yb - 10], [x + 26, yb + 40], [x - 26, yb + 40]], coat.hoof, 6); });
   const bp = sup(300, 440, 190, 120, 3);
   p.shadedFill(bp, coat.body, shadeCol(coat.body, 0.8), -2.2, 190); p.clip(bp, () => { p.poly(blobAt(170, 420, 60, coat.seed), coat.patch, 0); p.poly(blobAt(420, 470, 50, coat.seed + 1), coat.patch, 0); }); ring(p, bp, 10);
   // ears + horns
@@ -195,5 +199,6 @@ const drawCowFront = (p: Pen, o: CowLook, coat: CowCoat) => {
   else if (m === "smug") p.stroke([[266 + ch, my], [300 + ch, my + 4], [340 + ch, my - 10]], 5, INKC);
   else if (m === "frown") p.stroke([[266 + ch, my + 6], [300 + ch, my - 4], [334 + ch, my + 6]], 5, INKC);
   else p.stroke([[268 + ch, my], [332 + ch, my]], 5, INKC);
+  p.g.restore();
 };
 export const lerpP = lerp;

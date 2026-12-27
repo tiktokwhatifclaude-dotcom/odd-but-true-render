@@ -338,7 +338,11 @@ export const stage = (id: number, t: number, f: number, cam: CamInfo, wi?: World
   /** the cat: a drawn card, sc = scale (0.3 = a real-ish cat next to the toon people) */
   const Fm = (r: V3t) => add(FARM, r), Fo = (r: V3t) => add(FOREST, r), Rm = (r: V3t) => add(ROOM, r), Nw = (r: V3t) => add(NEWS, r), Fi = (r: V3t) => add(FIELD, r), Sa = (r: V3t) => add(SANCT, r);
   /** a cow: drawn side-on facing right (mirrored when she heads left on screen) or from the front; scale 2.45 = a real cow */
-  const cowAt = (key: string, pos: V3t, look: CowLook, coat: CowCoat, dir: [number, number] | "front", sc = 2.45) => {
+  const cowAt = (key: string, pos: V3t, look: CowLook, coat: CowCoat, dir0: [number, number] | "front", sc = 2.45) => {
+    // running or walking straight at the camera: show her from the front, not side-on
+    let dir = dir0;
+    if (dir0 !== "front" && (look.gait === "run" || look.gait === "walk") && !(id >= 19 && id <= 22)) { const tx = cam.pos.x - pos[0], tz = cam.pos.z - pos[2], L1 = Math.hypot(dir0[0], dir0[1]) || 1, L2 = Math.hypot(tx, tz) || 1;
+      if ((dir0[0] * tx + dir0[1] * tz) / (L1 * L2) > 0.7) dir = "front"; }
     const mirror = dir !== "front" && dir[0] * cam.right.x + dir[1] * cam.right.z < 0, lk = { ...look, blink: look.blink ?? ((f + key.length * 37) % 97 < 3 ? 1 : 0) };
     const draw = (p: Pen) => { const k = 0.667; if (dir === "front") { const k2 = 0.52; p.g.translate(300 - 300 * k2, 975 - 740 * k2); p.g.scale(k2, k2); fxCowFront(p, lk, coat); } else { p.g.translate(300 - 420 * k, 975 - 600 * k); p.g.scale(k, k); fxCow(p, lk, coat); } };
     const d = cam.pos.distanceTo(tmp.set(pos[0], pos[1] + 1, pos[2])) / sc, [w, h, kk] = d < 2.5 ? [1800, 3000, 3.0] : d < 6 ? [1080, 1800, 1.8] : [600, 1000, 1.0];
@@ -376,39 +380,43 @@ export const stage = (id: number, t: number, f: number, cam: CamInfo, wi?: World
       yv(p, { gait: "run", phase: runPh(f), eyes: "angry", mouth: "frown", ear: -1, tail: f / 9 }, dirOf(CHARGE[0], CHARGE[1])); dust(path);
       break;
     }
-    case 2: { // close on her grazing; she lifts her head, worried
-      const cp = Fm([0.5, 0, -4.5]), up = f >= wf(10);
-      yv(cp, up ? { gait: "stand", eyes: f >= wf(11) + 4 ? "sad" : "wide", mouth: "frown", ear: -1, look: -1 } : { gait: "graze", eyes: "half", chew: f / 10, tail: f / 40 }, [1, 0.25]);
+    case 2: case 3: case 4: case 5: { // one take on the farm: grazing, the trailer, the breakout through the fence, the run to the forest
+      const cp = Fm([0.5, 0, -4.5]), runStart = BREAK2 - 37, tr = Fm([-2.5, 0, -3.9]), fa = Fm([-2.1, 0, -5.3]);
+      if (f < runStart) { const up = f >= wf(10); yv(cp, up ? { gait: "stand", eyes: f >= wf(12) ? "angry" : f >= wf(11) + 4 ? "sad" : "wide", mouth: "frown", ear: -1, look: -1 } : { gait: "graze", eyes: "half", chew: f / 10, tail: f / 40 }, [1, 0.25]); }
+      else { const p = RUN(f), smash = f >= BREAK2 - 3 && f < BREAK2 + 6;
+        yv(p, { gait: "run", phase: runPh(f), eyes: smash ? "angry" : f > wf(21) ? "happy" : "angry", mouth: f > wf(21) ? "smile" : "frown", ear: -1, tail: f / 9 }, runDir(RUN)); }
+      spark(Fm([0.0, 0.8, 2.07]), BREAK2); spark(Fm([-0.4, 0.5, 2.07]), BREAK2 + 2);
+      actor(3, TRUCKER, "trucker", still(tr), {}, f < runStart ? [[0, "smug"]] : [[0, "smug"], [runStart, "shock"]], { face: f < runStart ? fa : RUN(f) });
+      if (f < wf(14)) actor(2, FARMER, "farmer", still(fa), {}, [[0, "grin"]], { face: cp, talk: [[wf(12), wf(13)]] });
+      else walker(2, FARMER, "farmer", fa, Fm([-1.4, 0, -0.6]), wf(14) / FPS, wf(19) / FPS, [[0, "shock"], [BREAK2, "gasp"]], {}, { face: RUN(f) });
       break;
     }
-    case 3: case 23: { // the cattle trailer: the trucker waits by the ramp; the farmer points her out ("slaughterhouse") / later the trailer stays empty, they shrug
-      const late = id === 23, tr = Fm([-3.2, 0, -4.4]), fa = Fm([-2.1, 0, -5.3]);
-      actor(3, TRUCKER, "trucker", still(tr), late ? { pose: "flail", poseK: 0.35 } : {}, late ? [[0, "sheepish"], [wf(121), "grumpy"]] : [[0, "smug"]], { face: late ? camPt() : fa });
-      actor(2, FARMER, "farmer", still(fa), late ? { pose: "cross" } : {}, late ? [[0, "sad"]] : [[0, "grin"]], { face: late ? tr : Fm([0.5, 0, -4.5]), talk: late ? undefined : [[wf(12), wf(13)]] });
+    case 23: { // later: the trailer stays empty; the trucker shrugs
+      const tr = Fm([-2.5, 0, -3.9]), fa = Fm([-2.1, 0, -5.3]);
+      actor(3, TRUCKER, "trucker", still(tr), { pose: "flail", poseK: 0.35 }, [[0, "sheepish"], [wf(121), "grumpy"]], { face: camPt() });
+      actor(2, FARMER, "farmer", still(fa), { pose: "cross" }, [[0, "sad"]], { face: tr });
       break;
     }
-    case 4: case 5: { // the run: through the electric fence (sparks) and across the meadow into the forest
-      const p = RUN(f), smash = f >= BREAK2 - 3 && f < BREAK2 + 6;
-      yv(p, { gait: "run", phase: runPh(f), eyes: smash ? "angry" : f > wf(21) ? "happy" : "angry", mouth: f > wf(21) ? "smile" : "frown", ear: -1, tail: f / 9 }, runDir(RUN)); dust(RUN);
-      if (id === 4) { spark(Fm([0.0, 0.8, 2.07]), BREAK2); spark(Fm([-0.4, 0.5, 2.07]), BREAK2 + 2);
-        walker(2, FARMER, "farmer", Fm([-7.5, 0, -5.0]), Fm([-3.2, 0, -1.8]), wf(14) / FPS, wf(19) / FPS, [[0, "shock"], [BREAK2, "gasp"]], {}, { face: p }); }
-      break;
-    }
-    case 6: case 7: chaseScene(); break;
-    case 8: case 9: { // the road: the police car slams on the brakes as she trots across; the officers stare; the hunters get the order
-      const p = along([Fo(CROSS[0]), Fo(CROSS[1])], wf(35), wf(39) + 6, f, false);
-      if (id === 8) { yv(p, f < wf(40) ? { gait: "run", phase: runPh(f), eyes: "wide", mouth: "open", ear: -1, tail: f / 9 } : { gait: "stand", eyes: "half", mouth: "smug", look: 1 }, dirOf(CROSS[0], CROSS[1]));
-        if (f >= wf(40)) { actor(4, COP, "cop", still(Fo([2.9, 0, ROAD_Z + 0.2])), {}, [[0, "shock"], [wf(41), "uhoh"]], { face: p }); actor(5, COP2, "cop2", still(Fo([3.3, 0, ROAD_Z + 1.5])), {}, [[0, "gasp"]], { face: p }); } }
-      if (id === 9) { const hp: V3t[] = [[8.6, 0, 2.6], [9.2, 0, 3.5], [8.9, 0, 1.7]];
-        hp.forEach((q, i) => actor(10 + i, HUNT[i], "h" + i, still(Fo(q)), i === 0 && f >= wf(47) ? { pose: "thumb" } : {}, i === 0 ? [[0, "stern"], [wf(47), "determined"]] : [[0, "curious"], [wf(48), i === 1 ? "grin" : "skeptic"]], { face: i === 0 ? Fo(hp[1]) : Fo(hp[0]), talk: i === 0 ? [[wf(43), wf(51)]] : undefined })); }
+    case 6: case 7: case 8: case 9: { // one take in the forest: the chase, the road, the police car, the hunters
+      if (f < wf(34)) chaseScene();
+      else { // the chasers stay where they fell; she crosses the road in front of the police car and stops on the far side, smug
+        const fallen: [number, Outfit, string, V3t, Expr][] = [[2, FARMER, "farmer", [-3.2, 0, 0.8], "dazed"], [3, TRUCKER, "trucker", [-3.0, 0, -0.4], "pained"], [4, COP, "cop", [-1.6, 0, -0.9], "dazed"]];
+        fallen.forEach(([i, o, k, q, e]) => actor(i, o, k, still(Fo(q)), {}, [[0, e]], { mode: "sit", face: Fo(CROSS[1]) }));
+        actor(5, COP2, "cop2", still(Fo([-1.0, 0, 0.3])), {}, [[0, "gritted"]], { face: Fo(CROSS[1]) });
+        const p = along([Fo(CROSS[0]), Fo(CROSS[1])], wf(34), wf(39) + 6, f, false);
+        yv(p, f < wf(39) + 6 ? { gait: "run", phase: runPh(f), eyes: f < wf(38) ? "wide" : "happy", mouth: "open", ear: -1, tail: f / 9 } : { gait: "stand", eyes: "half", mouth: "smug", look: 1 }, dirOf(CROSS[0], CROSS[1]));
+      }
+      if (f >= wf(40)) { actor(14, COP, "cop", still(Fo([2.9, 0, ROAD_Z - 1.4])), {}, [[0, "shock"], [wf(41), "uhoh"]], { face: Fo(CROSS[1]) }); actor(15, COP2, "cop2", still(Fo([1.4, 0, ROAD_Z - 1.6])), {}, [[0, "gasp"]], { face: Fo(CROSS[1]) }); }
+      const hp: V3t[] = [[8.6, 0, 2.6], [9.2, 0, 3.5], [8.9, 0, 1.7]];
+      hp.forEach((q, i) => actor(10 + i, HUNT[i], "h" + i, still(Fo(q)), i === 0 && f >= wf(47) ? { pose: "thumb" } : {}, i === 0 ? [[0, "stern"], [wf(47), "determined"]] : [[0, "curious"], [wf(48), i === 1 ? "grin" : "skeptic"]], { face: i === 0 ? Fo(hp[1]) : Fo(hp[0]), talk: i === 0 ? [[wf(43), wf(51)]] : undefined }));
       break;
     }
     case 10: { // the living room: the family glued to the TV; mum and the kid cheer for her, dad isn't sure
       const tv = Rm([0, 0, -1.2]);
-      actor(20, DAD, "dad", still(Rm([0.72, 0, 2.62])), {}, [[0, "skeptic"], [wf(57), "curious"]], { mode: "chair", face: tv, shadow: false });
-      actor(21, MOM, "mom", still(Rm([0.0, 0, 2.62])), {}, [[0, "gasp"], [wf(54), "joy"]], { mode: "chair", face: tv, shadow: false, talk: [[wf(54), wf(58)]] });
+      actor(20, DAD, "dad", still(Rm([0.72, 0, 2.2])), {}, [[0, "skeptic"], [wf(57), "curious"]], { mode: "chair", face: tv, shadow: false });
+      actor(21, MOM, "mom", still(Rm([0.0, 0, 2.2])), {}, [[0, "gasp"], [wf(54), "joy"]], { mode: "chair", face: tv, shadow: false, talk: [[wf(54), wf(58)]] });
       const up = f >= wf(55);
-      actor(22, KID, "kid", still(up ? Rm([-0.7, 0, 2.05]) : Rm([-0.72, 0, 2.62])), {}, [[0, "curious"], [wf(55), "joy"]], { mode: up ? "stand" : "chair", face: tv, shadow: up, kick: up ? hop((wf(56)) / FPS, 0.12) : undefined });
+      actor(22, KID, "kid", still(up ? Rm([-0.7, 0, 1.98]) : Rm([-0.72, 0, 2.2])), {}, [[0, "curious"], [wf(55), "joy"]], { mode: up ? "stand" : "chair", face: tv, shadow: up, kick: up ? hop((wf(56)) / FPS, 0.12) : undefined });
       break;
     }
     case 11: { // the newspaper office: the editor slams the front page down; his staff lean in
@@ -424,13 +432,13 @@ export const stage = (id: number, t: number, f: number, cam: CamInfo, wi?: World
     case 13: // night: the infrared man at his camera
       actor(40, IRMAN, "ir", still(Fo([-4.9, 0, -10.95])), {}, [[0, "determined"], [wf(73) + 6, "grumpy"]], { face: Fo([-5.2, 0, -10.6]) });
       break;
-    case 14: // the calf tied to the post, calling for her mum
+    case 14: case 15: { // one take at the search camp: her calf tied to the post, the infrared man at his camera, the psychic in a trance; she peeks from the bushes
       cowAt("calf", Fo([0.75, 0, -10.35]), { gait: "stand", eyes: "sad", mouth: f % 40 < 20 ? "open" : "flat", ear: -0.5, tail: f / 30, look: 1 }, CALF, [1, 0.2], 1.1);
       yv(Fo([-1.9, 0, -13.3]), { gait: "stand", eyes: "half", mouth: "smug", chew: f / 10, look: 1 }, [1, 0.3]);
-      break;
-    case 15: // the psychic in a trance over her glowing ball
+      actor(40, IRMAN, "ir", still(Fo([-4.9, 0, -10.95])), {}, [[0, "grumpy"]], { face: Fo([-5.2, 0, -10.6]) });
       actor(41, PSYCHIC, "psy", still(Fo([5.1, 0, -10.05])), {}, [[0, "sleep"], [wf(83), "dazed"]], { face: Fo([4.5, 0, -10.0]), talk: [[wf(80), wf(85)]] });
       break;
+    }
     case 16: { // "Nothing.": everyone stands in the empty clearing; she chews in the bushes behind them
       const ppl: [Outfit, string, V3t, Expr][] = [[COP, "cop", [-0.5, 0, -8.6], "grumpy"], [HUNT[0], "h0", [0.4, 0, -8.6], "sad"], [PSYCHIC, "psy", [1.3, 0, -8.6], "blank"], [FARMER, "farmer", [-1.4, 0, -8.6], "gritted"]];
       ppl.forEach(([o, k, q], i) => actor(50 + i, o, k, still(Fo(q)), {}, [[0, ppl[i][3]]], { face: Fo([q[0] + (i % 2 ? 2 : -2), 0, q[2] + 1.5]) }));

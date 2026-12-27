@@ -55,8 +55,9 @@ export const SCENE_START = 0;
 export const SCENE_END = TOTAL;
 export const shotById = (id: number) => SHOTS.find((s) => s.id === id)!;
 export const shotAt = (f: number) => SHOTS.find((s) => f >= s.a && f < s.b) ?? SHOTS[SHOTS.length - 1];
-export const DISSOLVE = new Set([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 24]);
-export const CONT = new Set([25]);
+// one continuous camera inside each place; a dissolve only when the story changes place or time; a hard cut on "Nothing."
+export const DISSOLVE = new Set([2, 6, 10, 11, 12, 13, 14, 17, 18, 19, 23, 24]);
+export const CONT = new Set([3, 4, 5, 7, 8, 9, 15, 20, 21, 22, 25]);
 const DIS = 8;
 export const layersAt = (f: number): { id: number; alpha: number }[] => {
   const cur = shotAt(f), i = SHOTS.indexOf(cur);
@@ -70,7 +71,7 @@ export const FENCE_Z = 2.0;
 /** the charge: from the pasture through the fence (hook, toward the camera) */
 export const CHARGE: [V3, V3] = [[-3.5, 0, -3.0], [6.5, 0, 9.5]];
 /** shots 4-5: the run, from the pasture through the break in the fence (x 0) to the forest edge */
-export const RUN = (f: number): V3 => { const A: V3 = [-3.4, 0, -3.2], B: V3 = [0, 0, 2.0], C: V3 = [14.0, 0, 7.5], fb = wf(15) + 4;
+export const RUN = (f: number): V3 => { const A: V3 = [0.5, 0, -4.5], B: V3 = [0, 0, 2.0], C: V3 = [14.0, 0, 7.5], fb = wf(15) + 4;
   if (f < fb) { const u = (f - (fb - 37)) / 37; return [A[0] + (B[0] - A[0]) * u, 0, A[2] + (B[2] - A[2]) * u]; }
   const u = Math.min(1.1, (f - fb) / (wf(26) + 6 - fb)); return [B[0] + (C[0] - B[0]) * u, 0, B[2] + (C[2] - B[2]) * u]; };
 /** the run across the meadow to the forest edge (shot 3, side-on) */
@@ -78,7 +79,7 @@ export const DASH: [V3, V3] = [[-1.0, 0, 3.0], [14.0, 0, 7.5]];
 /** the forest: her dodge path round the trees (shot 4) and the road crossing (shot 5) */
 export const DODGE: [V3, V3] = [[-4.0, 0, 1.0], [5.0, 0, -1.5]];
 export const ROAD_Z = 6.0;
-export const CROSS: [V3, V3] = [[3.0, 0, 12.0], [1.6, 0, 2.0]];
+export const CROSS: [V3, V3] = [[5.0, 0, -1.5], [3.0, 0, 11.0]];
 /** the stamp of key moments */
 export const BREAK = 4;                 // frame she hits the fence in the hook
 export const BREAK2 = wf(15) + 4;       // and again in shot 4 ("smashed")
@@ -123,7 +124,7 @@ const KEYS: Record<number, Key[]> = {
   // close on her grazing; slow push to her face as she looks up
   2: one(2, (a, b) => mv(Fm, [3.6, 1.0, -1.6], [3.0, 1.15, -2.3], [1.4, 0.55, -4.5], [1.3, 1.1, -4.6], 38, 34, a, b)),
   // the trailer, ramp down: push in past the trucker and the farmer
-  3: one(3, (a, b) => mv(Fm, [1.4, 1.6, 0.6], [0.7, 1.5, -0.2], [-3.0, 1.0, -5.4], [-2.9, 1.0, -5.3], 48, 46, a, b)),
+  3: one(3, (a, b) => mv(Fm, [-1.4, 2.0, -0.2], [-1.9, 1.6, -0.6], [-3.0, 1.0, -5.4], [-2.9, 1.0, -5.3], 48, 46, a, b)),
   // low by the fence, outside the pasture: she comes at the break and bursts through; the camera pans to follow her out
   4: one(4, (a, b) => (f) => { const p = RUN(f), u = smooth((f - a) / (b - a)); return { pos: add(Fm, [-5.6 + 0.8 * u, 0.8, 8.2 - 0.6 * u]), look: add(Fm, [p[0] * 0.75 - 0.3, 0.9, p[2] * 0.75 + 0.3]), fov: 44, roll: 0 }; }),
   // tracking alongside her across the meadow and in under the first pines
