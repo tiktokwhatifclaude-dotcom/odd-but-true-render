@@ -122,9 +122,9 @@ const run2 = (id: number, f: number): Cam => {
   // the same place, no cut: start exactly where the previous shot's camera was, and glide into this shot's move over 1.2 s
   if (CONT.has(id) && prev) { const p0 = run2(prev.id, sh.a - 1), u = glide((f - sh.a) / 36); if (u < 1) c = mixC(p0, c, u); }
   // zoom-through out of this shot (accelerating push-in over its last frames + the dissolve)
-  if (next && DISSOLVE.has(next.id) && f >= next.a - 10) { const u = clamp01((f - (next.a - 10)) / (10 + DIS)); c = push(c, 0.45 * u * u); }
+  if (next && DISSOLVE.has(next.id) && next.id !== 11 && f >= next.a - 10) { const u = clamp01((f - (next.a - 10)) / (10 + DIS)); c = push(c, 0.45 * u * u); }
   // ...and into it: starts pushed in, eases back out
-  if (DISSOLVE.has(id) && f < sh.a + 20) { const u = clamp01((f - sh.a) / 20); c = push(c, 0.4 * (1 - u) * (1 - u)); }
+  if (DISSOLVE.has(id) && id !== 11 && f < sh.a + 20) { const u = clamp01((f - sh.a) / 20); c = push(c, 0.4 * (1 - u) * (1 - u)); }
   return c;
 };
 const nz = (f: number, s: number) => Math.sin(f * 2.1 + s) * 0.6 + Math.sin(f * 3.7 + s * 2.3) * 0.4;
@@ -139,4 +139,4 @@ export const camAt = (id: number, f: number): Cam => {
   return { ...c, pos: [c.pos[0] + d * nz(f, 1), c.pos[1] + d * nz(f, 2), c.pos[2] + d * nz(f, 3)], look: [c.look[0] + d * nz(f, 4), c.look[1] + d * nz(f, 5), c.look[2] + d * nz(f, 6)], roll: c.roll + 0.025 * a * nz(f, 7) };
 };
 export type Dof = { cInf: number; focus?: (f: number) => V3 };
-export const dofAt = (_f: number, shot?: number): Dof => (shot === 2 ? { cInf: 6 } : { cInf: 3 });
+export const dofAt = (_f: number, shot?: number): Dof => (shot === 2 ? { cInf: 6 } : shot === 11 ? { cInf: 0 } : { cInf: 3 });
