@@ -117,6 +117,7 @@ function head(ch,o){const c=C(),p=ch.skinP,h=ch.hairP,T=cl(o.turn,-1.7,1.7),PF=M
   for(const s of[-1,1])for(const[col,w2]of[[h[0],6],[h[1],4.4],[h[2],2.6],[h[3],1.2]])for(let i=0;i<22;i++){const u=i/21,x=f*1.5+s*(2+u*19);strand(x,41+u*4,x+s*17,52+u*4,f*1.5+s*(43+r()*7),42-r()*9,w2,col,.95)}}
  c.save();c.scale(W,1);hairFront(ch.hat?'none':ch.hair,h,T,sw,ch.seed);c.restore();
  if(ch.hat){if(ch.hair!='bald'){const r=rng(19);for(const s of[-1,1])for(let i=0;i<16;i++){const u=i/15;const x=s*(80-u*2)*W;lock([x-s*10,-66],[x-s*(2+r()*5),lerp(-46,-16,r())+(ch.hair=='bob'||ch.hair=='long'?70:0)],x+s*3,-36,6,h,r,s<0?.25:.1,5)}for(let i=0;i<12;i++){const x=lerp(-58,60,i/11);lock([x*.96,-74],[x*1.05+f*.4,-46+(r()-.5)*8],x*1.05,-60,7,h,r,.2*(1-i/12)+.08,5)}}c.save();c.rotate(o.hatRot||0);hat(ch.hat,ch.hatCol||'#7c6840',T,o.sway);c.restore();c.save();c.globalCompositeOperation='multiply';blob(f,-46,78,12,'rgba(110,50,70,.45)');c.restore()}
+ if(ch.wear)ch.wear({T,f,W,uy,o,jaw}); // glasses, blindfold, headphones: painted over the finished head
  c.restore()}
 // ---------------------------------------------------------------- BODY
 const colr=c=>[mix(c,'#fff0c8',.3),c,mix(c,'#1a0c2c',.42)];

@@ -1,2 +1,2 @@
-# orchestra v1
-music/film.js OrchestraShort 20 music/mix.flac
+# shed v1
+shed/film.js ShedShort 20 shed/mix.flac

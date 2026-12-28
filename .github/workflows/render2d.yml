@@ -28,7 +28,7 @@ jobs:
         with: { sparse-checkout: kit2d }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: for i in 1 2 3; do timeout 150 sh -c 'sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg' && break; done; ffmpeg -version | head -1
       - run: cd kit2d && npm install --no-audit --no-fund
       - run: cd kit2d && export P=1; PRESET=medium CRF=15 PIECE=${{ matrix.i }}/${{ needs.plan.outputs.n }} timeout 900 node tools/render.js ${{ needs.plan.outputs.scene }} p$(printf %02d ${{ matrix.i }}).mp4 || PRESET=medium CRF=15 PIECE=${{ matrix.i }}/${{ needs.plan.outputs.n }} timeout 900 node tools/render.js ${{ needs.plan.outputs.scene }} p$(printf %02d ${{ matrix.i }}).mp4
       - uses: actions/upload-artifact@v4
@@ -40,7 +40,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { sparse-checkout: kit2d }
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: for i in 1 2 3; do timeout 150 sh -c 'sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg' && break; done; ffmpeg -version | head -1
       - uses: actions/download-artifact@v4
         with: { pattern: "p-*", merge-multiple: true, path: parts }
       - run: |
