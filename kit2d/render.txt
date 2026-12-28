@@ -1,2 +1,2 @@
-# hockey v1
+# hockey v2 rich sets
 hockey/film.js HockeyShort 20 hockey/mix.flac

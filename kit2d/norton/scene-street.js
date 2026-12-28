@@ -1,0 +1,7 @@
+const K=require('../core/lib');const {L,createCanvas}=K;const G=require('../core/light'),{Stage}=require('../core/stage');const {human}=require('../characters/human'),cast=require('../characters/cast'),T=require('./street');
+const W=1080,H=1920,m=G.MOOD.golden,st=new Stage({W,H,homeX:1400,homeY:960,worldW:2800,worldH:1920,margin:0});const f=p=>({...p,armL:{...p.armL,front:1},armR:{...p.armR,front:1}});
+const at=(X,Y,s,r,f)=>{const x=L.ctx;x.save();x.translate(X,Y);x.rotate(r);x.scale(s,s);f();x.restore()};
+function shot(g,cam,car){st.begin(cam);st.draw(T.sky(),.5);st.draw(T.street(),1);st.depth(1);const a=Math.atan(T.SL);for(const X of[620,1420,2220])at(X,T.base(X)+100,.86,0,()=>G.lit(()=>T.lamp(.5),m,{halo:.3}));
+ if(car)at(car,T.base(car)+300,.92,-a,()=>G.lit(()=>T.cable({roll:g}),m,{halo:.3}));
+ const X=cam.nx;if(X){const y=L.ctx;y.save();y.globalCompositeOperation='multiply';K.blob(X+110,T.base(X)+462,300,30,'rgba(60,30,90,.6)');y.restore()}if(X)G.lit(()=>human(cast.norton,{x:X,y:T.base(X)+470,s:.86,...f({turn:.45,look:[.5,.05],smile:.8,brow:.5,armR:{to:[150,-660],pose:'open'},armL:{to:[-100,-505],pose:'grip'}})}),m);return st.light(g,{rays:.5,soft:.3,vignette:.36})}
+const c=createCanvas(3240,1920),x=c.getContext('2d');console.time('s');x.drawImage(shot(1,{x:760,y:960,z:1,nx:900}),0,0);x.drawImage(shot(2,{x:1500,y:960,z:1},1480),1080,0);x.drawImage(shot(3,{x:1980,y:900,z:1.5,nx:1960}),2160,0);console.timeEnd('s');require('fs').writeFileSync('norton-street.jpg',c.toBuffer('image/jpeg',92));
