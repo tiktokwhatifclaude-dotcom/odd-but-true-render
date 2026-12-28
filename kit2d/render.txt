@@ -1,2 +1,2 @@
-# shed v1
+# shed v2 real scale
 shed/film.js ShedShort 20 shed/mix.flac

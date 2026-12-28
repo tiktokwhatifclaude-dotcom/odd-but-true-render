@@ -85,13 +85,13 @@ for i in range(9): put(27.15+i*.24,ring(.3,.045+.003*i))
 put(27.3,murmur(1.9,.05,150));put(27.4,murmur(1.8,.045,250))
 # K hops up the hill
 t0=29.95
-for i,d in enumerate([.27,.24,.22,.2,.19,.18,.17,.24]):
-    put(t0,slide_(260+i*50,520+i*70,d*.7,.05));t0+=d;put(t0-.01,thud(.14 if i<7 else .3))
+for i,d in enumerate([.36,.33,.31,.29,.32]):
+    put(t0,slide_(260+i*70,520+i*100,d*.7,.05));t0+=d;put(t0-.01,thud(.17 if i<4 else .3))
 put(31.7,fanfare(.055))
 for i in range(4): put(31.68+i*.22,firework(.17,i))
 put(31.75,claps(1.0,.05))
 # L empty plate
-put(33.15,ding(.07,1760));put(33.45,flutter(.5,.025));put(34.0,slide_(420,250,.4,.04));put(34.35,tick(.03,1400))
+put(33.15,ding(.07,1760));put(34.0,slide_(420,250,.4,.04));put(34.35,tick(.03,1400))
 # M lights on
 put(35.36,clunk(),.9)
 for i in range(14): put(35.42+i*.08,ting(1047*2**((i%7)/7),.022))
