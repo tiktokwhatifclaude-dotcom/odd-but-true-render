@@ -149,7 +149,8 @@ export class World {
       this.puddleM = new THREE.MeshPhysicalMaterial({ color: "#0a0d10", roughness: 0.32, metalness: 0.0, clearcoat: 0.0, envMapIntensity: 0.2, polygonOffset: true, polygonOffsetFactor: -2 });
       for (let i = 0; i < 34; i++) { const x = -60 + 76 * hh(i, 1), z = trailZ(x) + (hh(i, 2) - 0.5) * 0.9, r = 0.18 + 0.28 * hh(i, 3);
         const pg = new THREE.CircleGeometry(1, 24); const pp = pg.attributes.position; for (let k = 0; k < pp.count; k++) { const a = Math.atan2(pp.getY(k), pp.getX(k)), q = 1 + 0.25 * Math.sin(a * 3 + i) + 0.12 * Math.sin(a * 5 + 2 * i); pp.setXY(k, pp.getX(k) * q * r * 1.5, pp.getY(k) * q * r); }
-        pg.rotateX(-Math.PI / 2); mesh(pg, this.puddleB ??= new THREE.MeshBasicMaterial({ color: "#1c2430", transparent: true, opacity: 0.85 }), G, x, groundY(x, z) + 0.016, z, false).rotation.y = hh(i, 4) * 3; }
+        pg.rotateX(-Math.PI / 2); mesh(pg, this.puddleB ??= new THREE.MeshBasicMaterial({ color: "#5a6c8e", transparent: true, opacity: 0.55, depthWrite: false,
+          alphaMap: cvTex(128, 128, (g) => { const gr = g.createRadialGradient(64, 64, 8, 64, 64, 64); gr.addColorStop(0, "#fff"); gr.addColorStop(0.55, "#bbb"); gr.addColorStop(1, "#000"); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); }) }), G, x, groundY(x, z) + 0.016, z, false).rotation.y = hh(i, 4) * 3; }
     }
     // ================= the forest =================
     // the camera's whole path, so nothing stands in front of the lens
@@ -423,7 +424,7 @@ export class World {
         arr.set([x, y, z, x + wind * len, y - len, z + 0.3 * wind * len], i * 6); }
       pa.needsUpdate = true; }
     // ---- the clouds: a veil in front of the lens while the night becomes morning ----
-    { const k = cloudAt(f); this.cloudM.opacity = k; this.cloud.visible = k > 0.001; this.cloudM.map!.offset.set(0.004 * f, -0.011 * f); this.cloudM.map!.repeat.set(0.6, 1.0); this.cloudM.color.set(f < T_DAY + 12 ? "#3a4250" : "#e6e8ea");
+    { const k = cloudAt(f); this.cloudM.opacity = k; this.cloud.visible = k > 0.001; this.cloudM.map!.offset.set(0.004 * f, -0.011 * f); this.cloudM.map!.repeat.set(0.6, 1.0); this.cloudM.color.set(f < T_DAY + 12 ? "#8a96ac" : "#e6e8ea");
       this.cloud.position.copy(cam.position).add(this.v.set(0, 0, -0.2).applyQuaternion(cam.quaternion)); this.cloud.quaternion.copy(cam.quaternion); }
     // ---- cast + effects ----
     const right = V(0, 0, 0).setFromMatrixColumn(cam.matrixWorld, 0);

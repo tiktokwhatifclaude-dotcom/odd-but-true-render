@@ -378,7 +378,7 @@ export const stage = (id: number, t: number, f: number, cam: CamInfo, wi?: World
       if (k === 0 && f < 140) fo = { pose: "paper", poseK: 1, act: 0.15 + 0.1 * Math.sin(f * 0.21), prop3d: true };          // squinting at the soggy map
       if (k === 0 && f >= look + 8 && f < tk) fo = { pose: "point", poseK: smooth((f - look - 8) / 6) };
       if (k === 4 && f >= 432 && f < 476) fo = { pose: "pockets", poseK: smooth((f - 432) / 6) * (1 - smooth((f - 468) / 8)) };
-      if (st.bump > 0) fo = { ...fo, tilt: 6 * Math.sin(st.bump * Math.PI) };
+      if (st.bump > 0) fo = { ...fo, tilt: 13 * Math.sin(st.bump * Math.PI) };
       const mp = marcher(10 + k, o, okey, pos, st.dir, st.walking, st.dist, keys, face, fo, k === 2 ? [[T_HEY, T_HEY + 72]] : undefined, k === 2 ? clamp01((f - T_HEY - 24) / 40) : undefined);
       if (fo.prop3d) hold(mp, "map");
       // "No ammunition.": the pouch is empty — a moth flutters out of it

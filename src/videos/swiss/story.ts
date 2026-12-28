@@ -64,7 +64,7 @@ export const soldier = (k: number, f: number): { s: number; dir: 1 | -1; walking
     const s0 = Math.min(S0 + SPEED * f - GAP * k, sStop);
     // bumping into the man in front: a lurch forward and a recoil (k >= 3 walk into the ones who stopped)
     const n = f - fs, bump = k >= 3 && n >= 0 && n < 30 ? Math.exp(-n / 6) * Math.sin(n * 0.55) : 0;
-    return { s: s0 + 0.16 * bump, dir: 1, walking: s0 < sStop - 1e-4, dist: s0, bump: k >= 3 && n >= 0 && n < 24 ? 1 - n / 24 : 0 };
+    return { s: s0 + 0.3 * bump, dir: 1, walking: s0 < sStop - 1e-4, dist: s0, bump: k >= 3 && n >= 0 && n < 24 ? 1 - n / 24 : 0 };
   }
   const s = sStop - BACKSPEED * (f - turnK); return { s, dir: -1, walking: true, dist: 2 * sStop - s, bump: 0 };
 };
@@ -72,7 +72,7 @@ export const trailPt = (s: number, lane = 0): V3 => [s, groundY(s, trailZ(s) + l
 /** the morning squad that wanders into the village at the end (four soldiers and a map) */
 export const SQUAD_N = 4;
 export const squadPt = (k: number, f: number): V3 => {
-  const u = (f - 1400) * (1.3 / FPS), x = OFFICE[0] - 3.6 + u - 1.5 * k;
+  const u = (f - 1405) * (1.25 / FPS), x = OFFICE[0] - 2.2 + u - 1.2 * k;
   return [x, VILLAGE[1], VILLAGE[2] - 2.6 + 0.35 * (k % 2)];
 };
 
@@ -104,13 +104,13 @@ const at = (k: number, f: number, dx: number, y: number, dz: number, ldx: number
 const KEYS: K[] = [
   // HOOK "What if an army invaded a country by accident?": nose to nose with the captain marching at us, reading his
   // soggy map by flashlight; lightning on "accident?" and the camera rips back to reveal the column behind him
-  at(0, 0, 2.3, 1.7, 0.8, 0, 1.35, 0, 40),
-  at(0, 40, 2.4, 1.65, 0.9, 0, 1.3, 0, 40),
-  at(0, 84, 2.5, 1.65, 1.0, 0, 1.3, 0, 40),
+  at(0, 0, 1.9, 1.6, -0.6, 0, 1.4, 0, 38),
+  at(0, 40, 2.4, 1.7, 0.6, 0, 1.35, 0, 40),
+  at(0, 84, 2.2, 1.55, 1.6, 0, 1.3, 0, 38),
   at(0, 116, 5.5, 2.2, 2.0, -4, 1.1, 0, 44),
   // "March 2007. A dark, rainy night in the Swiss Alps.": whoosh up through the branches, drift over the peaks
-  { f: 152, p: [-6, 24, tz(-6) + 4], l: [20, 24, -80], fov: 46 },
-  { f: wf(18) - 2, p: [-4, 36, 8], l: [30, 20, -110], fov: 48 },
+  at(4, 152, -2.5, 4.2, 2.2, 3.5, 1.0, 0, 44),
+  at(6, wf(18) - 2, 1.0, 3.6, 2.0, 6.0, 0.9, 0, 44),
   // "170 Swiss soldiers are on a night training march.": dive down beside the file, track along it at eye level
   { f: 292, p: [-6.5, 1.35, tz(-6.5) + 3.6], l: [-5.9, 1.15, tz(-5.9)], fov: 40 },
   { f: 382, p: [-1.6, 1.4, tz(-1.6) + 3.4], l: [-1.0, 1.15, tz(-1.0)], fov: 40 },
@@ -135,11 +135,11 @@ const KEYS: K[] = [
   { f: 692, p: [0.5, 1.2, Bz + 1.8], l: [5.5, 0.7, Bz + 7.6], fov: 40 },
   { f: 708, p: [0.6, 5.2, Bz + 4.5], l: [0.6, 0.4, Bz - 0.6], fov: 44 },
   // "They keep marching. One kilometre. One and a half…": race east over the column toward the forest edge
-  { f: 730, p: [2, 4.8, tz(2) + 2.6], l: [10, 0.8, tz(10)], fov: 44 },
-  { f: 838, p: [13, 6.0, tz(13) + 2.6], l: [24, 0, 6], fov: 46 },
+  at(1, 730, -4.5, 4.2, 2.4, 2.5, 0.9, 0, 44),
+  at(1, 836, -4.0, 3.8, 2.2, 3.0, 0.9, 0, 42),
   // "Until one soldier stops and says:": swoop down in front of the head — they pile into each other one by one
   { f: 872, p: [22.4, 1.7, tz(22.4) + 2.7], l: [18.8, 1.25, tz(18.8)], fov: 40 },
-  { f: 912, p: [21.9, 1.65, tz(21.9) + 2.6], l: [19.2, 1.3, tz(19.2)], fov: 38 },
+  { f: 912, p: [21.4, 1.6, tz(21.4) + 2.1], l: [19.0, 1.3, tz(19.0)], fov: 36 },
   // "Hey… this isn't Switzerland.": push right into his face
   { f: 930, p: [21.0, 1.6, tz(21.0) + 2.4], l: [20.0, 1.42, tz(20.0)], fov: 36 },
   { f: 996, p: [20.65, 1.6, tz(20.65) + 1.75], l: [20.0, 1.45, tz(20.0)], fov: 32 },
@@ -150,18 +150,18 @@ const KEYS: K[] = [
   { f: 1090, p: [Fx - 4.2, Fy + 1.9, Fz + 7.5], l: [Fx - 0.4, Fy + 1.4, Fz + 1.9], fov: 38 },
   { f: 1134, p: [Fx - 2.7, Fy + 1.75, Fz + 5.6], l: [Fx - 0.4, Fy + 1.35, Fz + 1.9], fov: 32 },
   // "So the Swiss turned around, and marched straight back home.": back to the file as they all spin round at once
-  { f: 1152, p: [20.6, 1.9, tz(20.6) + 3.4], l: [15.5, 1.25, tz(15.5)], fov: 42 },
+  { f: 1152, p: [19.4, 1.75, tz(19.4) + 2.6], l: [15.5, 1.25, tz(15.5)], fov: 40 },
   { f: 1182, p: [19.8, 2.4, tz(19.8) + 3.0], l: [12, 1.2, tz(12)], fov: 42 },
   { f: T_DAY - 6, p: [12, 22, 16], l: [20, 30, 40], fov: 46 },
   // "The next day, Switzerland apologized.": out of the clouds over the village, dive straight to the office window
   { f: T_DAY + 30, p: [OFFICE[0] - 26, OFFICE[1] + 30, OFFICE[2] + 34], l: [OFFICE[0] - 4, OFFICE[1] + 4, OFFICE[2] - 6], fov: 46 },
   { f: 1290, p: [OFFICE[0] - 2, OFFICE[1] + 2.6, OFFICE[2] + 6.5], l: [OFFICE[0] + 0.2, OFFICE[1] + 1.8, OFFICE[2]], fov: 40 },
-  { f: 1312, p: [OFFICE[0] + 0.25, OFFICE[1] + 1.85, OFFICE[2] + 3.1], l: [OFFICE[0], OFFICE[1] + 1.5, OFFICE[2] - 1.6], fov: 34 },
+  { f: 1312, p: [OFFICE[0] + 0.45, OFFICE[1] + 1.85, OFFICE[2] + 3.1], l: [OFFICE[0], OFFICE[1] + 1.5, OFFICE[2] - 1.6], fov: 34 },
   // "And Liechtenstein? They hadn't even noticed.": through the glass, the official shrugs, yawns, sips
-  { f: 1392, p: [OFFICE[0] + 0.1, OFFICE[1] + 1.75, OFFICE[2] + 2.55], l: [OFFICE[0], OFFICE[1] + 1.42, OFFICE[2] - 1.6], fov: 30 },
+  { f: 1392, p: [OFFICE[0] - 0.25, OFFICE[1] + 1.7, OFFICE[2] + 2.2], l: [OFFICE[0], OFFICE[1] + 1.4, OFFICE[2] - 1.6], fov: 28 },
   // "Oh, and it wasn't the first time.": rip back into the street, a lost squad wanders past again
-  { f: 1424, p: [OFFICE[0] + 0.9, OFFICE[1] + 1.75, OFFICE[2] + 6.2], l: [OFFICE[0] - 0.5, OFFICE[1] + 1.35, OFFICE[2] + 1.2], fov: 42 },
-  { f: TOTAL - 1, p: [OFFICE[0] + 1.1, OFFICE[1] + 1.8, OFFICE[2] + 7.6], l: [OFFICE[0] - 0.6, OFFICE[1] + 1.35, OFFICE[2] + 1.4], fov: 42 },
+  { f: 1424, p: [OFFICE[0] + 0.7, OFFICE[1] + 2.6, OFFICE[2] + 6.6], l: [OFFICE[0] - 0.2, OFFICE[1] + 1.45, OFFICE[2]], fov: 40 },
+  { f: TOTAL - 1, p: [OFFICE[0] + 1.0, OFFICE[1] + 2.75, OFFICE[2] + 7.4], l: [OFFICE[0] - 0.1, OFFICE[1] + 1.4, OFFICE[2]], fov: 40 },
 ];
 /** cubic Hermite through the keys with monotone (Fritsch-Carlson style) tangents: smooth velocity, no overshoot when a
  *  slow push meets a fast whoosh, so the camera lands, settles, and rips on to the next beat */
@@ -191,7 +191,7 @@ export const camAt = (_id: number, f: number): Cam => {
 };
 export const baseCam = camAt;
 /** how deep in the clouds the camera is (0..1): the sky closes in above y 14 */
-export const cloudAt = (f: number) => smooth((f - (T_DAY - 34)) / 26) * (1 - smooth((f - (T_DAY + 26)) / 18));
+export const cloudAt = (f: number) => smooth((f - (T_DAY - 46)) / 18) * (1 - smooth((f - (T_DAY + 26)) / 18));
 /** motion blur from the camera's own rotation (px per frame on the 1080 x 1920 frame): the whooshes smear, settles stay sharp */
 const dirOf = (f: number) => { const c = camAt(0, f), d = [c.look[0] - c.pos[0], c.look[1] - c.pos[1], c.look[2] - c.pos[2]], L = Math.hypot(d[0], d[1], d[2]) || 1;
   return { yaw: Math.atan2(d[0], d[2]), pitch: Math.asin(d[1] / L), fov: c.fov, pos: c.pos, L }; };
@@ -202,8 +202,10 @@ export const whipAt = (f: number): [number, number] => {
   const vf = (a.fov * Math.PI) / 180, pxV = 1920 / vf, pxH = 1080 / (2 * Math.atan(Math.tan(vf / 2) * 0.5625));
   // a fast fly-through smears too (tracking a walker at walking pace does not)
   const sp = Math.hypot(b.pos[0] - a.pos[0], b.pos[1] - a.pos[1], b.pos[2] - a.pos[2]) * FPS, mv = Math.max(0, sp - 4) * 2.2;
-  const fx = Math.abs(dy) * pxH + mv, fy = Math.abs(b.pitch - a.pitch) * pxV + mv * 0.6;
-  const k = (v: number) => (v < 8 ? 0 : Math.min(22, (v - 8) * 0.3));
+  // orbiting / tracking a character close to the lens keeps him sharp (the eye follows him, like the references)
+  const near = clamp01((a.L - 3.5) / 5);
+  const fx = (Math.abs(dy) * pxH + mv) * near, fy = (Math.abs(b.pitch - a.pitch) * pxV + mv * 0.6) * near;
+  const k = (v: number) => (v < 10 ? 0 : Math.min(11, (v - 10) * 0.22));
   return [k(fx), k(fy)];
 };
 /** lightning: a double flicker on "accident?" and on "Liechtenstein." (0..1) */
