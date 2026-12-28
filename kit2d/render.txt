@@ -1,2 +1,2 @@
-# corrected version
-norton/film.js NortonShort 20 norton/mix.wav
+# the fake navy surgeon
+demara/film.js NavySurgeon 20 demara/mix.wav
