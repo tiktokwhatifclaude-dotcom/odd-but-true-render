@@ -1,0 +1,13 @@
+const K=require('../core/lib');const {L,createCanvas,blob,line,P}=K;const G=require('../core/light'),{Stage}=require('../core/stage'),M=require('../core/motion');const {human}=require('../characters/human');const HL=require('./hall'),PL=require('./players'),B=require('./band');
+const W=1080,H=1920,m={...G.MOOD.golden,shade:'#3a1838',rim:'#fff0c0',glow:'#ffd890'},st=new Stage({W,H,homeX:1300,homeY:960,worldW:2600,worldH:1920,margin:0});const lit=(f,o)=>G.lit(f,m,o||{});
+function orchestra(g,o={}){lit(()=>HL.choir(g,o.sing??1),{rim:.4,halo:0,shade:.3});st.draw(HL.wood(),1);st.depth(1);const T=HL.TIER,k=o.k??1,D='#8a2434';
+ const row=(i,list)=>lit(()=>list.forEach(([w,kind,X,q])=>PL.player(w,kind,X,(i<0?5.9:T[i][0])+.55,i<0?0:T[i][1],g,{k,col:D,...q})),{rim:.6,halo:.3,shade:.32});
+ row(2,[['old','trumpet',-3.0,{seed:21}],['tubist','tuba',-1.9,{seed:2}],['drummer','drum',-.75,{seed:3,desk:0}],['cymb','cymbal',.45,{seed:4,desk:0}],['trumpeter','trumpet',1.45,{seed:5,ph:1}],['tubist','tuba',2.75,{seed:9,ph:2,f:-1}]]);
+ row(1,[['clari','clarinet',-2.75,{seed:20,ph:2}],['trumpeter','trumpet',-1.95,{seed:6}],['old','clarinet',-.85,{seed:7,sp:1.2}],['pianist','violin',.1,{seed:8,ph:1}],['clari','clarinet',1.0,{seed:10,ph:2}],['fiddler','violin',1.95,{seed:11}],['old','clarinet',2.85,{seed:22}]]);
+ row(0,[['cellist','violin',-2.35,{seed:23,ph:2}],['viola','violin',-1.45,{seed:12,ph:.7}],['saxo','sax',-.45,{seed:13}],['cellist','cello',.55,{seed:14}],['fiddler','violin',1.5,{seed:15,sp:.8}],['viola','cello',2.4,{seed:24,ph:1}]])}
+function shot(g,cam){st.begin(cam);st.draw(HL.hall(),1);st.depth(1);orchestra(g);
+ // the conductor on his podium, in full flight
+ const q=HL.at(3.5);lit(()=>{const c=L.ctx,x=960,y=q.y;HL.S(`M${x-150} ${y-46} h300 l18 60 h-336Z`,'#8a2434',{ol:2.6,sx:8,sb:20});HL.S(`M${x-160} ${y-62} h320 v20 h-320Z`,'#c8884c',{ol:2.4,sb:8});human(PL.C.maestro,{x,y:y-60,s:q.s,shadow:0,...M.SIDE,yaw:1.0,turn:.75,look:[.4,0],bend:.12,lean:.05,mouth:.8,brow:1,open:1.1,smile:.3,footL:[-60,0,1,0],footR:[80,0,1,0],armL:PL.A(180,-800,'pinch',-.4,0),armR:PL.A(250,-960,'open',-.4,0)});line(`M${x+192*q.s} ${y-60-806*q.s} l70 -62`,'#24121c',7);line(`M${x+192*q.s} ${y-60-806*q.s} l70 -62`,'#fffaf0',4)});
+ const x=L.ctx;x.setTransform(1,0,0,1,0,0);G.sparks(W,H,g,m,{n:24});return st.light(g,{rays:.35,vignette:.42,warm:.2})}
+module.exports={shot,orchestra,st,m,lit};
+if(require.main===module){const c=createCanvas(2160,1920),x=c.getContext('2d');x.drawImage(shot(1.2,{x:1300,y:960,z:1}),0,0);x.drawImage(shot(1.2,{x:1330,y:1060,z:1.75}),1080,0);require('fs').writeFileSync('music/still1.jpg',c.toBuffer('image/jpeg',92))}

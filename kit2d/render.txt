@@ -1,2 +1,2 @@
-# hockey v2 rich sets
-hockey/film.js HockeyShort 20 hockey/mix.flac
+# orchestra v1
+music/film.js OrchestraShort 20 music/mix.flac
