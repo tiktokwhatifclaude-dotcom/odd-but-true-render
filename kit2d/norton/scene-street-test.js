@@ -1,0 +1,13 @@
+const K=require('/home/claude/kit/core/lib');const {L,createCanvas,blob}=K;const G=require('/home/claude/kit/core/light'),{Stage}=require('/home/claude/kit/core/stage');const {human}=require('/home/claude/kit/characters/human'),cast=require('/home/claude/kit/characters/cast'),T=require('/home/claude/kit/norton/street');human.real=true;const{cane}=require('/home/claude/kit/norton/sets');
+const W=1080,H=1920,m=G.MOOD.golden,st=new Stage({W,H,homeX:1400,homeY:960,worldW:2800,worldH:1920,margin:0});const f=p=>({...p,armL:{to:[-116,-446],pose:'relax',...p.armL,front:1},armR:{to:[116,-446],pose:'relax',...p.armR,front:1}});
+const at=(X,Y,s,f)=>{const x=L.ctx;x.save();x.translate(X,Y);x.scale(s,s);f();x.restore()};
+// one ruler for the whole street: eyes on a common horizon at y 1030, so a person whose feet are at y is (y-1030)/1050 tall
+const size=y=>(y-1030)/1050;
+const P=(k,x,y,p)=>{const s=size(y),c=L.ctx;c.save();c.globalCompositeOperation='multiply';blob(x+90*s,y-3,250*s,22*s,'rgba(60,30,90,.6)');c.restore();G.lit(()=>human(cast[k],{x,y,s,shadow:0,...f(p)}),m,s<.4?{rim:.6,halo:.25,wide:.18,shade:.3}:{halo:.45})};
+function shot(g,cam,o){st.begin(cam);st.draw(T.sky(),.5);st.draw(o.soft?T.streetSoft():T.street(),1);st.depth(1);for(const X of[250,1080,1900,2620])at(X,T.base(X)+100,.86,()=>G.lit(()=>T.lamp(.5),m,{halo:.3}));if(o.back)o.back();if(o.car)at(o.car,T.base()+208,1.14,()=>G.lit(()=>T.cable({roll:g,rider:(i,X)=>human(cast[['lady','gent','miner','keeper'][i]],{x:X,y:28,s:.35,shadow:0,legs:false,...f({turn:-.4+i*.25,look:[-.4,.1],smile:.5})})}),m,{halo:.3}));if(o.front)o.front();const z=L.ctx;z.setTransform(1,0,0,1,0,0);G.sparks(W,H,g,m,{n:16});return st.light(g,{rays:.5,soft:.3,vignette:.36})}
+const norton={turn:.4,look:[.5,.05],smile:.8,brow:.5,armR:{to:[128,-558],pose:'grip',rot:-.5,hold:cane()},armL:{to:[-100,-558],pose:'grip'}};
+const c=createCanvas(3240,1920),x=c.getContext('2d');
+x.drawImage(shot(1,{x:640,y:1010,z:1.18},{back(){P('lady',470,1318,{turn:.5,look:[.6,.1],smile:.6});P('gent',980,1316,{turn:-.5,look:[-.6,.1],smile:.5,armL:{to:[-20,-600],pose:'flat'}})},front(){P('norton',690,1640,norton)}}),0,0);
+x.drawImage(shot(2,{x:1560,y:1080,z:1.0},{car:1540,back(){P('miner',1000,1318,{turn:.5,look:[.6,.1],smile:.4})},front(){P('norton',1240,1640,{...norton,turn:.55,look:[.7,0]});P('waiter',1900,1600,{turn:-.5,look:[-.7,0],smile:.7,brow:.8,armL:{to:[-20,-600],pose:'flat'}})}}),1080,0);
+x.drawImage(shot(3,{x:1700,y:1190,z:2.15},{soft:1,front(){P('norton',1680,1640,norton)}}),2160,0);
+require('fs').writeFileSync('/home/claude/kit/norton/norton-street.jpg',c.toBuffer('image/jpeg',92));

@@ -1,2 +1,2 @@
-# the fake navy surgeon, three corrections
-demara/film.js NavySurgeon 20 demara/mix.wav
+# the captain of kopenick, first full pass
+kopenick/film.js Kopenick 20 kopenick/mix.wav

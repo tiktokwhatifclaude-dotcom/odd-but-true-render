@@ -1,0 +1,37 @@
+// CAPTAIN OF KOPENICK: people. Wilhelm keeps one face: thin, grey, sunken cheeks, big drooping moustache
+const K=require('../core/lib');const {L,P,line,blob,shape,strand}=K;const N=require('../core/nature'),Mt=require('../core/materials');const {S,grad}=require('../norton/sets');
+const D={skin:'fair',hair:'short',hairCol:'grey',iris:'blue',beard:'walrus',browT:5.4,faceW:.86,jaw:.8,bulk:.82,waist:1.12,noseS:1.35,blush:.34,age:1.5,jowl:.28};
+const patch=(x,y,c,r)=>{const X=L.ctx;X.save();X.translate(x,y);X.rotate(r);S('M-21 -19 H20 V20 H-20Z',c,{ol:1.4,sb:8});X.setLineDash([5,4]);line('M-16 -14 H15 V15 H-15Z','#fff0c8',1.6,.8);X.restore()};
+// belt of silver lace and a sword on the left hip
+const sabre=(o,B)=>{const X=L.ctx,sw=(o.sway||0)*4;line('M-76 -512 C-40 -500 40 -500 78 -512','#15101c',23);line('M-76 -512 C-40 -500 40 -500 78 -512','#d8dce8',18);for(const k of[-6,0,6])line(`M-76 ${-512+k} C-40 ${-500+k} 40 ${-500+k} 78 ${-512+k}`,k?'#8a90a8':'#1c1a24',1.6,.8);S('M-15 -521 h30 v29 h-30Z',Mt.metalFill(-15,0,15,0,'gold'),{ol:1.6});X.save();X.translate(92,-492);X.rotate(-.13+sw*.01);S('M-8 0 h16 l-3 330 q-5 10 -10 0Z',Mt.metalFill(-8,0,8,0,'steel'),{ol:1.7});for(const y of[30,150])S(`M-11 ${y} h22 v12 h-22Z`,Mt.metalFill(-11,0,11,0,'gold'),{ol:1.2});S('M-7 -78 h14 v68 h-14Z',Mt.metalFill(-7,0,7,0,'dark'),{ol:1.5});line('M7 -74 C34 -66 34 -20 8 -8','#3a2010',8);line('M7 -74 C34 -66 34 -20 8 -8','#f0c65a',4.6);S('M-20 -12 h40 v11 h-40Z',Mt.metalFill(-20,0,20,0,'gold'),{ol:1.5});X.restore()};
+const chain=(o,B)=>{const T=(o.bodyTurn||0)*14;for(let i=0;i<=16;i++){const u=i/16*2-1,x=T+u*70*B,y=-770+(1-u*u)*150;S(`M${x-9} ${y} a9 8 0 1 0 18 0 a9 8 0 1 0 -18 0Z`,Mt.metalFill(x-9,y-8,x+9,y+8,'gold'),{ol:1.2,sb:3})}S(`M${T-26} -596 a26 26 0 1 0 52 0 a26 26 0 1 0 -52 0Z`,Mt.metalFill(T-26,-622,T+26,-570,'gold'),{ol:1.8,sb:8});S(`M${T-14} -608 h28 v14 q-4 14 -14 18 q-10 -4 -14 -18Z`,'#b8323a',{ol:1.2,sb:4})};
+const cross=(o,B)=>{const X=L.ctx;line('M-70 -500 L-60 -520','#0000',1)};
+const straps=(o,B)=>{for(const s of[-1,1]){line(`M${s*52*B} -790 C${s*46*B} -700 ${s*44*B} -620 ${s*40*B} -520`,'#14100e',17);line(`M${s*52*B} -790 C${s*46*B} -700 ${s*44*B} -620 ${s*40*B} -520`,'#4a3a34',12);line(`M${s*52*B-3} -790 C${s*46*B-3} -700 ${s*44*B-3} -620 ${s*40*B-3} -520`,'#a08878',2,.6);S(`M${s*42*B-24} -528 h48 v36 h-48Z`,grad(0,-528,0,-492,'#5a4640','#1c1416'),{ol:1.7,sb:7});blob(s*42*B,-508,4,4,'rgba(240,200,110,1)')}};
+const cap={type:'coat',top:'#2a3a68',sleeve:'long',front:'double',hem:-392,collar:'band',trim:'#b8323a',shoulders:'gold',metal:'#f0c65a',pants:'#23263a',shoe:'#121018'};
+const sol={type:'coat',top:'#30457c',sleeve:'long',hem:-440,collar:'band',trim:'#b8323a',metal:'#f0c860',belt:'#1c1614',pants:'#4a4e5e',shoe:'#17121a'};
+const pol={...sol,top:'#2f5a54',trim:'#24403e',metal:'#e4e6ee',belt:'#1c1614',pants:'#2a3438',badge:1};
+const m={W:D,
+ civil:{...D,hat:'cap',hatCol:'#6a5a48',outfit:{type:'coat',lapel:1,hem:-420,top:'#7a6048',sleeve:'long',collar:'scarf',trim:'#a8483c',shirt:'#d8ccb4',metal:'#c8a878',pants:'#565048',shoe:'#4a3024'},deco:()=>{patch(42,-560,'#8a7a5c',.1);patch(-50,-690,'#6a7a6c',-.15)}},
+ captain:{...D,hat:'prussian',hatCol:'#2a3a68',outfit:cap,deco:sabre},
+ half:{...D,hat:null,outfit:cap},
+ shirt:{...D,outfit:{type:'shirt',top:'#e4d8c0',sleeve:'long',collar:'band',trim:'#c8b898',metal:'#c8a878',belt:'#5a3a26',pants:'#23263a',shoe:'#4a3024'}},
+ night:{...D,outfit:{type:'shirt',top:'#ece2cc',sleeve:'rolled',collar:'band',trim:'#c8b898',metal:'#c8a878',belt:'#5a3a26',pants:'#565048',shoe:'#4a3024'}},
+ mayor:{skin:'rosy',hair:'bald',hairCol:'auburn',iris:'green',beard:'sideburns',browT:5,faceW:1.16,jaw:1.16,bulk:1.34,waist:1.36,age:.8,noseS:1.2,blush:.42,jowl:0,outfit:{type:'coat',lapel:1,hem:-424,top:'#4a3448',sleeve:'long',collar:'shirt',collarCol:'#fffdf6',shirt:'#f8f0e0',bow:'#2a2030',metal:'#e0bc68',pants:'#5a5460',shoe:'#1c1418'},deco:chain},
+ treasurer:{skin:'olive',hair:'slick',hairCol:'black',iris:'hazel',beard:'moustache',browT:3.4,faceW:.9,jaw:.86,bulk:.86,age:.7,glasses:'#c89a3c',outfit:{type:'coat',lapel:1,hem:-430,top:'#4c6a5c',sleeve:'long',collar:'shirt',collarCol:'#fffaf0',tie:'#a83c3c',metal:'#d8b878',pants:'#3c3a44',shoe:'#241a1c'}},
+ clerkA:{skin:'rosy',hair:'slick',hairCol:'copper',iris:'green',beard:'kaiser',browT:4.6,faceW:1.06,jaw:1.04,bulk:1.18,waist:1.24,age:.8,outfit:{type:'coat',lapel:1,hem:-430,top:'#3c5a78',sleeve:'long',collar:'shirt',collarCol:'#fffaf0',tie:'#c88a3c',metal:'#d8b878',pants:'#3a3844',shoe:'#241a1c'}},
+ clerkB:{skin:'tan',hair:'bald',hairCol:'black',iris:'brown',beard:'full',browT:5.4,faceW:.94,jaw:.92,bulk:.98,age:.9,glasses:'#2c2434',outfit:{type:'coat',lapel:1,hem:-430,top:'#7a4438',sleeve:'long',collar:'shirt',collarCol:'#fffaf0',bow:'#3c6a5c',metal:'#d8b878',pants:'#3a3844',shoe:'#241a1c'}},
+ keeper:{shape:'f',skin:'olive',hair:'bun',hairCol:'auburn',iris:'brown',lash:1,lips:'#b8504a',faceW:1.08,jaw:1,bulk:1.2,browT:3.2,noseS:1,age:.8,blush:.36,outfit:{type:'dress',top:'#8a4a6a',pattern:'flowers',trim:'#f8e0b8',sleeve:'puff',collar:'round',collarCol:'#fffaf0',metal:'#f0d8a0',sash:'#3c5a54',shoe:'#3a2420'}},
+ operator:{shape:'f',skin:'fair',hair:'bun',hairCol:'blond',iris:'blue',lash:1,lips:'#c4584f',faceW:.94,jaw:.86,browT:2.6,noseS:.8,handS:.86,blush:.32,outfit:{type:'dress',top:'#f0e4d0',ribs:1,trim:'#c8a878',sleeve:'puff',collar:'round',collarCol:'#fffaf0',metal:'#c88a5c',sash:'#3c5a7a',shoe:'#3a2420'}},
+ solA:{skin:'fair',hair:'short',hairCol:'blond',iris:'blue',freckles:1,browT:4,faceW:.92,jaw:.88,bulk:.96},
+ solB:{skin:'rosy',hair:'short',hairCol:'copper',iris:'green',beard:'moustache',browT:5,faceW:1.1,jaw:1.12,bulk:1.26},
+ solC:{skin:'olive',hair:'short',hairCol:'black',iris:'brown',beard:'stubble',browT:5,faceW:.98,jaw:.94,bulk:1.06},
+ solD:{skin:'tan',hair:'short',hairCol:'brown',iris:'hazel',beard:'sideburns',browT:4.4,faceW:1.02,jaw:1.0,bulk:1.12,noseS:1.4},
+ solE:{skin:'fair',hair:'short',hairCol:'auburn',iris:'grey',browT:3.4,faceW:.88,jaw:.84,bulk:.88,noseS:1.2},
+ polA:{skin:'rosy',hair:'short',hairCol:'brown',iris:'blue',beard:'full',browT:5.4,faceW:1.12,jaw:1.1,bulk:1.34,age:.8,hat:'spike',hatCol:'#26343a',outfit:pol},
+ polB:{skin:'olive',hair:'short',hairCol:'black',iris:'brown',beard:'kaiser',browT:4.6,faceW:.94,jaw:.92,bulk:.98,hat:'spike',hatCol:'#26343a',outfit:pol},
+ warden:{skin:'rosy',hair:'bald',hairCol:'black',iris:'brown',beard:'emperor',browT:7,faceW:1.14,jaw:1.1,bulk:1.4,waist:1.3,age:.9,noseS:1.4,outfit:{type:'coat',top:'#4a4a5c',sleeve:'long',front:'double',hem:-420,collar:'band',trim:'#2c2c3a',metal:'#d8d8e4',belt:'#1c1614',pants:'#2c2c3a',shoe:'#17121a'}},
+ kaiser:{skin:'fair',hair:'slick',hairCol:'brown',iris:'grey',beard:'kaiser',browT:4.8,faceW:1,jaw:.98,bulk:1.14,age:.5,noseS:1.1,outfit:{type:'coat',top:'#f0ead8',sleeve:'long',front:'double',hem:-410,collar:'band',trim:'#b8323a',shoulders:'gold',metal:'#f0c65a',belt:'#d8a840',badge:1,pants:'#2a3050',shoe:'#121018'}},
+ newMayor:{shape:'f',skin:'brown',hair:'bob',hairCol:'black',iris:'brown',lash:1,lips:'#a84440',faceW:1,jaw:.92,browT:3.2,noseS:.95,bulk:1.02,blush:.2,outfit:{type:'coat',lapel:1,hem:-430,top:'#c8504a',sleeve:'long',collar:'shirt',collarCol:'#fffaf4',metal:'#e0bc68',pants:'#34384c',shoe:'#1c1418'},deco:chain}};
+for(const k in m)if(/^sol/.test(k)){m[k].hat='spike';m[k].hatCol='#24222c';m[k].outfit=sol;m[k].deco=straps}
+for(const k in m)if(m[k].shape!='f'&&!m[k].waist)m[k].waist=1.12;
+module.exports=m;
