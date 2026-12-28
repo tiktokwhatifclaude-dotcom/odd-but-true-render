@@ -1,1 +1,1 @@
-SwissShort 1495 40
+SwissShort 1495 8 1152 1330

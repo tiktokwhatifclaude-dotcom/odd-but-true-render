@@ -154,7 +154,7 @@ export class World {
     }
     // ================= the forest =================
     // the camera's whole path, so nothing stands in front of the lens
-    const camPts: [number, number, number][] = []; for (let f = 0; f < T_DAY; f += 3) { const c = camAt(1, f); camPts.push(c.pos); }
+    const camPts: [number, number, number][] = []; for (let f = 0; f < T_DAY + 70; f += 3) { const c = camAt(f < T_DAY ? 1 : 2, f); camPts.push(c.pos); }
     const nearCam = (x: number, z: number, r: number, top: number) => camPts.some(([cx, cy, cz]) => cy < top && Math.hypot(cx - x, cz - z) < r);
     const camDist = (x: number, z: number) => camPts.reduce((m, [cx, , cz]) => Math.min(m, Math.hypot(cx - x, cz - z)), 1e9);
     const clearOf = (x: number, z: number, h = 30) => { const dz = z - trailZ(x); return (dz < -2.3 || dz > 3.6) && Math.hypot(x - BORDER[0], z - BORDER[2]) > 2.4 && !nearCam(x, z, 3.5 + 0.2 * h, groundY(x, z) + h + 2); };

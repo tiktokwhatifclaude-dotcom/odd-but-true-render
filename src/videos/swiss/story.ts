@@ -44,7 +44,7 @@ export const T_STOP = wf(68);            // "stops": the head of the column stop
 export const T_HEY = wf(71);             // "Hey… this isn't Switzerland."
 export const T_LOOK = wf(75) + 8;        // they all turn their heads toward the valley
 export const T_TURN = wf(89) + 4;        // "turned around"
-export const T_DAY = wf(97) - 18;        // inside the clouds: night becomes the next morning
+export const T_DAY = wf(97) - 34;        // time-lapse over the forest: night becomes the next morning
 export const T_SHRUG = wf(104) + 6;      // "They hadn't even noticed."
 export const T_AGAIN = wf(108);          // "Oh, and it wasn't the first time."
 
@@ -86,7 +86,7 @@ export const SHOTS: ShotDef[] = [
 export const SCENE_START = 0, SCENE_END = TOTAL;
 export const shotById = (id: number) => SHOTS.find((s) => s.id === id)!;
 export const shotAt = (f: number) => SHOTS.find((s) => f >= s.a && f < s.b) ?? SHOTS[SHOTS.length - 1];
-export const DIS = 24;
+export const DIS = 36;
 /** the time-lapse: the morning fades in while the camera is inside the clouds */
 export const layersAt = (f: number): { id: number; alpha: number }[] =>
   f >= T_DAY && f < T_DAY + DIS ? [{ id: 1, alpha: 1 }, { id: 2, alpha: smooth((f - T_DAY + 1) / DIS) }] : [{ id: shotAt(f).id, alpha: 1 }];
@@ -152,9 +152,11 @@ const KEYS: K[] = [
   // "So the Swiss turned around, and marched straight back home.": back to the file as they all spin round at once
   { f: 1152, p: [19.4, 1.75, tz(19.4) + 2.6], l: [15.5, 1.25, tz(15.5)], fov: 40 },
   { f: 1182, p: [19.8, 2.4, tz(19.8) + 3.0], l: [12, 1.2, tz(12)], fov: 42 },
-  { f: T_DAY - 6, p: [12, 22, 16], l: [20, 30, 40], fov: 46 },
-  // "The next day, Switzerland apologized.": out of the clouds over the village, dive straight to the office window
-  { f: T_DAY + 30, p: [OFFICE[0] - 26, OFFICE[1] + 30, OFFICE[2] + 34], l: [OFFICE[0] - 4, OFFICE[1] + 4, OFFICE[2] - 6], fov: 46 },
+  // time-lapse: rise above the treetops, the night turns into a golden morning over the valley and its village
+  { f: T_DAY - 2, p: [OFFICE[0] - 20, OFFICE[1] + 58, OFFICE[2] + 26], l: [OFFICE[0] - 4, OFFICE[1], OFFICE[2] + 2], fov: 44 },
+  { f: T_DAY + DIS, p: [OFFICE[0] - 15, OFFICE[1] + 48, OFFICE[2] + 22], l: [OFFICE[0] - 3, OFFICE[1], OFFICE[2] + 2], fov: 44 },
+  // "The next day, Switzerland apologized.": dive down over the village straight to the office window
+  { f: 1272, p: [OFFICE[0] - 7, OFFICE[1] + 16, OFFICE[2] + 15], l: [OFFICE[0] - 0.5, OFFICE[1] + 2, OFFICE[2]], fov: 44 },
   { f: 1290, p: [OFFICE[0] - 2, OFFICE[1] + 2.6, OFFICE[2] + 6.5], l: [OFFICE[0] + 0.2, OFFICE[1] + 1.8, OFFICE[2]], fov: 40 },
   { f: 1312, p: [OFFICE[0] + 0.45, OFFICE[1] + 1.85, OFFICE[2] + 3.1], l: [OFFICE[0], OFFICE[1] + 1.5, OFFICE[2] - 1.6], fov: 34 },
   // "And Liechtenstein? They hadn't even noticed.": through the glass, the official shrugs, yawns, sips
@@ -191,7 +193,7 @@ export const camAt = (_id: number, f: number): Cam => {
 };
 export const baseCam = camAt;
 /** how deep in the clouds the camera is (0..1): the sky closes in above y 14 */
-export const cloudAt = (f: number) => smooth((f - (T_DAY - 46)) / 18) * (1 - smooth((f - (T_DAY + 26)) / 18));
+export const cloudAt = (_f: number) => 0;
 /** motion blur from the camera's own rotation (px per frame on the 1080 x 1920 frame): the whooshes smear, settles stay sharp */
 const dirOf = (f: number) => { const c = camAt(0, f), d = [c.look[0] - c.pos[0], c.look[1] - c.pos[1], c.look[2] - c.pos[2]], L = Math.hypot(d[0], d[1], d[2]) || 1;
   return { yaw: Math.atan2(d[0], d[2]), pitch: Math.asin(d[1] / L), fov: c.fov, pos: c.pos, L }; };
