@@ -1,1 +1,1 @@
-story/film.js FuShort 20 story/mix.wav
+star/film.js StarShort 20 star/mix.flac
