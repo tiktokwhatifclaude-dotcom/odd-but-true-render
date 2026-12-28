@@ -1,2 +1,2 @@
-# the fake navy surgeon
+# the fake navy surgeon, three corrections
 demara/film.js NavySurgeon 20 demara/mix.wav
