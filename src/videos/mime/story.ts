@@ -55,8 +55,11 @@ export const SCENE_START = 0;
 export const SCENE_END = TOTAL;
 export const shotById = (id: number) => SHOTS.find((s) => s.id === id)!;
 export const shotAt = (f: number) => SHOTS.find((s) => f >= s.a && f < s.b) ?? SHOTS[SHOTS.length - 1];
-export const DISSOLVE = new Set([2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]);
-export const CONT = new Set<number>();
+// one moving camera on the street: each new moment is reached by a camera move, not a cut; a soft dissolve only to the office, back out, and into the golden evening
+export const DISSOLVE = new Set([8, 11, 23]);
+export const CONT = new Set([2, 3, 4, 5, 6, 7, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24]);
+// shots that share the same people and cars (no whip needed between them)
+const SAME = new Set(["6-7", "13-14", "15-16", "17-18"]);
 const DIS = 7;
 export const layersAt = (f: number): { id: number; alpha: number }[] => {
   const cur = shotAt(f), i = SHOTS.indexOf(cur);
@@ -184,9 +187,16 @@ const KEYS: Record<number, Key[]> = {
   24: one(24, (a, b) => mv(St, [11.6, 1.4, 1.2], [11.2, 1.35, 0.6], [9.0, 1.3, -1.6], [9.0, 1.3, -1.6], 38, 34, a, b)),
 };
 const push = (c: Cam, k: number): Cam => ({ ...c, pos: [c.pos[0] + (c.look[0] - c.pos[0]) * k, c.pos[1] + (c.look[1] - c.pos[1]) * k, c.pos[2] + (c.look[2] - c.pos[2]) * k] as V3, fov: c.fov * (1 - 0.35 * k) });
+// a camera move centred on the boundary: it starts in the last frames of one shot and lands in the first frames of the next
+const half = (i: number) => Math.max(4, Math.min(15, Math.floor((SHOTS[i - 1].b - SHOTS[i - 1].a) / 2), Math.floor((SHOTS[i].b - SHOTS[i].a) / 2)));
+const glideAcross = (i: number, f: number): Cam | null => {
+  const sh = SHOTS[i]; if (!sh || i === 0 || !CONT.has(sh.id)) return null;
+  const H = half(i); if (f < sh.a - H || f >= sh.a + H) return null;
+  const u = glide((f - (sh.a - H)) / (2 * H)); return mixC(run(KEYS[SHOTS[i - 1].id], f), run(KEYS[sh.id], f), u);
+};
 const run2 = (id: number, f: number): Cam => {
   const sh = shotById(id), i = SHOTS.indexOf(sh), next = SHOTS[i + 1];
-  let c = run(KEYS[id], f);
+  let c = glideAcross(i, f) ?? glideAcross(i + 1, f) ?? run(KEYS[id], f);
   if (next && DISSOLVE.has(next.id) && f >= next.a - 8) { const u = clamp01((f - (next.a - 8)) / (8 + DIS)); c = push(c, 0.3 * u * u); }
   if (DISSOLVE.has(id) && f < sh.a + 16) { const u = clamp01((f - sh.a) / 16); c = push(c, 0.25 * (1 - u) * (1 - u)); }
   return c;
@@ -194,7 +204,7 @@ const run2 = (id: number, f: number): Cam => {
 const nz = (f: number, s: number) => Math.sin(f * 2.1 + s) * 0.6 + Math.sin(f * 3.7 + s * 2.3) * 0.4;
 const HITS: [number, number][] = [[HONK, 0.4], [STOP, 0.5], [wf(74), 0.5]];
 const shake = (f: number) => { let a = 0; for (const [k, s] of HITS) if (f >= k && f < k + 12) a += s * Math.exp(-(f - k) / 3); return a; };
-export const WHIPS: [number, number][] = [];
+export const WHIPS: [number, number][] = SHOTS.flatMap((sh, i) => i > 0 && CONT.has(sh.id) && !SAME.has(SHOTS[i - 1].id + "-" + sh.id) ? [[sh.a - 4, 8] as [number, number]] : []);
 export const whipAt = (f: number) => { for (const [a, n] of WHIPS) if (f >= a && f < a + n) return Math.sin(Math.PI * (f - a + 0.5) / n); return 0; };
 export const baseCam = (id: number, f: number): Cam => run2(id, f);
 export const camAt = (id: number, f: number): Cam => {

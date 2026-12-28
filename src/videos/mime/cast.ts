@@ -380,7 +380,7 @@ export const stage = (id: number, t: number, f: number, cam: CamInfo, wi?: World
       break;
     }
     case 11: // the mimes on the corner, silent, white-faced
-      [[10.0, -7.4], [8.6, -7.5], [7.2, -7.3], [5.8, -7.5]].forEach(([x, z], k) => actor(30 + k, MIMES[k % 3], MK[k % 3], still(Sw(x, z)), k === 1 ? { pose: "cross" } : {}, [[0, EXS[k]]], { face: k % 2 ? camPt() : Sw(x - 2, 0) }));
+      [[10.6, -7.4], [9.3, -7.5], [8.0, -7.3], [6.8, -7.5]].forEach(([x, z], k) => actor(30 + k, MIMES[k % 3], MK[k % 3], still(Sw(x, z)), k === 1 ? { pose: "cross" } : {}, [[0, EXS[k]]], { face: k % 2 ? camPt() : Sw(x - 2, 0) }));
       break;
     case 12: { // the red car rolls onto the zebra; people waiting to cross
       redCarDriver([[0, "grumpy"], [STOP, "smug"]], { pose: "grip", poseK: 0.6 });
