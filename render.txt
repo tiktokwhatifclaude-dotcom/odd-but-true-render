@@ -1,1 +1,1 @@
-MimeShort 1646 16
+SwissShort 1495 20 0 1494 0.5

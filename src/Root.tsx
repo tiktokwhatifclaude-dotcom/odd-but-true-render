@@ -2,6 +2,7 @@ import React from "react";
 import { Composition } from "remotion";
 import { CowShort, COW_FRAMES } from "./videos/cow/Cow";
 import { MimeShort, MIME_FRAMES } from "./videos/mime/Mime";
+import { SwissShort, SWISS_FRAMES } from "./videos/swiss/Swiss";
 import { PlaneShort, PlaneSceneTest, PLANE_FRAMES, PLANE_TEST_FRAMES } from "./videos/plane/Plane";
 import { LightShort, LIGHT_FRAMES } from "./videos/light/Light";
 import { DeadShort, DEAD_FRAMES } from "./videos/dead/Dead";
@@ -15,6 +16,7 @@ export const Root: React.FC = () => (
   <>
     <Composition id="CowShort" component={CowShort} durationInFrames={COW_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="MimeShort" component={MimeShort} durationInFrames={MIME_FRAMES} fps={30} width={1080} height={1920} />
+    <Composition id="SwissShort" component={SwissShort} durationInFrames={SWISS_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="LawnShort" component={LawnShort} durationInFrames={LAWN_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="LawnScene" component={LawnSceneTest} durationInFrames={LAWN_TEST_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="BridgeShort" component={BridgeShort} durationInFrames={BRIDGE_FRAMES} fps={30} width={1080} height={1920} />
