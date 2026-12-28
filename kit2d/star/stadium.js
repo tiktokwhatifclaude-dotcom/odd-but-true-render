@@ -5,7 +5,7 @@ const S=(d,f,o={})=>shape(typeof d=='string'?P(d):d,{fill:f,shade:'rgba(40,14,60
 const lazy=f=>{let v;return()=>v||(v=f())};
 const SH=['#157a78','#157a78','#1c8f88','#1a6a6c','#ef8a3a','#ef8a3a','#f6ead2','#f6ead2','#e8c056','#4c5f8c'];
 // one supporter, about 100 units tall from the seat, all painted, r decides everything
-function fan(x,y,s,r){const c=L.ctx,sk=SKIN[['fair','olive','tan','brown','deep','tan'][r()*6|0]],hr=HAIR[['black','brown','black','auburn','grey','blond'][r()*6|0]],top=SH[r()*SH.length|0],up=r();c.save();c.translate(x,y);c.scale(s,s);
+function fan(x,y,s,r,PL){const c=L.ctx,sk=SKIN[['fair','olive','tan','brown','deep','tan'][r()*6|0]],hr=HAIR[['black','brown','black','auburn','grey','blond'][r()*6|0]],top=(PL||SH)[r()*(PL||SH).length|0],up=r();c.save();c.translate(x,y);c.scale(s,s);
  const arm=(k,hx,hy)=>{line(`M${k*22} -34 Q${k*36} ${(-34+hy)/2+4} ${hx} ${hy}`,'#24121c',13);line(`M${k*22} -34 Q${k*36} ${(-34+hy)/2+4} ${hx} ${hy}`,mix(top,'#1a0c2c',k>0?.3:.08),10);blob(hx,hy,0.1,0.1,'rgba(0,0,0,0)');c.fillStyle=sk[1];c.strokeStyle='#3a1c20';c.lineWidth=1.6;c.beginPath();c.arc(hx,hy-3,6.4,0,7);c.fill();c.stroke()};
  S('M-27 8 C-30 -30 -20 -44 0 -45 C20 -44 30 -30 27 8Z',grad(-26,-40,26,0,mix(top,'#fff0c8',.3),top,mix(top,'#1a0c2c',.42)),{ol:1.7,sx:7,sb:12,lx:2,lb:5,detail(){if(r()<.4)for(let i=-2;i<3;i++)line(`M${i*11} -46 V10`,'#fff3dc',3,.55);crease_(r)}});
  S('M-7 -52 h14 v12 q-7 6 -14 0Z',sk[2],{ol:1.2,sx:2,sb:4});
@@ -14,7 +14,7 @@ function fan(x,y,s,r){const c=L.ctx,sk=SKIN[['fair','olive','tan','brown','deep'
  if(r()<.45){S(`M${lk-6} -58 q6 -1 12 0 q-1 7 -6 7 q-5 0 -6 -7Z`,'#5a1a22',{ol:1,sx:0,sb:2,rim:null,lite:null})}else line(`M${lk-5} -57 q5 4 10 0`,'#6a2a2a',1.6);
  const hk=r();if(hk<.2)S('M-20 -78 C-20 -100 20 -100 20 -78 Q0 -84 -20 -78Z M-4 -81 q18 -4 30 5 q-14 2 -28 -1Z',mix(top,'#fff0c8',.1),{ol:1.6,sx:4,sb:7});else if(hk<.23)S('M-32 -80 C-26 -86 -20 -84 -17 -84 C-16 -102 16 -102 17 -84 C22 -84 28 -86 32 -80 C20 -72 -20 -72 -32 -80Z','#e8cf98',{ol:1.6,sx:4,sb:7});else{S(`M-20 -66 C-24 -100 24 -100 20 -66 C17 -76 14 -81 8 -83 C-2 -80 -12 -82 -20 -66Z`,grad(-20,-96,20,-66,hr[3],hr[1],hr[0]),{ol:1.6,sx:4,sb:7,detail(){for(let i=0;i<12;i++)line(`M${-16+i*3} -96 q-2 14 -3 26`,hr[i%2?0:2],1,.5)}})}
  if(up<.22){arm(-1,-26,-84-r()*14);arm(1,28,-86-r()*14)}else if(up<.36)arm(1,30,-92);else if(up<.5){// scarf held out
-  const k=r()<.5?['#157a78','#ef8a3a']:['#ef8a3a','#fff3dc'];arm(-1,-34,-66);arm(1,34,-66);c.save();for(let i=0;i<8;i++)S(`M${-40+i*10} ${-66+Math.sin(i/7*3.14)*9} h10 v13 h-10Z`,k[i%2],{ol:1.1,sx:1,sb:3,lx:1,lb:2,rim:null});c.restore()}
+  const k=PL?[PL[0],'#fff3dc']:r()<.5?['#157a78','#ef8a3a']:['#ef8a3a','#fff3dc'];arm(-1,-34,-66);arm(1,34,-66);c.save();for(let i=0;i<8;i++)S(`M${-40+i*10} ${-66+Math.sin(i/7*3.14)*9} h10 v13 h-10Z`,k[i%2],{ol:1.1,sx:1,sb:3,lx:1,lb:2,rim:null});c.restore()}
  c.restore()}
 const crease_=r=>{for(let i=0;i<3;i++){const x=(r()-.5)*36;strand(x,-6,x+3,-16,x+6,-28,2,'#1c0a2c',.3)}};
 // REAL MEASURES. Everything on the ground is placed in metres and seen by one camera: eye 1.45 m up, looking straight at the goal.

@@ -1,6 +1,6 @@
 # voice + sound effects made from scratch (no music): python3 star/audio.py narr.wav hook.wav out.wav [music.mp3]
 import numpy as np,subprocess,sys,wave
-R=48000;D=51.85;n=int(R*D);rng=np.random.default_rng(5)
+import os;MUS=float(os.environ.get("MUS","1"));R=48000;D=51.85;n=int(R*D);rng=np.random.default_rng(5)
 def load(f):
     return np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',f,'-ac','1','-ar',str(R),'-f','f32le','-'],capture_output=True,check=True).stdout,np.float32).copy()
 def fft_band(x,lo,hi):
@@ -111,7 +111,7 @@ put(49.6,claps(2.25,.07));put(50.0,ting(2093,.05))
 v=load(sys.argv[1]);v=np.pad(v,(0,max(0,n-len(v))))[:n]
 m=v+fx
 if len(sys.argv)>4:
-    b=load(sys.argv[4]);b=np.pad(b,(0,max(0,n-len(b))))[:n];w=int(R*.05);e=np.sqrt(np.convolve(v*v,np.ones(w)/w,'same'));duck=1/(1+7*np.convolve(e,np.ones(int(R*.25))/int(R*.25),'same'));b*=duck*.30/max(1e-6,np.sqrt((b*b).mean()))*.18*3;m=m+b
+    b=load(sys.argv[4]);b=np.pad(b,(0,max(0,n-len(b))))[:n];w=int(R*.05);e=np.sqrt(np.convolve(v*v,np.ones(w)/w,'same'));duck=1/(1+7*np.convolve(e,np.ones(int(R*.25))/int(R*.25),'same'));b*=duck*.30*MUS/max(1e-6,np.sqrt((b*b).mean()))*.18*3;m=m+b
 fade=np.minimum(1,(D-tt)/.06);m=np.tanh(m*fade*1.02)*.97;m/=max(1,np.abs(m).max()/.97)
 w=wave.open(sys.argv[3],'wb');w.setnchannels(1);w.setsampwidth(2);w.setframerate(R);w.writeframes((m*32767).astype('<i2').tobytes());w.close()
 rms=lambda x:20*np.log10(np.sqrt((x*x).mean())+1e-9);print('voice',round(rms(v),1),'fx',round(rms(fx),1),'dB  peak',round(float(np.abs(m).max()),2))

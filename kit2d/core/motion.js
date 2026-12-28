@@ -40,4 +40,7 @@ const SIDE={lean:0,bend:0,yaw:1.1,bodyTurn:0,headRot:0,turn:1.15,up:0,look:[.4,0
 const talk=(env,t)=>{const i=t*60,g=j=>env[cl(Math.round(j),0,env.length-1)]||0;return cl((g(i-1)+2*g(i)+2*g(i+1)+g(i+2))/6)};
 // talking without audio, for tests
 const chatter=(t,a,b,seed=1)=>t<a||t>b?0:sm(cl((t-a)/.08))*sm(cl((b-t)/.1))*cl(.38+.42*Math.sin(t*23+seed)*Math.sin(t*9.1+seed*2)+.2*Math.sin(t*37));
-module.exports={runSide,walkSide,dribble,SIDE,RS,WS,act,blend,settle,blink,alive,drift,follow,vel,walk,talk,chatter,REST,kf,hk,sm,lerp,cl};
+// skating: glide on one blade, push off to the back with the other, bring it home low over the ice
+const SKATE=[[0,112,0,0],[.16,100,0,0],[.34,52,0,0],[.48,-50,0,.08],[.58,-176,-8,.42],[.66,-212,-46,.66],[.78,-120,-64,.42],[.9,36,-26,.06]];
+function skateSide(ph,k=1){const a=loop(SKATE,ph),b=loop(SKATE,ph+.5),w=Math.sin((ph+.1)*6.283);return{footL:[a[0]*k,a[1]*k,1,a[2]*k],footR:[b[0]*k+10,b[1]*k,1,b[2]*k],kneeL:-1,kneeR:-1,hipY:lerp(24,82,k)+7*Math.cos(12.566*ph),lean:.06+.13*k,bend:.16+.36*k+.03*Math.sin(12.566*ph),yaw:1.0+.13*w,turn:1.1,sway:-.5*k+.2*Math.sin(12.566*ph),headRot:-.28*k,st:[66,-566,372+16*w,-10],g:[.08,.35]}}
+module.exports={skateSide,runSide,walkSide,dribble,SIDE,RS,WS,act,blend,settle,blink,alive,drift,follow,vel,walk,talk,chatter,REST,kf,hk,sm,lerp,cl};

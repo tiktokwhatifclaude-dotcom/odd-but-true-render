@@ -1,2 +1,2 @@
-# v2 bodies
-star/film.js StarShort 20 star/mix.flac
+# hockey v1
+hockey/film.js HockeyShort 20 hockey/mix.flac
