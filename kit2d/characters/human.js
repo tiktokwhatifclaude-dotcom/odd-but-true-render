@@ -121,7 +121,7 @@ function head(ch,o){const c=C(),p=ch.skinP,h=ch.hairP,T=cl(o.turn,-1,1),f=T*15,u
   if(ch.freckles){const r=rng(8);for(let i=0;i<30;i++){c.fillStyle=mixA(p[3],.32);c.beginPath();c.arc((r()<.5?-1:1)*(12+r()*34)*W+f,20+r()*20+uy,.8+r()*.5,0,7);c.fill()}}
   const ag=ch.age||0;if(ag>.2)for(const k of[0,1])line(`M${-30+f} ${-68-k*11+uy} q30 ${-5} 60 0`,p[3],1.1,.35*ag)
   if(ch.jowl){c.save();c.globalAlpha*=ch.jowl;blob(f*.8,72+jaw,82*W,42,'rgba(74,84,110,.62)');c.restore();for(const s of[-1,1])crease(f*1.2+s*26,34+uy,f*1.2+s*37,46+uy,f*1.2+s*36,62+uy,1.5,.32)}beard(ch.beard,h,T,jaw)}}));
- const ey=1+uy,E=34.5*W;for(const s of[-1,1]){const k=1-cl(s*T,-.2,1)*.24;eye(s*E+f*1.35,ey,(ch.eyeW||20.5),(ch.eyeH||10.6),s*k,{skin:p,open:o.open,look:[o.look[0]*s,o.look[1]].map((v,i)=>i?v:v),iris:ch.irisP,lash:ch.lash,tilt:-.05,age:ch.age});}
+ const ey=1+uy,E=34.5*W;for(const s of[-1,1]){const k=1-cl(s*T,-.2,1)*.24;eye(s*E+f*1.35,ey,(ch.eyeW||20.5),(ch.eyeH||10.6),s*k,{skin:p,open:o.open*(s>0?1-(o.wink||0):1),look:[o.look[0]*s,o.look[1]].map((v,i)=>i?v:v),iris:ch.irisP,lash:ch.lash,tilt:-.05,age:ch.age});}
  for(const s of[-1,1]){const k=1-cl(s*T,-.2,1)*.24;brow(s*(E+1)+f*1.35,-27+uy*1.05,s*k,{hair:h,lift:o.brow+(s>0?o.browR||0:0),ang:o.anger,th:ch.browT,seed:60})}
  if(o.anger>.35)for(const s of[-1,1])crease(f*1.4+s*5,-34+uy,f*1.4+s*3.4,-27+uy,f*1.4+s*5.5,-19+uy,1.2,.6*o.anger);
  // nose: only the tip and wing are drawn, the bridge is a soft shadow

@@ -31,7 +31,7 @@ jobs:
       - run: |
           which ffmpeg || for i in 1 2 3 4; do sudo timeout 60 apt-get update -qq; sudo timeout 90 apt-get install -y -qq ffmpeg && break; sudo dpkg --configure -a; done; ffmpeg -version | head -1
       - run: cd kit2d && npm install --no-audit --no-fund
-      - run: cd kit2d && PRESET=medium CRF=15 PIECE=${{ matrix.i }}/${{ needs.plan.outputs.n }} node tools/render.js ${{ needs.plan.outputs.scene }} p$(printf %02d ${{ matrix.i }}).mp4
+      - run: cd kit2d && PRESET=medium CRF=17 PIECE=${{ matrix.i }}/${{ needs.plan.outputs.n }} node tools/render.js ${{ needs.plan.outputs.scene }} p$(printf %02d ${{ matrix.i }}).mp4
       - uses: actions/upload-artifact@v4
         with: { name: "p-${{ matrix.i }}", path: "kit2d/p*.mp4", retention-days: 2 }
   join:

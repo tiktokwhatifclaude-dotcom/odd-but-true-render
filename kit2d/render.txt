@@ -1,2 +1,2 @@
-# the captain of kopenick, first full pass
+# the captain of kopenick, three corrections
 kopenick/film.js Kopenick 20 kopenick/mix.wav
