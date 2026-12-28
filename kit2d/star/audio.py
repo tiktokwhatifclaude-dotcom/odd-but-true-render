@@ -80,7 +80,10 @@ def murmur(d,g=.05,f0=150):
     return g*fft_band(o,250,1100)
 # steps and ball in the hook
 for t in np.arange(.05,1.2,.21): put(t,step(.06))
-put(1.75,rustle(1.6,.022));put(4.66,shutter());put(5.2,shutter(.13));put(5.74,shutter(.13));put(6.05,shutter())
+for t in np.arange(1.5,2.75,.13): put(t,step(.075))
+for t in(1.62,2.1,2.58): put(t,kick(.09))
+for t in(14.35,14.62,15.05,15.3): put(t,kick(.05))
+put(4.66,shutter());put(5.2,shutter(.13));put(5.74,shutter(.13));put(6.05,shutter())
 for t in[3.36,4.58,7.68,12.45,14.1,20.82,30.98,47.5]: put(t-.21,whoosh())
 for t in[6.28,9.28,15.55,24.6,26.38,37.55,44.05,45.62]: put(t-.25,whoosh(.55,.05))
 for t in np.arange(3.45,4.5,.24): put(t,step(.05))
