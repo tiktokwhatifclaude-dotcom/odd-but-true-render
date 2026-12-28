@@ -1,0 +1,1 @@
+{"name":"odd-but-true-animation-kit","version":"2.0.0","private":true,"description":"Painted 2D animation kit, 1080x1920 at 60 fps","scripts":{"still":"node tools/still.js scenes/demo.js 0.3,2.1,4.0,6.3 sheet.jpg","demo":"node tools/render.js scenes/demo.js demo.mp4","cast":"node tools/cast-sheet.js cast.jpg"},"dependencies":{"@napi-rs/canvas":"1.2.1"}}

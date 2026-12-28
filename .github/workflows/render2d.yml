@@ -1,0 +1,54 @@
+name: render2d
+# Painted 2D films (kit2d). kit2d/render.txt: "<scene file> <name> <pieces> <audio file>"
+on:
+  push:
+    paths: ["kit2d/render.txt"]
+permissions:
+  contents: write
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { scene: "${{ steps.p.outputs.scene }}", name: "${{ steps.p.outputs.name }}", n: "${{ steps.p.outputs.n }}", audio: "${{ steps.p.outputs.audio }}", list: "${{ steps.p.outputs.list }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: kit2d/render.txt, sparse-checkout-cone-mode: false }
+      - id: p
+        run: |
+          read S N K A < <(grep -v '^#' kit2d/render.txt | grep -v '^\s*$' | head -1)
+          { echo "scene=$S"; echo "name=$N"; echo "n=$K"; echo "audio=$A"; echo "list=$(python3 -c "import json;print(json.dumps(list(range($K))))")"; } >> $GITHUB_OUTPUT
+  piece:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: { i: "${{ fromJson(needs.plan.outputs.list) }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: kit2d }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: cd kit2d && npm install --no-audit --no-fund
+      - run: cd kit2d && PRESET=medium CRF=15 PIECE=${{ matrix.i }}/${{ needs.plan.outputs.n }} node tools/render.js ${{ needs.plan.outputs.scene }} p$(printf %02d ${{ matrix.i }}).mp4
+      - uses: actions/upload-artifact@v4
+        with: { name: "p-${{ matrix.i }}", path: "kit2d/p*.mp4", retention-days: 2 }
+  join:
+    needs: [plan, piece]
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: "${{ github.token }}", NAME: "${{ needs.plan.outputs.name }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: kit2d }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - uses: actions/download-artifact@v4
+        with: { pattern: "p-*", merge-multiple: true, path: parts }
+      - run: |
+          for f in $(ls parts/*.mp4 | sort); do echo "file '$PWD/$f'"; done > l.txt; cat l.txt
+          mkdir pub; ffmpeg -v error -y -f concat -safe 0 -i l.txt -i kit2d/${{ needs.plan.outputs.audio }} -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -movflags +faststart pub/$NAME.mp4; ls -la pub
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ needs.plan.outputs.name }}-video", path: pub/*.mp4 }
+      - run: |
+          cd pub; if [ $(stat -c%s $NAME.mp4) -gt 95000000 ]; then split -b 90m -d $NAME.mp4 $NAME.mp4.part && rm $NAME.mp4; fi
+          git init -q && git add . && git -c user.name=render-bot -c user.email=render-bot@users.noreply.github.com commit -qm "$NAME"
+          git push -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/render-$NAME
