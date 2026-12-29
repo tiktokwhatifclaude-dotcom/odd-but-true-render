@@ -1,2 +1,1 @@
-# shed v3 new hill town
-shed/film.js ShedShort 20 shed/mix.flac
+race/film.js RaceShort 20 race/mix.flac

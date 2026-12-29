@@ -106,7 +106,7 @@ t=T(1.45);put(41.9,(.030*np.sin(2*np.pi*100*t)+.018*np.sin(2*np.pi*200*t)+.012*f
 for i in range(5): put(42.95+i*.12,tick(.02,2600))
 # Q the DJ covers it
 def beat(g=.10): return kick(g)
-for i in range(6): put(44.1+i*.484,beat(.11));put(44.34+i*.484,tick(.03,5200))
+for i in range(6): put(44.34+i*.484,tick(.03,5200))
 for t,f in((45.18,2093),(45.62,2349),(46.32,2093)): put(t,ding(.26,f));put(t+.01,ding(.12,f*1.5))
 # R hen
 for i,t in enumerate([46.95,47.1,47.28,47.6,47.75,48.05,48.2,48.42]): put(t,cluck(.24,560+40*(i%3),i,i%3==1))
