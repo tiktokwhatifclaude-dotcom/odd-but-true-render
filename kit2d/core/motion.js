@@ -3,7 +3,7 @@ const {cl,lerp,sm,rng,kf,hk}=require('./lib');const {HAND}=require('../character
 const isN=v=>typeof v=='number',num=(a,b,u)=>a+(b-a)*u;
 // deep blend of two poses (numbers, arrays, objects). Hand names morph finger by finger.
 function blend(a,b,u){if(b===undefined)return a;if(a===undefined)return b;if(isN(a)&&isN(b))return num(a,b,u);if(typeof a=='string'&&HAND[a]&&typeof b=='string'&&HAND[b])return a==b?a:blend(HAND[a],HAND[b],u);if(typeof a=='string'&&HAND[a]&&typeof b=='object')return blend(HAND[a],b,u);if(typeof b=='string'&&HAND[b]&&a&&typeof a=='object')return blend(a,HAND[b],u);
- if(Array.isArray(a)&&Array.isArray(b))return a.map((v,i)=>blend(v,b[i],u));if(a&&b&&typeof a=='object'&&typeof b=='object'){const o={};for(const k of new Set([...Object.keys(a),...Object.keys(b)]))o[k]=blend(a[k],b[k],u);return o}return u<.5?a:b}
+ if(Array.isArray(a)&&Array.isArray(b))return a.map((v,i)=>blend(v,b[i],u));if(a&&b&&typeof a=='object'&&typeof b=='object'){const o={};for(const k of new Set([...Object.keys(a),...Object.keys(b)]))o[k]=blend(a[k],b[k],u);if(a.to&&b.to&&(a.b!=null||b.b!=null)){const wa=a.bw??(a.b==null?0:1),wb=b.bw??(b.b==null?0:1);o.b=a.b==null?b.b:b.b==null?a.b:num(a.b,b.b,u);o.bw=num(wa,wb,u)}return o}return u<.5?a:b}
 // ease with a small overshoot that settles: weight, not a machine
 const settle=(u,amt=.06)=>{if(u<=0)return 0;const e=sm(Math.min(1,u));return e+(u>.55?amt*Math.sin((u-.55)*5.2)*Math.exp(-(u-.55)*3.4)*sm((u-.55)/.3):0)};
 // overlapping action: eyes go first, then the head, then the body, then the hands

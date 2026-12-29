@@ -1,2 +1,2 @@
-# the castaway king
-castaway/film.js Castaway 20 castaway/mix.wav
+# the castaway king, corrections
+castaway/film.js Castaway2 20 castaway/mix.wav
