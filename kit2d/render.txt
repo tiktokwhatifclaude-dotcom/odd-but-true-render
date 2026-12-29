@@ -1,2 +1,2 @@
-# the captain of kopenick, three corrections
-kopenick/film.js Kopenick 20 kopenick/mix.wav
+# the castaway king
+castaway/film.js Castaway 20 castaway/mix.wav

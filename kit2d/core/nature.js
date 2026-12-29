@@ -61,7 +61,7 @@ function foliage(x,y,rx,ry,o){const main=C(),M=main.getTransform(),SC_=K.scratch
 // thousands of blades, sorted far to near, lit by patches of sun
 const sunPatch=(x,y,sd=31)=>ss(.36,.64,fbm(x/210,y/85,4,sd));
 function grass(W,yTop,yBot,o={}){const c=C(),r=rng(o.seed||4),pal=o.pal||PAL.summer.grass,n=o.n||26000,top=typeof yTop=='function'?yTop:()=>yTop;
- {const p=new Path2D();p.moveTo(-5,yBot+5);for(let x=-5;x<=W+10;x+=10)p.lineTo(x,top(x)+(o.under??6));p.lineTo(W+10,yBot+5);p.closePath();c.fillStyle=ramp(pal,.17);c.fill(p)}
+ if(o.base!==0){const p=new Path2D();p.moveTo(-5,yBot+5);for(let x=-5;x<=W+10;x+=10)p.lineTo(x,top(x)+(o.under??6));p.lineTo(W+10,yBot+5);p.closePath();c.fillStyle=ramp(pal,.17);c.fill(p)}
  const X=new Float32Array(n),D=new Float32Array(n);for(let i=0;i<n;i++)D[i]=Math.pow(r(),o.near||.92);D.sort();for(let i=0;i<n;i++){const x=X[i]=-20+r()*(W+40),y0=top(x),y=lerp(y0,yBot+30,D[i]),d=D[i],l=lerp(o.h0||15,o.h1||62,d)*(.55+r()*.75);if(o.skip&&o.skip(x,y))continue;const s=(o.light||sunPatch)(x,y);const lean=(noise(x/70,y/40,18)-.5)*1.6+(r()-.5)*.7,b=lean*l*.62;const t=.1+s*.46+(r()-.5)*.26+(1-d)*.1;const w=lerp(1.1,3,d)*(.7+r()*.6);
   c.fillStyle=ramp(pal,t);c.beginPath();c.moveTo(x-w,y);c.quadraticCurveTo(x+b*.25-w*.6,y-l*.6,x+b,y-l);c.quadraticCurveTo(x+b*.25+w*.6,y-l*.55,x+w,y);c.fill()}}
 const o2=r=>r>0?['#5a2a7a','#9a56b4','#dda2dc']:['#8a2a5c','#cf5f94','#ffc0d6'];
