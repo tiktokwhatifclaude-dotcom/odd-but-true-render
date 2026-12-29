@@ -106,6 +106,28 @@ function headSide(ch,o){const c=C(),p=ch.skinP,h=ch.hairP,r=rng(12),m=(o.mouth||
  c.save();c.translate(-22,8);shape(P('M-8 -26 C6 -36 22 -26 20 -8 C19 4 10 8 8 20 C4 30 -8 28 -10 18 C-6 6 -16 -10 -8 -26Z'),sk(p,{fill:grad(-10,-30,18,24,p[0],p[1],p[2]),ol:1.7,sx:3,sb:7,rim:null,detail(){line('M-3 -18 C6 -26 15 -18 12 -8 C10 0 3 0 3 10',p[3],1.5,.6);blob(3,-4,5,8,mixA(p[3],.4))}}));c.restore();
  if(ch.bandC){shape(P('M73 -72 C40 -96 -40 -92 -92 -58 L-94 -36 C-44 -68 36 -72 72 -50Z'),{fill:grad(-90,-80,70,-40,mix(ch.bandC,'#6a4a5a',.25),ch.bandC,'#ffffff'),ol:2,olc:INK,shade:'rgba(60,20,60,.35)',sx:4,sy:-6,sb:10,rim:null})}
  c.restore()}
+// real sweat, painted on the skin (o.sweat={k:0..1,g:seconds}): wet shine, tiny clear beads, and a few drops that stick, slide, leave a wet track and fall from the chin
+const hwF=y=>y<14?.93:y<54?lerp(.93,.84,(y-14)/40):y<76?lerp(.84,.66,(y-54)/22):lerp(.66,.30,cl((y-76)/16));
+function bead(x,y,r,a=1,st=1){const c=C();c.save();c.globalAlpha*=a;c.translate(x,y);
+ c.save();c.globalCompositeOperation='multiply';blob(r*.25,r*.75*st,r*1.25,r*1.2*st,'rgba(150,74,60,.55)');c.restore();
+ const e=new Path2D();e.moveTo(0,-r*1.15*st);e.bezierCurveTo(r*.75,-r*.6*st,r,r*.1,r*.92,r*.45);e.bezierCurveTo(r*.7,r*1.15,-r*.7,r*1.15,-r*.92,r*.45);e.bezierCurveTo(-r,r*.1,-r*.75,-r*.6*st,0,-r*1.15*st);
+ const q=c.createLinearGradient(-r*.5,-r,r*.5,r);q.addColorStop(0,'rgba(140,72,54,.34)');q.addColorStop(.5,'rgba(255,226,200,.20)');q.addColorStop(1,'rgba(255,248,236,.80)');c.fillStyle=q;c.fill(e);
+ if(r>2.4){c.strokeStyle='rgba(120,56,48,.30)';c.lineWidth=.55;c.stroke(e)}
+ c.fillStyle='rgba(255,255,255,.96)';c.beginPath();c.ellipse(-r*.32,-r*.28,r*.27,r*.38,.5,0,7);c.fill();c.restore()}
+function sweatFace(ch,o,face,G){const c=C(),{f,W,uy,jaw}=G,k=cl(o.sweat.k),g=o.sweat.g,w=79*W,sd=o.sweat.s||1,r=rng(sd*37+5),bald=ch.hair=='bald',top=bald?-92:-48;if(k<=.01)return;
+ c.save();c.clip(face);
+ c.save();c.globalCompositeOperation='screen';const sh=(x,y,a,b,al)=>blob(x,y,a,b,`rgba(255,236,206,${al*k})`);sh(f*1.3-14,bald?-62:-44,34,bald?16:7,.55);for(const q of[-1,1])sh(q*46*W+f*1.2,19+uy,13,7,q<0?.62:.42);sh(f*1.95-2,24+uy,4.5,10,.6);sh(f*.9-4,80+jaw,13,5,.5);sh(-w*.86+f*.3,-12,5,26,.4);c.restore();
+ // small beads that stay: forehead, temples, cheeks, upper lip, chin
+ const n=bald?46:34;for(let i=0;i<n;i++){const z=r(),u=r(),v=r(),R=1.4+r()*r()*3.2,q=r()<.5?-1:1;let x,y;if(z<.42){x=(u*2-1)*w*.78+f*1.1;y=lerp(top,-37,v)+uy}else if(z<.72){y=lerp(-34,58,v);x=q*hwF(y)*w*lerp(.80,.96,u)+f*.4}else if(z<.88){x=q*lerp(34,56,u)*W+f*1.2;y=lerp(18,42,v)+uy}else if(z<.94){x=f*1.5+(u*2-1)*17;y=43+uy+v*2}else{x=f+(u*2-1)*20;y=79+jaw+v*7}
+  const on=cl(k*1.5-i/n*.5);if(!ch.beard||y<38||ch.beard=='moustache')bead(x,y,R,on*.95)}
+ // drops that slide in little jumps
+ const lanes=[[-.66,bald?-70:-44,2.3,0],[.70,-34,2.9,.45],[-.70,6,2.6,.7],[-.80,-20,3.1,.3],[.66,8,2.4,.1]];lanes.forEach(([u,y0,per,ph],i)=>{const t0=(g/per+ph+sd*.31)%1,st=t=>{const m=t*4,a=Math.floor(m),b=m-a;return(a+cl((b-.45)/.55)**1.6)/4},y1=90+jaw,y=lerp(y0,y1,st(t0)),X=Y=>{const q=Math.min(Math.abs(u),1)*hwF(Y)*w/.93;return Math.sign(u)*q+f*lerp(.4,.8,cl(Y/90))+1.6*Math.sin(Y*.13+i)},a=k*cl(t0/.06)*cl((1-t0)/.04);
+  const tr=new Path2D(),yt=Math.max(y0,y-46);for(let j=0;j<=12;j++){const Y=lerp(yt,y,j/12);j?tr.lineTo(X(Y),Y):tr.moveTo(X(Y),Y)}const gr=(c0,al)=>{const q=c.createLinearGradient(0,yt,0,y);q.addColorStop(0,`rgba(${c0},0)`);q.addColorStop(1,`rgba(${c0},${al*a})`);return q};c.lineCap='round';c.save();c.translate(1.3,.6);c.strokeStyle=gr('140,66,52',.30);c.lineWidth=5;c.stroke(tr);c.restore();c.strokeStyle=gr('255,244,226',.55);c.lineWidth=3;c.stroke(tr);bead(X(y),y,i%2?5:6,a,1.3)});
+ c.restore();
+ // one falls from the chin
+ const t=(g*.8+sd*.37)%1,yc=93+jaw,xc=f*.8;if(t<.55)bead(xc,yc-1,5.6*(t/.55),k,1.1+.5*(t/.55));else{const u=(t-.55)/.45;bead(xc-o.headRot*150*u*u,yc+150*u*u+3,5.2,k*cl((1-u)/.3),1.35)}}
+// damp patches in the shirt: under the collar, under the arm, down the spine
+function sweatShirt(ch,o,XX,lx,rx){const k=cl(o.sweat.k),c=C(),r=rng(19),col=a=>`rgba(116,92,112,${a*k})`;c.save();c.globalCompositeOperation='multiply';for(let i=0;i<26;i++){const v=r(),y=lerp(-800,-706,v),w=lerp(36,7,v);blob(XX(y)+(r()*2-1)*w,y,15-6*v,17-5*v,col(.15))}for(let i=0;i<12;i++){const v=r();blob(lx(-744+v*56)+5+r()*13,-744+v*56,12,15,col(.17));blob(rx(-744+v*56)-5-r()*13,-744+v*56,12,15,col(.17))}c.restore()}
 function head(ch,o){if(o.side)return headSide(ch,o);const c=C(),p=ch.skinP,h=ch.hairP,T=cl(o.turn,-1.7,1.7),PF=Math.max(0,Math.abs(T)-1)/.7,f=T*15,up=o.up||0,uy=-up*9,sw=o.sway||0,jaw=o.mouth*11,W=ch.faceW||1,J=ch.jaw||1;c.save();c.scale(ch.headS||.88,ch.headS||.88);
  if(!o._backDone){c.save();c.scale(W,1);hairBack(ch.hair,h,T,sw);c.restore()}
  for(const s of[-1,1]){if(s*T>.42)continue;const ex=s*74*W-T*9*(PF?0:1)-s*PF*46,k=1-cl(s*T,0,1)*.6;c.save();c.translate(ex-s*-4,6+uy*-.5);c.scale(s*k,1);shape(P('M-6 -20 C2 -34 20 -32 20 -14 C20 0 14 6 12 16 C10 26 -2 26 -5 16Z'),sk(p,{fill:grad(0,-30,18,24,p[0],p[1],p[2]),ol:1.6,sx:3,sb:6,rim:null,detail(){line('M-1 -16 C4 -26 14 -24 13 -12 C12 -4 6 -4 6 4 C6 10 2 12 0 10',p[3],1.2,.6);blob(3,-4,5,8,mixA(p[3],.4))}}));c.restore()}
@@ -128,6 +150,7 @@ function head(ch,o){if(o.side)return headSide(ch,o);const c=C(),p=ch.skinP,h=ch.
   shape(bp,{fill:grad(fx-wd,40,fx+wd,140,h[2],h[1],h[0]),shade:mixA(h[0],.7),lite:mixA(h[3],.5),rim:null,ol:0,sx:14,sb:22});
   for(const[col,w2,k,n]of[[h[0],4.6,1.1,110],[h[1],3.4,1.04,130],[h[2],2.4,.98,150],[h[3],1.3,.84,90]])for(let i=0;i<n;i++){const u=(r()*2-1)*.99,v=r(),x=fx+u*wd,y=root(u)-10+v*len(u)*.45,L1=len(u)*k*(.62+r()*.34);const cu=Math.sin(r()*6)*5;strand(x,y,x*.96+fx*.04+cu,y+L1*.5,lerp(x,fx,.26*(1-Math.abs(u)))+sw2*(1-Math.abs(u))+cu*.4,Math.min(y+L1,root(u)+len(u)*k),w2,col,.92)}
   for(const s of[-1,1])for(const[col,w2]of[[h[0],6],[h[1],4.4],[h[2],2.6],[h[3],1.2]])for(let i=0;i<22;i++){const u=i/21,x=f*1.5+s*(2+u*19);strand(x,41+u*4,x+s*17,52+u*4,f*1.5+s*(43+r()*7),42-r()*9,w2,col,.95)}}
+ if(o.sweat)sweatFace(ch,o,face,{f,W,uy,jaw});
  c.save();c.scale(W,1);hairFront(ch.hat?'none':ch.hair,h,T,sw,ch.seed);c.restore();
  if(ch.hat){if(ch.hair!='bald'){const r=rng(19);for(const s of[-1,1])for(let i=0;i<16;i++){const u=i/15;const x=s*(80-u*2)*W;lock([x-s*10,-66],[x-s*(2+r()*5),lerp(-46,-16,r())+(ch.hair=='bob'||ch.hair=='long'?70:0)],x+s*3,-36,6,h,r,s<0?.25:.1,5)}for(let i=0;i<12;i++){const x=lerp(-58,60,i/11);lock([x*.96,-74],[x*1.05+f*.4,-46+(r()-.5)*8],x*1.05,-60,7,h,r,.2*(1-i/12)+.08,5)}}c.save();c.rotate(o.hatRot||0);hat(ch.hat,ch.hatCol||'#7c6840',T,o.sway);c.restore();c.save();c.globalCompositeOperation='multiply';blob(f,-46,78,12,'rgba(110,50,70,.45)');c.restore()}
  if(ch.wear)ch.wear({T,f,W,uy,o,jaw}); // glasses, blindfold, headphones: painted over the finished head
@@ -224,6 +247,7 @@ function torsoY(ch,o,t){const O=ch.outfit,q=colr(O.top),c=C(),Y=-806,bot=-440,{r
   if(O.stripes)for(let i=-6;i<=6;i++){const th=i*.5,v=vis(th);if(v<.03)continue;const w=11.5*B*Math.max(.12,v);const L1=[],R1=[];for(let j=0;j<=12;j++){const y=lerp(Y-4,bot+16,j/12);L1.push([X(th,y)-w,y]);R1.push([X(th,y)+w,y])}const z=new Path2D();L1.forEach((e,j)=>j?z.lineTo(...e):z.moveTo(...e));R1.reverse().forEach(e=>z.lineTo(...e));z.closePath();shape(z,cloth({fill:O.stripes,ol:0,rim:null,lite:null,sx:3,sb:8}))}
   if(O.jersey){const y=-702,w=62,v=d=>`M${lt(y)-30} ${y+d-6} Q${sx(y)} ${y+d+sag*2} ${rt(y)+30} ${y+d-6}`;shape(P(`${v(0)} L${rt(y)+30} ${y+w-6} Q${sx(y)} ${y+w+sag*2} ${lt(y)-30} ${y+w-6}Z`),cloth({fill:grad(lt(y),y,rt(y),y,...colr(O.trim)),ol:0,rim:null,sx:18,sb:30}));for(const d of[-7,w+7])line(v(d),'#fff3dc',4.5,.95)}
   for(const th of[-1.57,-.75,.75])vline(th,Y+40,bot+10,v=>{line(v,'#1a0a22',1.6,.32);c.save();c.translate(-1.7,0);line(v,'#fff0c8',1,.3);c.restore()});
+  if(o.sweat)sweatShirt(ch,o,y=>X(0,y),lt,rt);
   // cloth gathers where he bends
   const bk=o.bend||0;for(let i=0;i<4;i++){const y=-618+i*19;crease(rt(y)-1,y,rt(y)-24,y+9,rt(y)-46+i*5,y+3,2,.32+bk*.3);crease(lt(y)+1,y,lt(y)+20,y+9,lt(y)+40-i*4,y+4,2,.34)}for(let i=0;i<5;i++){const u=i/4,x=lerp(lt(-450),rt(-450),.12+u*.76);crease(x,bot+4,x+3,bot-18,x+8,bot-36-(i%3)*9,2,.3)}
   if(O.hockey){for(const[y,col]of[[-520,O.trim],[-502,O.band],[-484,O.trim]]){const v=`M${lt(y)-20} ${y-5} Q${sx(y)} ${y+sag*2} ${rt(y)+20} ${y-5}`;line(v,col,19)}const e=X(0,-672),v=vis(0);if(v>.12&&O.emblem){c.save();c.translate(e,-672);c.scale(v,1);O.emblem();c.restore()}if(vis(0)>.2)for(let i=0;i<3;i++){const y=Y+22+i*17,x=X(0,y);line(`M${x-9*vis(0)} ${y} l${18*vis(0)} 9 M${x+9*vis(0)} ${y} l${-18*vis(0)} 9`,'#fff6e4',2.8)}}
