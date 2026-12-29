@@ -1,2 +1,2 @@
-# race v2 real sweat, memory cleaned after each frame
-race/film.js RaceShort 20 race/mix.flac
+# scene name pieces audio
+chimp/film.js ChimpShort 20 chimp/mix.flac

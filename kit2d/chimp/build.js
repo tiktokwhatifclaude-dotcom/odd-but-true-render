@@ -1,0 +1,2 @@
+// node --expose-gc chimp/build.js zoo   -> paints one place and keeps it in chimp/art
+const fs=require('fs'),path=require('path');const n=process.argv[2],C=require('./sets');const c=C.RAW[n](),png=n=='newsDesk';fs.mkdirSync(path.join(__dirname,'art'),{recursive:true});fs.writeFileSync(path.join(__dirname,'art',n+(png?'.png':'.jpg')),c.toBuffer(png?'image/png':'image/jpeg',png?undefined:96));console.log(n,c.width,c.height);
