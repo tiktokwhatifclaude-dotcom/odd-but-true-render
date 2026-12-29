@@ -1,7 +1,7 @@
 // The places of the restaurant that did not exist
 const K=require('../core/lib');const {L,rng,lerp,cl,blob,line,shape,P,strand,createCanvas}=K;const N=require('../core/nature'),G=require('../core/light'),Mt=require('../core/materials');const {layer}=require('../core/stage');const {mix,ramp}=N;const {grad,human}=require('../characters/human'),cast=require('../characters/cast'),Q=require('../hockey/rooms'),E=require('../music/sets'),St=require('../norton/street'),NS=require('../norton/sets'),T=require('../star/stadium');const S=T.S,{lt,dk,ao,scr,mul,box,pr}=Q,{put,R0,poly,rose}=E;
 const lazy=f=>{let v;return()=>v||(v=f())};const W=2600,H=1920,F=1500,CX=1300,at=Z=>({y:1010+1.45*F/Z,s:2.70/Z});const GO=G.MOOD.golden;
-const circ=(x,y,r)=>`M${x-r} ${y} a${r} ${r} 0 1 0 ${2*r} 0 a${r} ${r} 0 1 0 ${-2*r} 0Z`,ell=(x,y,a,b)=>`M${x-a} ${y} a${a} ${b} 0 1 0 ${2*a} 0 a${a} ${b} 0 1 0 ${-2*a} 0Z`;const two=(d,col,w,o=4)=>{line(d,'#24121c',w+o);line(d,col,w)};
+const circ=(x,y,r)=>`M${x-r} ${y} a${r} ${r} 0 1 0 ${2*r} 0 a${r} ${r} 0 1 0 ${-2*r} 0Z`,ell=(x,y,a,b)=>`M${x-a} ${y} a${a} ${b} 0 1 0 ${2*a} 0 a${a} ${b} 0 1 0 ${-2*a} 0Z`;const two=(d,col,w,o=4)=>{if(L.soft&&/^#.{6}$/.test(col)){line(d,N.mix(col,'#4a1c28',.55),w+o*.7);line(d,col,w)}else{line(d,'#24121c',w+o);line(d,col,w)}};
 const glow=(x,y,r,a=.5,c='255,206,116')=>scr(()=>blob(x,y,r,r,`rgba(${c},${a})`));
 // ---------- tableware. origin: middle of the foot
 const plate=(x,y,k,f)=>put(x,y,0,k,()=>{blob(8,10,104,26,'rgba(70,40,80,.4)');S(ell(0,0,96,27),grad(-90,-20,90,24,'#ffffff','#f3eef2','#b9b0c8'),{ol:2});line(ell(0,-1,80,20),'#b8a8c0',1.6,.7);line(ell(0,0,91,24.5),'#d8a84c',2.2,.9);f&&f()});

@@ -1,2 +1,2 @@
 # scene name pieces audio
-chimp/film.js ChimpShort 20 chimp/mix.flac
+golf/film.js GolfShort 20 golf/mix.flac

@@ -30,7 +30,8 @@ function shape(path,o){const c=L.ctx;c.save();c.fillStyle=o.fill;c.fill(path);c.
  if(o.lite!==null)inner(path,o.lite||'rgba(255,214,140,.55)',o.lx??7,o.ly??4,o.lb??12);
  if(o.rim!==null)inner(path,o.rim||'rgba(255,238,190,.95)',o.rx??2.6,o.ry??1.4,2.2);
  c.restore();
- if(o.ol!==0){const w=(o.ol??3.2)*(L.olK||1);c.save();c.lineJoin='round';c.lineCap='round';c.strokeStyle=o.olc||'#1d1017';c.lineWidth=w;c.stroke(path);c.translate(w*.28,w*.33);c.globalAlpha*=.8;c.lineWidth=w*.8;c.stroke(path);c.restore();}}
+ if(o.ol!==0&&L.soft){const w=(o.ol??3.2)*(L.olK||1),q=scale();if(w*q>.35){c.save();c.clip(path);c.globalCompositeOperation='multiply';c.lineJoin='round';for(const[k,a]of[[1.15,.55],[2.6,.26],[5.2,.13]]){c.globalAlpha=a;c.strokeStyle='rgb(112,64,66)';c.lineWidth=w*k;c.stroke(path)}c.restore()}}
+ else if(o.ol!==0){const w=(o.ol??3.2)*(L.olK||1);c.save();c.lineJoin='round';c.lineCap='round';c.strokeStyle=o.olc||'#1d1017';c.lineWidth=w;c.stroke(path);c.translate(w*.28,w*.33);c.globalAlpha*=.8;c.lineWidth=w*.8;c.stroke(path);c.restore();}}
 function line(d,col,w,a=1){const c=L.ctx;c.save();c.globalAlpha*=a;c.strokeStyle=col;c.lineWidth=w;c.lineCap='round';c.lineJoin='round';c.stroke(typeof d==='string'?P(d):d);c.restore();}
 function blob(x,y,rx,ry,col,rot=0){const c=L.ctx;c.save();c.translate(x,y);c.rotate(rot);c.scale(rx,ry);const g=c.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,col);g.addColorStop(1,col.replace(/[^,]+\)$/,'0)'));c.fillStyle=g;c.beginPath();c.arc(0,0,1,0,7);c.fill();c.restore();}
 // tapered hair-like stroke
