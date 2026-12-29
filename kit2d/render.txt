@@ -1,2 +1,2 @@
-# navy surgeon: instruments held like a pen, manual opened and read properly
-demara/film.js Surgeon2 20 demara/mix.wav
+# scene name pieces audio
+caraboo/film.js Caraboo1 20 caraboo/mix.wav

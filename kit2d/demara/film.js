@@ -105,7 +105,7 @@ const coverBack=(q,w)=>{const a=q<0?-w:0;S(`M${a} -112 H${a+w} V118 H${a}Z`,grad
 const readBook=(o,g)=>{const w0=150,ang=o*1.45,fw=w0*Math.sin(Math.max(.02,ang)),y0=-112;// o 0 closed (we see the front cover), 1 open
  // block of pages rises behind the covers, a page turns from his right hand to his left (from our left to our right)
  for(let i=0;i<5;i++){line(`M${-w0+8} ${y0-4-i*2.6} C${-w0*.6} ${y0-22-i*2.6} ${-w0*.2} ${y0-20-i*2.2} 0 ${y0-3}`,i%2?'#e8d8b8':'#fffaf0',3);if(o>.3)line(`M${fw-8} ${y0-4-i*2.2} C${fw*.6} ${y0-20-i*2.4} ${fw*.2} ${y0-20-i*2.2} 0 ${y0-3}`,i%2?'#e8d8b8':'#fffaf0',3)}
- const pg=g>31.45&&g<31.95?ss(31.5,31.9,g):0;if(pg>0&&pg<1){const a=Math.cos((1-pg)*Math.PI),h=Math.sin(pg*Math.PI);S(`M0 ${y0} C${a*50} ${y0-30-h*60} ${a*110} ${y0-20-h*90} ${a*140} ${y0-4-h*56} L${a*140} ${y0+12} H0Z`,'#fffaf0',{ol:1.6,sb:10})}
+ const pg=0;if(pg>0&&pg<1){const a=Math.cos((1-pg)*Math.PI),h=Math.sin(pg*Math.PI);S(`M0 ${y0} C${a*50} ${y0-30-h*60} ${a*110} ${y0-20-h*90} ${a*140} ${y0-4-h*56} L${a*140} ${y0+12} H0Z`,'#fffaf0',{ol:1.6,sb:10})}
  coverBack(-1,w0);L.ctx.save();L.ctx.translate(-w0/2,0);if(o<.02){}L.ctx.restore();
  if(o>.02){L.ctx.save();L.ctx.transform(1,(1-Math.sin(ang))*-.22,0,1,0,0);coverBack(1,fw);L.ctx.translate(fw/2,0);L.ctx.scale(fw/w0,1);A.cross(-2,-4,44,'#f0d890');L.ctx.restore()}S('M-9 -114 q9 -6 18 0 V120 q-9 6 -18 0Z',grad(-9,0,9,0,'#c8443c','#7a2030','#4a1424'),{ol:1.9,sb:4});};
 // his own view of the pages: the big book on the table, his two hands
