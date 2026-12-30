@@ -266,15 +266,34 @@ const tvStudio=lazy(()=>layer(W,H,x=>{const r=rng(81);x.fillStyle=grad(0,0,0,133
  // a ring of bulbs around the screen
  for(let i=0;i<46;i++){const a=Math.PI+i/45*Math.PI,X=1000+Math.cos(a)*560,Y=980+Math.sin(a)*500;if(X>520&&X<1480&&Y>575)continue;blob(X,Y,9,9,'#fff0c0');scr(()=>blob(X,Y,30,30,'rgba(255,210,130,.35)'))}
  // the audience on tiered seats at both sides: real people behind the low walls
- human.real=true;human.arm2=true;const P0=CZ.CROWD;for(const sd of[-1,1])for(let j=0;j<3;j++){const y=1060+j*80,w=470+j*40,x0=sd<0?0:W,dir=sd<0?1:-1;for(let i=0;i<5+j;i++){const X=x0+dir*(60+i*(w-150)/(4+j)),ch=P0[(i*5+j*7+(sd>0?3:0))%P0.length],q=.3+j*.03;G.lit(()=>human(ch,{x:X,y:y+170,s:q,turn:-dir*.35,look:[-dir*.3,0],smile:.7,open:1,armL:{to:[-116,-446],pose:'relax',rot:0},armR:{to:[116,-446],pose:'relax',rot:0},footL:[-36,0,-1],footR:[38,0,1]}),{...G.MOOD.golden,shade:'#1a1c4a',rim:'#c8d8ff'},{halo:.2,rim:.5,shade:.4})}S(`M${x0} ${y} h${dir*w} v${170} h${-dir*w}Z`,grad(0,y,0,y+170,'#3c2e70','#1c1440'),{ol:1.8,sb:8});line(`M${x0} ${y} h${dir*w}`,'rgba(130,190,255,.95)',5);scr(()=>line(`M${x0} ${y} h${dir*w}`,'rgba(130,190,255,.3)',20))}
+ human.real=true;human.arm2=true;const P0=CZ.CROWD;for(const sd of[-1,1])for(let j=0;j<3;j++){const y=1060+j*80,w=430+j*30,x0=sd<0?120:W-120,dir=sd<0?1:-1;for(let i=0;i<5+j;i++){const X=x0+dir*(60+i*(w-150)/(4+j)),ch=P0[(i*5+j*7+(sd>0?3:0))%P0.length],q=.3+j*.03;G.lit(()=>human(ch,{x:X,y:y+170,s:q,turn:-dir*.35,look:[-dir*.3,0],smile:.7,open:1,armL:{to:[-116,-446],pose:'relax',rot:0},armR:{to:[116,-446],pose:'relax',rot:0},footL:[-36,0,-1],footR:[38,0,1]}),{...G.MOOD.golden,shade:'#1a1c4a',rim:'#c8d8ff'},{halo:.2,rim:.5,shade:.4})}S(`M${x0} ${y} h${dir*w} v${170} h${-dir*w}Z`,grad(0,y,0,y+170,'#3c2e70','#1c1440'),{ol:1.8,sb:8});line(`M${x0} ${y} h${dir*w}`,'rgba(130,190,255,.95)',5);scr(()=>line(`M${x0} ${y} h${dir*w}`,'rgba(130,190,255,.3)',20))}
  // glossy floor with a round stage
  const ref=K.createCanvas(Math.ceil(W*1.5),Math.ceil(1330*1.5));ref.getContext('2d').drawImage(x.canvas,0,0);x.fillStyle=grad(0,1330,0,H,'#1c1440','#2c2060','#140c30');x.fillRect(0,1330,W,H-1330);x.save();x.globalAlpha=.16;x.filter='blur(10px)';x.translate(0,2660);x.scale(1,-1);x.drawImage(ref,0,0,ref.width,ref.height,0,0,W,1330);x.restore();for(let i=-14;i<=14;i++)line(`M${1000+i*80} 1330 L${1000+i*220} ${H}`,'rgba(150,170,255,.12)',2);
  at(1000,1560,1,()=>{for(const[R,c]of[[620,'#2a2060'],[540,'#3c2e80'],[420,'#4a3a98']])S(`M${-R} 0 a${R} ${R*.22} 0 1 0 ${2*R} 0 a${R} ${R*.22} 0 1 0 ${-2*R} 0Z`,c,{ol:2,rim:null});line(`M-560 0 a560 ${560*.22} 0 1 0 1120 0 a560 ${560*.22} 0 1 0 -1120 0`,'rgba(150,200,255,.9)',4);scr(()=>blob(0,0,520,110,'rgba(130,170,255,.2)'))});
+ // glowing floor: reflection of the screen, LED tiles around the stage, cables
+ scr(()=>{x.save();x.filter='blur(30px)';x.fillStyle='rgba(90,130,255,.35)';x.fillRect(560,1360,880,200);x.restore()});
+ for(let j=0;j<5;j++)for(let i=-8;i<=8;i++){const y=1380+j*38+j*j*6,X=1000+i*(70+j*16);if(Math.abs(i)<3&&j>1)continue;S(`M${X-28-j*6} ${y} h${56+j*12} l${4+j} ${30+j*4} h${-64-j*14}Z`,`rgba(${i%2?'120,150,255':'200,120,220'},${.12+.06*Math.sin(i*1.7+j)})`,{ol:0,rim:null})}
+ for(const[a,b,c2,d]of[[300,1900,600,1640],[1700,1920,1450,1700],[0,1700,420,1560]]){line(`M${a} ${b} C${(a+c2)/2} ${b-40} ${(a+c2)/2} ${d+60} ${c2} ${d}`,'#0c0818',9);line(`M${a} ${b} C${(a+c2)/2} ${b-40} ${(a+c2)/2} ${d+60} ${c2} ${d}`,'rgba(120,130,200,.4)',2)}
+ // floor monitors
+ for(const X of[640,1360])at(X,1600,1,()=>{S('M-70 0 L-60 -60 H60 L70 0Z',grad(0,-60,0,0,'#2a2a38','#12121a'),{ol:1.8,sb:6});S('M-50 -10 L-44 -52 H44 L50 -10Z','rgba(110,160,255,.55)',{ol:1,rim:null})});
+ // camera crane on the right: base, counterweights, long arm, camera head
+ at(1560,1840,1,()=>{blob(0,8,200,26,'rgba(0,0,0,.55)');for(const a of[-140,0,140])line(`M0 -60 L${a} 0`,'#1a1a24',14);S('M-30 -60 h60 v-260 h-30Z',grad(-30,0,30,0,'#4a4a58','#22222c'),{ol:2,sb:8});x.save();x.translate(0,-320);x.scale(-1,1);x.rotate(-.5);S('M-200 -14 H560 v28 H-200Z',grad(0,-14,0,14,'#6a6a7a','#2a2a34'),{ol:2,sb:8});for(let i=0;i<9;i++)line(`M${-160+i*80} -14 l40 28`,'#8a8aa0',3);S('M-300 -40 h100 v80 h-100Z','#2a2a34',{ol:1.8});S('M540 -10 v60 h-70 v-70 h40Z','#1a1a24',{ol:1.6});S('M540 6 h-90 v70 h90Z',grad(0,6,0,76,'#5a5a6a','#2a2a34'),{ol:1.8,sb:6});S('M450 20 h-50 v40 h50Z','#101018',{ol:1.4});blob(398,40,10,16,'rgba(120,170,255,.8)');blob(530,14,6,6,'#ff3040');x.restore()});
+ // volumetric haze in the light
+ scr(()=>{x.save();x.filter='blur(40px)';for(let i=0;i<6;i++)blob(200+i*330,700+Math.sin(i)*120,260,180,'rgba(140,120,255,.07)');x.restore()});
  // studio cameras
  for(const[X,sd]of[[170,1],[1830,-1]])at(X,1500,1,()=>{blob(0,6,140,18,'rgba(0,0,0,.5)');for(const a of[-.4,0,.4])line(`M0 -300 L${Math.sin(a)*150} 0`,'#2a2a34',10);S(`M${-sd*70} -420 h${sd*180} v110 h${-sd*180}Z`,grad(0,-420,0,-310,'#5a5a6a','#2a2a34'),{ol:2,sb:8});S(`M${sd*110} -400 h${sd*70} v70 h${-sd*70}Z`,'#1a1a22',{ol:1.6});blob(sd*180,-365,16,26,'rgba(120,160,255,.6)');blob(-sd*40,-410,8,8,'#ff3040')});
  ao(1326,150,.4)}));
 
 // THE ICE near the North Pole. 2600 x 1920, horizon 1010 (the film's ground: y = 1010 + 1.45*1500/z)
+
+// ---- expedition camp pieces, in their own units (about 270 per metre)
+const tent=(c='#e8d4a8')=>{mul(()=>blob(40,6,330,30,'rgba(80,110,190,.4)'));S('M-260 0 L-30 -330 L20 -330 L250 0Z',grad(-260,-330,250,0,lt(c,.2),c,dk(c,.35)),{ol:2,sb:16,detail(){for(let i=0;i<7;i++)line(`M${-230+i*14} ${-i*44} L${-10} -330`,'rgba(120,90,60,.25)',2)}});S('M20 -330 L250 0 L120 0 L-20 -290Z',dk(c,.22),{ol:1.6,rim:null});S('M-70 0 L-10 -200 L40 0Z','#3a2a2a',{ol:1.6});S('M-10 -200 L40 0 L80 0 L10 -180Z',lt(c,.1),{ol:1.2});for(const[a,b]of[[-30,-330],[20,-330]])line(`M${a} ${b} L${a*1.2} -380`,'#5a3a24',6);for(const[a,b,cx]of[[-200,-90,-360],[200,-80,370],[-120,-200,-330],[140,-200,350]])line(`M${a} ${b} L${cx} 6`,'rgba(60,40,30,.6)',2);x0snow(-300,300)};
+const x0snow=(a,b)=>{L.ctx.save();L.ctx.filter='blur(3px)';S(`M${a} 8 C${a*.6} -24 ${b*.6} -26 ${b} 8Z`,'#f4f7fd',{ol:0,rim:null});L.ctx.restore()};
+const crate=(w=120,h=90,c='#a8703c')=>{S(`M${-w/2} 0 v${-h} h${w} v${h}Z`,grad(-w/2,0,w/2,0,lt(c,.2),c,dk(c,.3)),{ol:1.8,sb:8});for(const k of[.33,.66])line(`M${-w/2} ${-h*k} h${w}`,dk(c,.35),2);S(`M${-w/2-4} ${-h-10} h${w+8} v12 h${-w-8}Z`,'#f4f8fe',{ol:1,rim:null})};
+const sled=()=>{mul(()=>blob(0,8,420,30,'rgba(80,110,190,.4)'));for(const k of[-1,1])line(`M-360 ${k*10} H300 Q380 ${k*10} 400 ${-60+k*4}`,'#4a2c1c',12);for(const k of[-1,1])line(`M-360 ${k*10} H300 Q380 ${k*10} 400 ${-60+k*4}`,'#c8844c',7);for(let i=0;i<7;i++)S(`M${-320+i*100} 0 v-60 h14 v60Z`,'#8a5030',{ol:1.2});S('M-350 -60 h640 v16 h-640Z',grad(0,-60,0,-44,'#d8965c','#7a4a2c'),{ol:1.6});at(-180,-60,1,()=>crate(160,110,'#9a6034'));at(0,-60,1,()=>crate(140,90,'#b07a44'));at(170,-60,1,()=>{S('M-90 0 C-100 -60 -60 -100 0 -100 C60 -100 100 -60 90 0Z',grad(-90,-100,90,0,'#6a7a5a','#4a5a3c'),{ol:1.8,sb:8});for(const k of[-40,40])line(`M${k} -96 V0`,'#3a2a1c',5)});line('M-200 -170 L180 -150','#7a5a3a',5);line('M400 -60 L560 -40','rgba(60,40,30,.6)',3)};
+const flag=(h=600,col=['#ffffff','#d8343c','#2f5aa8'],wv=0)=>{line(`M0 0 V${-h}`,'#3a2a1c',9);line(`M0 0 V${-h}`,'#c8a070',5);blob(0,-h-8,10,10,'#e8c070');const f=(y,c,k)=>S(`M4 ${-h+y} C60 ${-h+y-12} 110 ${-h+y+14} 170 ${-h+y+4} L170 ${-h+y+44} C110 ${-h+y+54} 60 ${-h+y+28} 4 ${-h+y+40}Z`,c,{ol:1.4,rim:null,sb:3});f(4,col[0]);f(44,col[1]);S(`M4 ${-h+4} L90 ${-h+44} L4 ${-h+84}Z`,col[2],{ol:1.4,rim:null})};
+const skis=()=>{for(const[a,t]of[[-14,-.12],[14,.1]]){x0snow(-60,60);at(a,0,1,()=>{L.ctx.rotate(t);S('M-8 0 V-380 Q0 -420 8 -380 V0Z',grad(-8,0,8,0,'#c8403c','#8a2028'),{ol:1.4})})}line('M-40 0 L-30 -300 M40 0 L34 -300','#2a2a34',4)};
+const husky=(c,b)=>{L.ctx.save();D2.dog(c);L.ctx.restore()};
 const ice=lazy(()=>layer(2600,1920,x=>{const r=rng(14),WW=2600,HZ2=1010;
  x.fillStyle=grad(0,0,0,HZ2,'#3a5a9a','#7a9ccc','#c8d8ec','#f4dcd0','#ffe2bc');x.fillRect(0,0,WW,HZ2);
  scr(()=>{blob(1900,880,520,300,'rgba(255,214,160,.55)');blob(1900,900,180,120,'rgba(255,240,210,.9)')});blob(1900,905,58,58,'#fff6e0');
@@ -291,6 +310,22 @@ const ice=lazy(()=>layer(2600,1920,x=>{const r=rng(14),WW=2600,HZ2=1010;
  const ridge=(x0,x1,Y,h,sd)=>{const q=rng(sd);mul(()=>{x.filter='blur(10px)';blob((x0+x1)/2+40,Y+10,(x1-x0)*.6,h*.25,'rgba(90,120,200,.35)');x.filter='none'});let X=x0;while(X<x1){const w=h*(.4+q()*.9),hh=h*(.35+q()*.75),t=(q()-.5)*w*.5,a=X,b=X+w;const p1=[a,Y],p2=[a+w*.15+t,Y-hh*(.7+q()*.3)],p3=[a+w*.55+t,Y-hh],p4=[b,Y];S(`M${p1[0]} ${p1[1]} L${p2[0]} ${p2[1]} L${p3[0]} ${p3[1]} L${p4[0]} ${p4[1]}Z`,grad(a,Y-hh,b,Y,'#f4f8fe','#c4dcf2','#86acd8'),{ol:1,sb:8,rim:null});S(`M${p3[0]} ${p3[1]} L${p4[0]} ${p4[1]} L${p3[0]+ (p4[0]-p3[0])*.3} ${Y}Z`,'rgba(70,110,190,.32)',{ol:0,rim:null});line(`M${p2[0]} ${p2[1]} L${p3[0]} ${p3[1]}`,'rgba(255,255,255,.95)',Math.max(2,h*.04));X+=w*(.45+q()*.4)}x.save();x.filter=`blur(${Math.max(6,h*.1)}px)`;x.fillStyle='#f4f7fd';x.beginPath();x.ellipse((x0+x1)/2,Y+4,(x1-x0)/2+h*.6,h*.16,0,0,7);x.fill();x.restore()};
  ridge(60,700,1075,90,1);ridge(1050,1650,1055,60,2);ridge(1900,2550,1090,110,3);ridge(-100,500,1230,180,4);ridge(2150,2750,1260,200,5);
  for(let i=0;i<14;i++){const X=r()*WW,Y=1150+r()*600,k=(Y-HZ2)/900;mul(()=>{x.filter='blur(14px)';blob(X,Y,160*k+40,18*k+6,'rgba(110,140,210,.22)');x.filter='none'})}
+ // the expedition camp on the left: tents, a flag, crates and dogs; a sled in front
+ const P=(X,Y,f,k=1)=>at(X,Y,(Y-HZ2)/805.6*k,f);
+ for(let i=0;i<16;i++){const y=1250+i*42,X=420+i*42+Math.sin(i)*30;line(`M${X} ${y} l${10} 2`,'rgba(110,140,200,.5)',3);line(`M${X+40} ${y+12} l${10} 2`,'rgba(110,140,200,.5)',3)}
+ for(const k of[-1,1])line(`M${260+k*20} 1260 C${500+k*30} 1420 ${380+k*40} 1640 ${120+k*60} 1920`,'rgba(110,140,200,.45)',4);
+ // wind ripples in the snow, with blue shadow on one side
+ {const q=rng(77);for(let i=0;i<90;i++){const y=HZ2+40+Math.pow(q(),1.5)*860,k=(y-HZ2)/860,X=q()*WW,w=(80+q()*260)*(.25+k*1.4);S(`M${X-w} ${y} Q${X-w*.2} ${y-5-k*16} ${X+w} ${y} Q${X} ${y+3+k*6} ${X-w} ${y}Z`,'rgba(140,170,230,.13)',{ol:0,rim:null});line(`M${X-w} ${y-1} Q${X-w*.2} ${y-6-k*17} ${X+w*.7} ${y-2}`,'rgba(255,255,255,.85)',1+k*2.5)}}
+ P(820,1160,()=>tent('#e0cca0'),2.1);P(560,1185,()=>tent('#d8c094'),2.1);P(990,1172,()=>flag(560),2.1);P(700,1206,()=>{crate();at(130,0,.8,()=>crate(110,80,'#8a5a30'))},2.1);P(360,1200,()=>skis(),2.1);
+ P(1080,1190,()=>husky('#b8b8c4'),1);P(1150,1200,()=>{L.ctx.scale(-1,1);husky('#5a5a68')},1);P(470,1290,()=>husky('#d8d4d8'),1);P(560,1300,()=>{L.ctx.scale(-1,1);husky('#8a8a96')},1);
+ ridge(1500,2100,1330,150,8);ridge(1900,2700,1620,260,9);ridge(1150,1500,1240,80,10);
+ {const q=rng(5);for(let i=0;i<10;i++){const X=1400+q()*1100,Y=1400+q()*480;P(X,Y,()=>{S('M-60 0 L-40 -50 L20 -70 L60 0Z',grad(-60,-70,60,0,'#ffffff','#cfe4f4','#8ab4dc'),{ol:1.2,rim:null});x0snow(-80,80)},2.1)}}
+ for(let i=0;i<14;i++){const t=i/13,X=lerp(980,1560,t),Y=lerp(1240,1520,t)+(i%2)*10;P(X,Y,()=>S('M-12 0 a12 5 0 1 0 24 0 a12 5 0 1 0 -24 0Z','rgba(110,140,200,.45)',{ol:0,rim:null}),2.1)}
+ P(300,1740,()=>sled(),2.1);P(760,1790,()=>{L.ctx.scale(-1,1);husky('#7a7a86')},1);
+ // the low sun warms the snow on the right; long blue shadows on the left
+ scr(()=>{x.fillStyle=grad(WW,0,0,0,'rgba(255,200,140,.18)','rgba(255,200,140,0)');x.fillRect(0,HZ2,WW,1920-HZ2)});
+ // haze over the far camp
+ x.fillStyle=grad(0,1100,0,1260,'rgba(240,236,246,.0)','rgba(240,236,246,.18)','rgba(240,236,246,0)');x.fillRect(0,1100,WW,160);
  // sparkles on the snow
  for(let i=0;i<260;i++){const X=r()*WW,Y=HZ2+20+r()*880;blob(X,Y,1.6,1.6,'rgba(255,255,255,.95)');if(r()<.12)scr(()=>blob(X,Y,8,8,'rgba(255,240,210,.6)'))}
  // near drifts at the bottom
@@ -309,4 +344,19 @@ const space=lazy(()=>layer(2600,1920,x=>{const r=rng(27),WW=2600,HH=1920;x.fillS
   x.save();x.filter='blur(6px)';for(let i=0;i<70;i++){const a=-Math.PI/2+(r()-.5)*1.1,q=R*(.9+r()*.1),X=ex+Math.cos(a)*q,Y=ey+Math.sin(a)*q;blob(X,Y,60+r()*220,10+r()*26,'rgba(255,255,255,.55)')}x.restore();
   x.fillStyle=grad(ex+R*.5,0,ex-R*.5,0,'rgba(10,20,60,.75)','rgba(10,20,60,0)','rgba(10,20,60,0)');x.fillRect(0,0,WW,HH);x.restore();
  scr(()=>{x.save();x.filter='blur(18px)';x.strokeStyle='rgba(130,200,255,.9)';x.lineWidth=40;x.beginPath();x.arc(ex,ey,R+6,0,7);x.stroke();x.filter='blur(50px)';x.strokeStyle='rgba(90,160,255,.5)';x.lineWidth=120;x.beginPath();x.arc(ex,ey,R+40,0,7);x.stroke();x.restore()})}));
-module.exports={space,ice,tvStudio,study,museum,theatre,sketch,workA,workB,americas,map,radio,reel,tapeBox,knobs,registry,counter,counterThings,shop,land,carriage,office,exchange,vault,attic,palace,station,luggage,loco,tender,wagon,country,layer,HR,gasl,curtain,frame,portrait,metal,book,shaft};
+
+// FOREGROUND LAYERS, in film world coordinates (2600 x 1920), blurred like a lens
+const fg=(fn,bl=14)=>lazy(()=>{const c=layer(2600,1920,x=>fn(x),1),o=K.createCanvas(2600,1920),q=o.getContext('2d');q.filter=`blur(${bl}px)`;q.drawImage(c,0,0);return o});
+const radioFront=fg(x=>{
+ // a ribbon microphone on a stand, bottom left
+ at(880,1920,1.5,()=>{S('M-14 0 V-220 h28 V0Z',metal(-14,14,'steel'),{ol:2});S('M-70 -220 h140 v-40 h-140Z','#2a2a34',{ol:2});S('M-60 -520 h120 a30 30 0 0 1 30 30 v200 a30 30 0 0 1 -30 30 h-120 a30 30 0 0 1 -30 -30 v-200 a30 30 0 0 1 30 -30Z',grad(-90,0,90,0,'#e8e8f0','#9a9aa8','#4a4a58'),{ol:2.4,sb:10,detail(){for(let i=0;i<12;i++)line(`M${-70+i*12.7} -500 v220`,'#3a3a48',3,.7)}});S('M-90 -420 h180 v24 h-180Z','#c8a050',{ol:1.4})});
+ // a tape machine, bottom right
+ at(1700,1920,1.4,()=>{S('M-240 0 V-260 H240 V0Z',grad(0,-260,0,0,'#8a8478','#4a4640'),{ol:2.4,sb:12});reel(-110,-150,80,.6);reel(110,-150,80,1.9);line('M-110 -70 L110 -70','#2a2024',5);for(let i=0;i<6;i++){blob(-150+i*60,-30,10,10,'#1a1418');blob(-152+i*60,-32,6,6,'#e8e0cc')}});
+},12);
+const tvFront=fg(x=>{
+ // a big studio camera at the bottom right
+ at(1820,1920,1.6,()=>{S('M-200 -330 h360 v190 h-360Z',grad(0,-330,0,-140,'#5a5a6a','#22222c'),{ol:2.6,sb:12});S('M160 -310 h130 v140 h-130Z','#14141c',{ol:2});blob(290,-240,26,52,'rgba(120,170,255,.7)');S('M-180 -380 h200 v50 h-200Z','#2a2a34',{ol:2});blob(-150,-360,10,10,'#ff3040');S('M-60 -140 h60 V0 h-60Z','#2a2a34',{ol:2});line('M-200 -230 L-320 -190','#1a1a24',16)});
+ // a light stand at the bottom left edge
+ at(700,1920,1.5,()=>{line('M0 0 V-560','#1a1a24',14);S('M-70 -640 h140 l20 90 h-180Z','#1a1a24',{ol:2});blob(0,-548,60,16,'rgba(255,236,190,1)')});
+},14);
+module.exports={radioFront,tvFront,space,ice,tvStudio,study,museum,theatre,sketch,workA,workB,americas,map,radio,reel,tapeBox,knobs,registry,counter,counterThings,shop,land,carriage,office,exchange,vault,attic,palace,station,luggage,loco,tender,wagon,country,layer,HR,gasl,curtain,frame,portrait,metal,book,shaft};
