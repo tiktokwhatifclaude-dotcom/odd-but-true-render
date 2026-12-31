@@ -1,2 +1,1 @@
-# scene name pieces audio
-cimrman/film.js CimrmanShort 40 cimrman/voice.wav
+cimrman/film.js CimrmanShort2 40 cimrman/voice.wav
