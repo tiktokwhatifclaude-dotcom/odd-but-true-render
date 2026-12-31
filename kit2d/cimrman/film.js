@@ -183,5 +183,5 @@ function O_(g){const u=ss(50.8,52.6,g),wink=g>52.3?ss(52.3,52.5,g)*(1-ss(52.8,53
  gw(T.cim,1300,1700,{turn:.1,look:[.05,0],smile:1,smirk:.5,brow:.7,blinkR:wink,armL:A(-178,-680,'grip',0,0,1),armR:A(178,-680,'grip',0,0,1)},g,21);scroll(1300,1700-752*U(1700),.6*U(1700)/.85,u,g)},{m:DAY,pol:40,light:{rays:.4},dof:4,bokeh:8})}
 const SC=[[0,A_],[5.45,B_,'whip'],[13.3,D_,'melt'],[14.75,E_,'whip'],[17.3,F_,'melt'],[26.75,I_,'melt'],[28.25,J1_,'melt'],[29.6,J2_,'melt'],[31.75,K_,'melt'],[42.95,M_,'whip'],[44.75,N_,'whip'],[48.0,O_,'melt']];const X={melt:.4,whip:.3};
 function frame(g){L.W=W;L.H=H;const sc=f=>{L.W=W;L.H=H;return f(g)};let i=0;while(i+1<SC.length&&g>=SC[i+1][0])i++;let c;const nx=SC[i+1],d=nx&&X[nx[2]],p=SC[i][2]&&X[SC[i][2]];if(nx&&d&&g>nx[0]-d/2)c=(nx[2]=='whip'?whip:melt)(sc(SC[i][1]),sc(nx[1]),(g-nx[0]+d/2)/d);else if(p&&g<SC[i][0]+p/2)c=(SC[i][2]=='whip'?whip:melt)(sc(SC[i-1][1]),sc(SC[i][1]),(g-SC[i][0]+p/2)/p);else c=sc(SC[i][1]);
- grade(c,.4,g>31.7&&g<42.9||g>44.7&&g<48?'#9aa0c8':'#ead6c4');L.ctx=c.getContext('2d');subtitle(caps,g,W,1354,{font:'Cap',size:76,color:'#ffffff'});return c}
+ grade(c,.4,g>31.7&&g<42.9||g>44.7&&g<48?'#9aa0c8':'#ead6c4');L.ctx=c.getContext('2d');if(!process.env.NOSUB)subtitle(caps,g,W,1354,{font:'Cap',size:76,color:'#ffffff'});return c}
 module.exports={frame,DUR,W,H,SC};
