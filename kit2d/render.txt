@@ -1,1 +1,1 @@
-cimrman/film.js CimrmanShort2 40 cimrman/voice.wav
+cimrman/part.js CimrmanPart3 40 cimrman/voice.wav
