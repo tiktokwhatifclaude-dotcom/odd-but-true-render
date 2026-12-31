@@ -129,7 +129,7 @@ const wagon=(c,roll,k=0)=>{blob(0,6,300,16,'rgba(30,14,50,.6)');S('M-280 -66 H28
 const country=lazy(()=>layer(3000,H,x=>{V.valley(3000,H-520,{seed:14,autumn:1,sc:3.0,mt:0,tree:190,hz:.62});x.save();x.restore()},1));
 
 // ================= CIMRMAN ROOMS: new layouts with the approved painters. 2000 x 1920, horizon 860, wall foot 1330
-const I2=require('../caraboo/inside'),CZ=require('./czech');
+const I2=require('../caraboo/inside'),CZ=require('./czech');{const c0=I2.country;I2.country=(w,h,o={})=>c0(w,h,{tower:false,...o})}
 const tapeBox=(a,y,w,h,c)=>{S(`M${a} ${y} v${-h} h${w} v${h}Z`,grad(a,0,a+w,0,lt(c,.3),c,dk(c,.4)),{ol:1.1,sb:4,rim:null});line(`M${a+3} ${y-h*.8} h${w-6}`,'rgba(255,240,210,.7)',2.4)};
 const reel=(X,Y,R,t=0)=>{blob(X,Y,R,R,'#2a2228');S(`M${X-R} ${Y} a${R} ${R} 0 1 0 ${2*R} 0 a${R} ${R} 0 1 0 ${-2*R} 0Z`,grad(X-R,Y-R,X+R,Y+R,'#d8d4cc','#8a8680','#4a4644'),{ol:1.6,sb:8});blob(X,Y,R*.62,R*.62,'#5a3a2a');for(let k=0;k<3;k++){const a=t+k*2.09;S(`M${X} ${Y} L${X+Math.cos(a-.4)*R*.55} ${Y+Math.sin(a-.4)*R*.55} A${R*.55} ${R*.55} 0 0 1 ${X+Math.cos(a+.4)*R*.55} ${Y+Math.sin(a+.4)*R*.55}Z`,'#2a2024',{ol:1})}blob(X,Y,R*.14,R*.14,'#c8c4bc')};
 const knobs=(x0,y0,w,n,c='#e8e0cc')=>{for(let i=0;i<n;i++){const X=x0+(i+.5)*w/n;blob(X,y0,7,7,'#1a1418');blob(X-1.5,y0-1.5,4.5,4.5,c)}};
@@ -316,17 +316,10 @@ const museum=lazy(()=>layer(W,H,x=>{const r=rng(91),VX=1000,VY=820,FL=1342,CE=-1
 
 const theatre=lazy(()=>layer(W,H,x=>{const r=rng(71);x.fillStyle=grad(0,0,0,H,'#2a0e18','#4a1824');x.fillRect(0,0,W,H);
  // the painted backdrop: a Czech village under a summer sky
- x.save();x.beginPath();x.rect(260,300,1480,1180);x.clip();x.save();x.translate(260,300);I2.country(1480,1180,{seed:31,hz:.5});x.restore();x.fillStyle='rgba(255,200,140,.12)';x.fillRect(260,300,1480,1180);x.restore();
+ x.save();x.beginPath();x.rect(260,300,1480,1180);x.clip();x.save();x.translate(260,300);{const v=require('../caraboo/outside').village();x.drawImage(v,0,v.height*.2,v.width,v.width*.797,0,0,1480,1180)}x.restore();x.fillStyle='rgba(255,200,140,.12)';x.fillRect(260,300,1480,1180);x.restore();
  // stage flats: a cottage and a tree
- // stage flats: a painted cottage propped up by a wooden brace, and a cut-out tree
- at(520,1460,1,()=>{const r2=rng(8);line('M150 0 L60 -380','#5a3a20',16);line('M150 0 L60 -380','#a8743c',10);S('M130 0 h60 v-20 h-60Z','#3a3a44',{ol:1.4});
-  S('M-210 0 V-330 L0 -520 L210 -330 V0Z',grad(-210,0,210,0,'#fff2d8','#f0dcb4','#d8bc8c'),{ol:2,sb:14,detail(){for(const X of[-150,-70,70,150])line(`M${X} -320 V0`,'#7a4a2c',12);line('M-210 -170 H210','#7a4a2c',12);line('M-150 -170 L-70 -320 M70 -320 L150 -170','#7a4a2c',9);for(let k=0;k<30;k++)blob(-200+r2()*400,-300+r2()*300,20+r2()*30,10+r2()*14,'rgba(200,160,110,.18)')}});
-  S('M-246 -318 L0 -572 L246 -318 L214 -296 L0 -514 L-214 -296Z',grad(0,-572,0,-296,'#c8503c','#8a2c2c'),{ol:2,sb:10,detail(){for(let k=0;k<6;k++){const y=-540+k*42,w=30+k*40;for(let q=-w;q<w;q+=34)S(`M${q} ${y} q17 18 34 0 v8 q-17 18 -34 0Z`,k%2?'#b8443a':'#a83c34',{ol:.8,rim:null})}}});
-  S('M110 -470 h50 v-90 h-50Z','#9a4c3c',{ol:1.6,sb:6});S('M102 -560 h66 v-16 h-66Z','#6a3a30',{ol:1.4});
-  S('M-50 0 V-150 Q0 -196 50 -150 V0Z',grad(-50,0,50,0,'#8a5030','#5a3020'),{ol:1.8,sb:6});blob(32,-76,6,6,'#e8c070');
-  for(const X of[-140,140]){S(`M${X-46} -280 h92 v80 h-92Z`,grad(0,-280,0,-200,'#cfe4f4','#7aa0c4'),{ol:1.8});line(`M${X} -280 V-200 M${X-46} -240 h92`,'#f8f0e0',5);S(`M${X-56} -200 h112 v26 h-112Z`,'#7a4a2c',{ol:1.4});for(let k=0;k<9;k++)blob(X-48+k*12,-206-((k*7)%3)*6,9,9,['#e84a5a','#f8c848','#ffffff','#d84a9a'][k%4])}
- });
- at(1490,1460,1,()=>{line('M-120 0 L-40 -420','#5a3a20',16);line('M-120 0 L-40 -420','#a8743c',10);S('M-30 0 h60 v-300 h-60Z',grad(-30,0,30,0,'#8a5a34','#5a3a20'),{ol:2,sb:8});for(const[a,b,c]of[[0,-460,210],[-120,-380,150],[120,-390,160],[-40,-560,150],[80,-540,130]])S(`M${a-c} ${b} a${c} ${c*.85} 0 1 0 ${2*c} 0 a${c} ${c*.85} 0 1 0 ${-2*c} 0Z`,grad(a-c,b-c,a+c,b+c,'#7ab84a','#4a8a3a','#2f5a2a'),{ol:2,sb:12});for(let k=0;k<9;k++){const a=-150+((k*67)%300),b=-580+((k*41)%230);S(`M${a-13} ${b} a13 13 0 1 0 26 0 a13 13 0 1 0 -26 0Z`,grad(a-13,b-13,a+13,b+13,'#ff7a6a','#d8343c','#8a1a24'),{ol:1.4,rim:null});blob(a-4,b-5,4,4,'rgba(255,255,255,.8)')}});
+ // two potted trees in square planters at the sides of the stage
+ for(const[X,sd]of[[420,3],[1580,8]]){N.bush(X,1440,360,560,{seed:sd,pal:N.PAL.summer.leaf,shadow:0});at(X,1470,1,()=>{blob(0,6,170,20,'rgba(30,10,20,.55)');S('M-110 0 L-96 -150 H96 L110 0Z',grad(-110,0,110,0,'#e8d4b0','#c8a878','#8a6a48'),{ol:2,sb:10,detail(){for(const y of[-110,-60])line(`M-100 ${y} H100`,'rgba(90,60,30,.4)',3)}});S('M-120 -150 h240 v-22 h-240Z','#f4e4c4',{ol:1.6})})}
 
  // stage floor
  x.fillStyle=grad(0,1460,0,1600,'#7a4a30','#a8683c');x.fillRect(200,1460,1600,140);for(let i=-12;i<=12;i++)line(`M${1000+i*60} 1460 L${1000+i*80} 1600`,'rgba(60,30,20,.5)',2);S('M200 1596 H1800 v24 H200Z',grad(0,1596,0,1620,'#d8a060','#5a2c1c'),{ol:1.8});
