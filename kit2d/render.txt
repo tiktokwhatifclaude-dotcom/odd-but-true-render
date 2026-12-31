@@ -1,2 +1,2 @@
 # scene name pieces audio
-golf/film.js GolfShort 20 golf/mix.flac
+cimrman/film.js CimrmanShort 40 cimrman/voice.wav
