@@ -166,13 +166,11 @@ const tv=lazy(()=>layer(W,H,()=>{const c=C(),r=rng(31);c.fillStyle=grad(0,0,0,H,
   Q.vig(.45)}));
 // the presenter's desk: a glowing curved front, drawn in front of the presenter
 function tvDesk(x,y,k){put(x,y,0,k,()=>{ao(0,10,480,34,.6);const c=C();
- // steel base and a lit glass front
- S('M-420 0 L-400 -40 H400 L420 0Z',grad(0,-40,0,0,'#5a5a6a','#22222c'),{ol:2,sb:8});
- S('M-440 -250 Q0 -300 440 -250 L410 -40 Q0 -10 -410 -40Z',grad(-440,0,440,0,'rgba(70,110,230,.55)','rgba(120,170,255,.35)','rgba(70,110,230,.55)'),{ol:2,sb:10});
- c.save();c.globalCompositeOperation='screen';for(let i=0;i<9;i++){const X=-360+i*90;S(`M${X} -240 L${X+24} -240 L${X+14} -50 L${X-10} -50Z`,'rgba(170,210,255,.25)',{ol:0,rim:null})}c.restore();
- for(const yy of[-210,-130,-60])line(`M-420 ${yy} Q0 ${yy-36} 420 ${yy}`,'rgba(180,220,255,.7)',3);scr(()=>{c.save();c.filter='blur(16px)';c.fillStyle='rgba(90,150,255,.45)';c.fillRect(-420,-260,840,220);c.restore()});
- // the star emblem in the middle
- {const c2=C();c2.save();c2.translate(0,-150);for(let q=0;q<5;q++){const a=q/5*6.283-1.57;S(`M0 0 L${Math.cos(a-.3)*24} ${Math.sin(a-.3)*24} L${Math.cos(a)*64} ${Math.sin(a)*64} L${Math.cos(a+.3)*24} ${Math.sin(a+.3)*24}Z`,'#ffe08a',{ol:1.2})}scr(()=>blob(0,0,110,90,'rgba(255,220,140,.5)'));c2.restore()}
- // brushed steel top with a reflection
- S('M-460 -268 Q0 -326 460 -268 L460 -246 Q0 -302 -460 -246Z',Mt.metalFill(-460,0,460,0,'steel'),{ol:1.8,sb:5});line('M-300 -290 Q0 -322 260 -294','rgba(255,255,255,.85)',3)})}
+ // a solid curved presenter's desk: white front, blue light strip, star logo, dark top
+ S('M-420 0 L-404 -30 H404 L420 0Z',grad(0,-30,0,0,'#3a3a4a','#16161e'),{ol:2,sb:8});
+ S('M-440 -260 Q0 -310 440 -260 L414 -30 Q0 0 -414 -30Z',grad(-440,0,440,0,'#9aa4c0','#eef2fa','#ffffff','#eef2fa','#9aa4c0'),{ol:2.2,sb:14});
+ for(const X of[-250,250])line(`M${X} ${-280+Math.abs(X)*.04} L${X*.95} -24`,'rgba(90,100,140,.35)',3);
+ S('M-430 -110 Q0 -150 430 -110 L428 -86 Q0 -126 -428 -86Z','#3a6ad8',{ol:1.4});scr(()=>{c.save();c.filter='blur(14px)';c.strokeStyle='rgba(90,150,255,.8)';c.lineWidth=20;c.beginPath();c.moveTo(-430,-100);c.quadraticCurveTo(0,-140,430,-100);c.stroke();c.restore()});
+ {c.save();c.translate(0,-200);S('M-56 0 a56 56 0 1 0 112 0 a56 56 0 1 0 -112 0Z',grad(-56,-56,56,56,'#2f5aa8','#1a3a7a'),{ol:2,sb:6});for(let q=0;q<5;q++){const a=q/5*6.283-1.57;S(`M0 0 L${Math.cos(a-.3)*16} ${Math.sin(a-.3)*16} L${Math.cos(a)*42} ${Math.sin(a)*42} L${Math.cos(a+.3)*16} ${Math.sin(a+.3)*16}Z`,'#ffe08a',{ol:1})}c.restore()}
+ S('M-466 -272 Q0 -332 466 -272 L460 -248 Q0 -306 -460 -248Z',grad(0,-332,0,-248,'#4a4a5a','#1e1e28'),{ol:2,sb:6});line('M-320 -292 Q0 -326 280 -296','rgba(255,255,255,.55)',3)})}
 module.exports={radio,radioTable,ice,pole,lab,LW,phoneBox,theatre,space,asteroid,tv,tvDesk,ROOM,pl};
