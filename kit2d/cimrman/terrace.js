@@ -66,10 +66,11 @@ const terrace=lazy(()=>layer(W,H,()=>{const c=C(),r=rng(5);
    const rh=w*(.32+rr()*.28),ov=w*.06;c.fillStyle=grad(0,y-h-rh,0,y-h,lt(roof,.28),roof,dk(roof,.25));c.beginPath();c.moveTo(x-ov,y-h+1);c.lineTo(x+w*.5,y-h-rh);c.lineTo(x+w+dp,y-h-rh-dp*.35);c.lineTo(x+w+dp+ov,y-h-dp*.35+1);c.closePath();c.fill();
    c.fillStyle=dk(roof,.32);c.beginPath();c.moveTo(x+w*.5,y-h-rh);c.lineTo(x+w+dp,y-h-rh-dp*.35);c.lineTo(x+w+dp+ov,y-h-dp*.35+1);c.lineTo(x+w,y-h+1);c.closePath();c.fill();
    c.fillStyle=grad(x,0,x+w,0,lt(wall,.25),dk(wall,.1));c.beginPath();c.moveTo(x,y-h);c.lineTo(x+w*.5,y-h-rh*.92);c.lineTo(x+w,y-h);c.fill();
-   c.strokeStyle=mix('rgba(80,30,30,.5)',HZ,0);c.lineWidth=Math.max(.6,w*.012);for(let k=1;k<5;k++){const t=k/5;c.beginPath();c.moveTo(x+w*.5+(w*.5+dp)*t*0,y-h-rh+rh*t);c.lineTo(x+w+dp,y-h-rh-dp*.35+rh*t);c.stroke()}
-   c.fillStyle=mix('rgba(40,20,40,.35)',HZ,0);c.fillRect(x,y-h,w,h*.06);
+   {const Rx=x+w*.5,Ry=y-h-rh,Ex=x+w+ov,Ey=y-h+1;c.strokeStyle=mix('rgba(90,40,36,.55)',HZ,0);c.lineWidth=Math.max(.6,w*.014);for(let k=1;k<6;k++){const t=k/6,px=Rx+(Ex-Rx)*t,py=Ry+(Ey-Ry)*t;c.beginPath();c.moveTo(px,py);c.lineTo(px+dp,py-dp*.35);c.stroke()}
+    const bw=Math.max(1.4,w*.07);c.fillStyle=dk(roof,.38);c.beginPath();c.moveTo(x-ov,y-h+2);c.lineTo(Rx,Ry-bw*.6);c.lineTo(x+w+ov,y-h+2);c.lineTo(x+w+ov-bw*.4,y-h+2+bw*.7);c.lineTo(Rx,Ry+bw);c.lineTo(x-ov+bw*.4,y-h+2+bw*.7);c.closePath();c.fill();
+    c.fillStyle=mix('#4a3a50',HZ,a+.05);c.fillRect(Rx-w*.06,y-h-rh*.45,w*.12,rh*.22)}
    if(rr()<.5){const cx=x+w*.5+(w*.5+dp)*(.4+rr()*.3);c.fillStyle=mix('#9a5a44',HZ,a);c.fillRect(cx,y-h-rh*1.05,w*.09,rh*.55);c.fillStyle=mix('#5a3a30',HZ,a);c.fillRect(cx-w*.01,y-h-rh*1.05,w*.11,w*.03)}
-   if(rr()<.35){const dx0=x+w*.5+(w*.5+dp)*.45,dw=w*.18;c.fillStyle=mix('#f8ecd8',HZ,a);c.fillRect(dx0,y-h-rh*.62,dw,rh*.34);c.fillStyle=mix('#4a3a50',HZ,a);c.fillRect(dx0+dw*.25,y-h-rh*.56,dw*.5,rh*.22);c.fillStyle=dk(roof,.1);c.beginPath();c.moveTo(dx0-dw*.15,y-h-rh*.62);c.lineTo(dx0+dw*.5,y-h-rh*.86);c.lineTo(dx0+dw*1.15,y-h-rh*.62);c.fill()}
+   rr();
    mul(()=>{c.fillStyle=`rgba(70,40,80,${.22*(1-a)})`;c.fillRect(x-ov,y-2,w+dp+ov*2,4)})};
  // the hill itself: green slopes with grass, rocks and vineyards under the town
  {const c=C(),hr=rng(41);for(let i=0;i<2600;i++){const x=840+hr()*(W-840),y=top(x)+hr()*(1080-top(x));if(y>1078)continue;const a=lerp(.45,.05,cl((y-630)/450));c.fillStyle=hr()<.5?mix('#8aa04a',HZ,a):mix('#5a7a3a',HZ,a);c.fillRect(x,y,2+hr()*4,1.2+hr()*2)}}
