@@ -56,17 +56,28 @@ const terrace=lazy(()=>layer(W,H,()=>{const c=C(),r=rng(5);
  // across the valley: the old town climbs its hill to the cathedral and the palace
  const sm=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t)},top=x=>1004-(370*sm(880,1420,x)*(1-.12*sm(2150,2600,x))+16*Math.sin(x/130))*1-30*sm(860,1000,x);
  {let d=`M840 1080 L840 ${top(840)}`;for(let x=840;x<=W+10;x+=8)d+=` L${x} ${top(x)}`;S(d+` L${W+10} 1080Z`,grad(0,600,0,1080,mix('#a8ac6a',HZ,.5),mix('#6a7a44',HZ,.3)),{ol:0,rim:null})}
- // the old town in rows along the slope: houses wall to wall, gardens and trees between the rows, haze in the distance
- const tree=(x,y,tr,a)=>{S(ell(x,y-tr*.8,tr*1.15,tr),grad(x-tr,y-tr*1.8,x+tr,y,mix('#c0c860',HZ,a),mix('#6a8a3a',HZ,a),mix('#2a4a2a',HZ,a)),{ol:0,rim:null});S(ell(x-tr*.3,y-tr*1.1,tr*.45,tr*.35),mix('#d8d878',HZ,a),{ol:0,rim:null})};
- const row=(y,s,a,rr)=>{let x=860+rr()*s;while(x<W+20){if(y<top(x)+s*1.2){x+=s;continue}if(Math.abs(x-1480)<170&&y<top(1480)+150){x+=s;continue}if(rr()<.12){const n=2+rr()*3|0;for(let k=0;k<n;k++)tree(x+k*s*.7,y,s*(.5+rr()*.3),a);x+=n*s*.7;continue}
-   const w=s*(.8+rr()*.9),h=s*(1+rr()*1.0),wall=mix(['#f4e2c4','#ecd0b0','#f0d8c0','#e8c4a4','#f6e8d0','#e4c8b8','#f0dcc8','#d8c0a8'][rr()*8|0],HZ,a),roof=mix(['#b85a44','#a8503e','#c46a4a','#9a5a50','#7a6a74'][rr()*5|0],HZ,a*.9),c=C();
-   c.fillStyle=grad(x,0,x+w,0,lt(wall,.2),wall,dk(wall,.15));c.fillRect(x,y-h,w+.6,h);const nf=Math.max(1,Math.round(h/(s*.42))),nw=Math.max(1,Math.round(w/(s*.36)));for(let f=0;f<nf;f++)for(let q=0;q<nw;q++){c.fillStyle=rr()<.1?mix('#ffd890',HZ,a*.4):mix('#5a4050',HZ,a+.08);c.fillRect(x+w*(q+.32)/nw,y-h+h*(f+.25)/nf,Math.max(1,w*.32/nw),Math.max(1.2,h*.4/nf))}
-   const rh=s*(.3+rr()*.25);c.fillStyle=grad(0,y-h-rh,0,y-h,lt(roof,.25),roof,dk(roof,.2));c.beginPath();c.moveTo(x-1,y-h);c.lineTo(x+w*.12,y-h-rh);c.lineTo(x+w*.88,y-h-rh);c.lineTo(x+w+1,y-h);c.fill();if(rr()<.35){c.fillStyle=mix('#8a4a3a',HZ,a);c.fillRect(x+w*(.2+rr()*.5),y-h-rh*1.5,Math.max(1.2,w*.07),rh*.9)}
-   if(rr()<.04){c.fillStyle=grad(x,0,x+w*.5,0,lt(wall,.2),dk(wall,.15));c.fillRect(x+w*.25,y-h-s*1.6,w*.5,s*1.6);c.fillStyle=mix('#4a6a64',HZ,a);c.beginPath();c.moveTo(x+w*.2,y-h-s*1.6);c.lineTo(x+w*.5,y-h-s*2.5);c.lineTo(x+w*.8,y-h-s*1.6);c.fill()}
-   c.fillStyle=mix('rgba(60,30,50,.25)',HZ,0);c.fillRect(x+w*.85,y-h,w*.15,h);x+=w}};
+ // the old town in rows along the slope: real houses with side walls, tiled roofs, dormers and chimneys, gardens and leafy trees between them
+ const LEAF=N.PAL.summer.leaf,tree=(x,y,tr,a,sd)=>{const pal=LEAF.map(q=>mix(q,HZ,a*.9));mul(()=>blob(x+tr*.4,y,tr*1.1,tr*.25,`rgba(70,50,90,${.25*(1-a)})`));N.foliage(x,y-tr*.9,tr*1.1,tr*.9,{pal,leaf:N.TOOTH,size:Math.max(2.4,tr*.16),seed:sd})};
+ const house2=(x,y,w,h,a,rr)=>{const c=C(),wall=mix(['#f4e2c4','#f2c890','#e8b4a0','#dcd4a0','#c8d8b8','#f0d088','#e8c0c4','#cad4dc','#f6e8d0','#e4a888','#d8c8e0'][rr()*11|0],HZ,a),roof=mix(['#b85a44','#a8503e','#c46a4a','#9a4a3a','#c8704c','#8a5a52'][rr()*6|0],HZ,a*.9),dp=w*.28;
+   c.fillStyle=grad(x+w,0,x+w+dp,0,dk(wall,.25),dk(wall,.38));c.beginPath();c.moveTo(x+w,y);c.lineTo(x+w+dp,y-dp*.35);c.lineTo(x+w+dp,y-h-dp*.35);c.lineTo(x+w,y-h);c.fill();
+   c.fillStyle=grad(x,0,x+w,0,lt(wall,.22),wall,dk(wall,.08));c.fillRect(x,y-h,w,h);
+   const nf=Math.max(1,Math.round(h/(w*.42))),nw=Math.max(1,Math.round(w/14));for(let f=0;f<nf;f++)for(let q=0;q<nw;q++){const wx=x+w*(q+.28)/nw,wy=y-h+h*(f+.22)/nf,ww=Math.max(1,w*.4/nw),wh=Math.max(1.5,h*.5/nf);c.fillStyle=mix('#f8f0e0',HZ,a);c.fillRect(wx-ww*.18,wy-wh*.1,ww*1.36,wh*1.2);c.fillStyle=rr()<.12?mix('#ffd890',HZ,a*.4):mix('#4a3a50',HZ,a+.05);c.fillRect(wx,wy,ww,wh);if(rr()<.3){c.fillStyle=mix(['#4a7a5a','#6a4a3a','#4a6a8a'][rr()*3|0],HZ,a);c.fillRect(wx-ww*.45,wy,ww*.4,wh);c.fillRect(wx+ww*1.05,wy,ww*.4,wh)}if(f==nf-1&&rr()<.25){for(let k=0;k<5;k++)blob(wx+ww*k/4,wy+wh*1.15,ww*.18,ww*.14,mix(['#e84a5a','#ffffff','#f8c848','#d84a9a'][k%4],HZ,a))}}
+   if(rr()<.5){c.fillStyle=mix('#6a3a2a',HZ,a);c.fillRect(x+w*.42,y-h*.28,w*.16,h*.28)}
+   const rh=w*(.32+rr()*.28),ov=w*.06;c.fillStyle=grad(0,y-h-rh,0,y-h,lt(roof,.28),roof,dk(roof,.25));c.beginPath();c.moveTo(x-ov,y-h+1);c.lineTo(x+w*.5,y-h-rh);c.lineTo(x+w+dp,y-h-rh-dp*.35);c.lineTo(x+w+dp+ov,y-h-dp*.35+1);c.closePath();c.fill();
+   c.fillStyle=dk(roof,.32);c.beginPath();c.moveTo(x+w*.5,y-h-rh);c.lineTo(x+w+dp,y-h-rh-dp*.35);c.lineTo(x+w+dp+ov,y-h-dp*.35+1);c.lineTo(x+w,y-h+1);c.closePath();c.fill();
+   c.fillStyle=grad(x,0,x+w,0,lt(wall,.25),dk(wall,.1));c.beginPath();c.moveTo(x,y-h);c.lineTo(x+w*.5,y-h-rh*.92);c.lineTo(x+w,y-h);c.fill();
+   c.strokeStyle=mix('rgba(80,30,30,.5)',HZ,0);c.lineWidth=Math.max(.6,w*.012);for(let k=1;k<5;k++){const t=k/5;c.beginPath();c.moveTo(x+w*.5+(w*.5+dp)*t*0,y-h-rh+rh*t);c.lineTo(x+w+dp,y-h-rh-dp*.35+rh*t);c.stroke()}
+   c.fillStyle=mix('rgba(40,20,40,.35)',HZ,0);c.fillRect(x,y-h,w,h*.06);
+   if(rr()<.5){const cx=x+w*.5+(w*.5+dp)*(.4+rr()*.3);c.fillStyle=mix('#9a5a44',HZ,a);c.fillRect(cx,y-h-rh*1.05,w*.09,rh*.55);c.fillStyle=mix('#5a3a30',HZ,a);c.fillRect(cx-w*.01,y-h-rh*1.05,w*.11,w*.03)}
+   if(rr()<.35){const dx0=x+w*.5+(w*.5+dp)*.45,dw=w*.18;c.fillStyle=mix('#f8ecd8',HZ,a);c.fillRect(dx0,y-h-rh*.62,dw,rh*.34);c.fillStyle=mix('#4a3a50',HZ,a);c.fillRect(dx0+dw*.25,y-h-rh*.56,dw*.5,rh*.22);c.fillStyle=dk(roof,.1);c.beginPath();c.moveTo(dx0-dw*.15,y-h-rh*.62);c.lineTo(dx0+dw*.5,y-h-rh*.86);c.lineTo(dx0+dw*1.15,y-h-rh*.62);c.fill()}
+   mul(()=>{c.fillStyle=`rgba(70,40,80,${.22*(1-a)})`;c.fillRect(x-ov,y-2,w+dp+ov*2,4)})};
+ // the hill itself: green slopes with grass, rocks and vineyards under the town
+ {const c=C(),hr=rng(41);for(let i=0;i<2600;i++){const x=840+hr()*(W-840),y=top(x)+hr()*(1080-top(x));if(y>1078)continue;const a=lerp(.45,.05,cl((y-630)/450));c.fillStyle=hr()<.5?mix('#8aa04a',HZ,a):mix('#5a7a3a',HZ,a);c.fillRect(x,y,2+hr()*4,1.2+hr()*2)}}
+ // the palace and cathedral stand on a stone base that reaches down to the hillside
+ {const c=C(),y0=top(1500)+40;for(let x=1170;x<=2010;x+=6){const yb=top(x)+26;if(yb>y0){c.fillStyle=grad(0,y0,0,yb,mix('#d8c0a0',HZ,.38),mix('#a89078',HZ,.38));c.fillRect(x,y0-2,6.5,yb-y0+2)}}for(let x=1180;x<2000;x+=24){const yb=top(x)+26;if(yb>y0+6){c.fillStyle=mix('rgba(90,70,80,.35)',HZ,0);c.fillRect(x,y0,1.4,yb-y0)}}c.fillStyle=mix('#e8d4b8',HZ,.38);c.fillRect(1170,y0-6,840,8)}
  palace(1180,2000,top(1500)+40,1.25,.38);cathedral(1480,top(1480)+60,.56,.34);
- {const rr=rng(31);let y=top(1500)+70;while(y<1076){const t=cl((y-630)/450),a=lerp(.42,.06,t),s=lerp(12,34,t);row(y,s,a,rr);// a band of gardens below some rows
-   if(rr()<.45){for(let x=880;x<W;x+=s*(.6+rr()*.8))if(y+s*.5>top(x)+s)tree(x,y+s*.5,s*(.35+rr()*.25),a)}y+=s*(1.25+rr()*.35)}}
+ {const rr=rng(31);let y=top(1500)+96;while(y<1076){const t=cl((y-630)/450),a=lerp(.42,.06,t),s=lerp(16,44,t);let x=850+rr()*s;while(x<W+30){const gy=top(x),gy2=top(x+s*1.6);if(y<Math.max(gy,gy2)+s*1.1||(Math.abs(x-1590)<430&&y<top(1500)+150)){x+=s*.6;continue}if(rr()<.3){const n=1+rr()*3|0;for(let k=0;k<n;k++)tree(x+k*s*.8+s*.4,y+s*.15,s*(.7+rr()*.5),a,(x*7+y+k)|0);x+=n*s*.8+s*.3;continue}const w=s*(.9+rr()*1.1),h=s*(.9+rr()*1.2);house2(x,y,w,h,a,rr);x+=w*(1.22+rr()*.3)}
+   for(let x=870;x<W;x+=s*(.9+rr()*1.4))if(rr()<.4&&y+s*.4>top(x)+s*1.2)tree(x,y+s*.45,s*(.4+rr()*.3),a,(x*3+y*5)|0);y+=s*(1.05+rr()*.3)}}
  // a second church half way down the hill
  cathedral(2260,960,.36,.22);G.haze(W,1000,70,{...GO,haze:HZ},.45);
  // the terrace: balustrade at the edge, stone floor, lamps, a few pigeons
@@ -83,4 +94,45 @@ const terrace=lazy(()=>layer(W,H,()=>{const c=C(),r=rng(5);
  // deepen the colours a touch, keep the far distance soft
  {const cp=createCanvas(W,H);cp.getContext('2d').drawImage(c.canvas,0,0);c.save();c.globalCompositeOperation='multiply';c.globalAlpha=.3;c.drawImage(cp,0,0);c.restore()}
  {const cp=createCanvas(W,H),x=cp.getContext('2d');x.filter='blur(1.6px)';x.drawImage(c.canvas,0,0);const m2=createCanvas(W,H),y=m2.getContext('2d');const g=y.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(0,0,0,.0)');g.addColorStop(.36,'rgba(0,0,0,1)');g.addColorStop(.54,'rgba(0,0,0,1)');g.addColorStop(.58,'rgba(0,0,0,0)');y.fillStyle=g;y.fillRect(0,0,W,H);y.globalCompositeOperation='source-in';y.drawImage(cp,0,0);c.drawImage(m2,0,0)}}));
-module.exports={terrace};
+const townView=lazy(()=>layer(W,H,()=>{const c=C(),r=rng(5);
+ // sky with a low sun at the left, clouds lit from below
+ G.gradientSky(W,1060,GOLD,[.24,.62]);G.cirrus(W,520,GO,{seed:12});
+ for(const[x,y,w,h,sd,pk]of[[1900,420,900,360,14,.45],[600,300,760,260,5,.5],[1450,640,1000,380,9,.55],[2400,700,700,300,21,.4],[300,640,600,240,25,.4]])G.cumulus(x,y,w,h,{...GO,lit:'#fff0cc',mid:'#ffcfa8',dark:'#b08ab0'},{seed:sd,peak:pk});G.birds(1100,520,12,12,7);
+ scr(()=>{blob(560,820,620,340,'rgba(255,214,150,.55)');blob(560,820,200,160,'rgba(255,246,214,.9)');blob(560,820,80,80,'rgba(255,255,240,1)')});
+ // far hills and patchwork fields, fading into the warm air
+ for(let k=0;k<3;k++){const Y=830+k*26;let d=`M-10 1100 L-10 ${Y}`;for(let x=0;x<=W+10;x+=10)d+=` L${x} ${Y-60*fbm(x/500+k*4,k,4,6)-30*Math.sin(x/700+k)}`;S(d+` L${W+10} 1100Z`,mix('#9a8ab4',HZ,.55-k*.12),{ol:0,rim:null})}
+ N.landscape(W,880,1010,{seed:8,rows:6,treeMax:20,haze:HZ,village:[.08,.3]});G.haze(W,900,90,{...GO,haze:HZ},.6);
+ // the river in the valley at the left, mirroring the sky, and a stone bridge across it
+ {const y0=992,y1=1050;S(`M-10 ${y0+8} C300 ${y0} 700 ${y0+10} 1180 ${y0+20} L1180 ${y1} C700 ${y1} 300 ${y1-10} -10 ${y1}Z`,grad(0,y0,0,y1,'#ffe2b0','#e8b890','#9aa8c8'),{ol:0,rim:null});for(let i=0;i<260;i++){const x=r()*1180,y=y0+8+r()*(y1-y0-10);line(`M${x} ${y} h${4+r()*22}`,r()<.6?'rgba(255,246,214,.75)':'rgba(120,120,170,.35)',1.2)}
+  scr(()=>blob(560,1012,260,22,'rgba(255,236,180,.5)'));
+  const bx0=180,bx1=1060,by=1000;S(R0(bx0,by-26,bx1-bx0,14),grad(0,by-26,0,by-12,mix('#f0d8bc',HZ,.3),mix('#b89a90',HZ,.3)),{ol:0,rim:null});for(let i=0;i<9;i++){const ax=bx0+i*(bx1-bx0)/9,aw=(bx1-bx0)/9;S(`M${ax} ${by-12} H${ax+aw} V${by+30} C${ax+aw*.9} ${by+2} ${ax+aw*.1} ${by+2} ${ax} ${by+30}Z`,mix('#d8bca4',HZ,.35),{ol:0,rim:null});S(R0(ax+aw*.42,by-40,aw*.16,14),mix('#8a7080',HZ,.35),{ol:0,rim:null});mul(()=>blob(ax+aw/2,by+26,aw*.3,6,'rgba(80,60,90,.35)'))}
+  for(const tx of[bx0-24,bx1-6]){S(R0(tx,by-120,30,108),grad(tx,0,tx+30,0,mix('#f4dcc0',HZ,.3),mix('#a08080',HZ,.3)),{ol:0,rim:null});S(`M${tx-4} ${by-120} L${tx+15} ${by-170} L${tx+34} ${by-120}Z`,mix('#4a3a50',HZ,.3),{ol:0,rim:null})}}
+ // across the valley: the old town climbs its hill to the cathedral and the palace
+ const sm=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t)},top=x=>1004-(370*sm(880,1420,x)*(1-.12*sm(2150,2600,x))+16*Math.sin(x/130))*1-30*sm(860,1000,x);
+ {let d=`M840 1080 L840 ${top(840)}`;for(let x=840;x<=W+10;x+=8)d+=` L${x} ${top(x)}`;S(d+` L${W+10} 1080Z`,grad(0,600,0,1080,mix('#a8ac6a',HZ,.5),mix('#6a7a44',HZ,.3)),{ol:0,rim:null})}
+ // the old town in rows along the slope: real houses with side walls, tiled roofs, dormers and chimneys, gardens and leafy trees between them
+ const LEAF=N.PAL.summer.leaf,tree=(x,y,tr,a,sd)=>{const pal=LEAF.map(q=>mix(q,HZ,a*.9));mul(()=>blob(x+tr*.4,y,tr*1.1,tr*.25,`rgba(70,50,90,${.25*(1-a)})`));N.foliage(x,y-tr*.9,tr*1.1,tr*.9,{pal,leaf:N.TOOTH,size:Math.max(2.4,tr*.16),seed:sd})};
+ const house2=(x,y,w,h,a,rr)=>{const c=C(),wall=mix(['#f4e2c4','#f2c890','#e8b4a0','#dcd4a0','#c8d8b8','#f0d088','#e8c0c4','#cad4dc','#f6e8d0','#e4a888','#d8c8e0'][rr()*11|0],HZ,a),roof=mix(['#b85a44','#a8503e','#c46a4a','#9a4a3a','#c8704c','#8a5a52'][rr()*6|0],HZ,a*.9),dp=w*.28;
+   c.fillStyle=grad(x+w,0,x+w+dp,0,dk(wall,.25),dk(wall,.38));c.beginPath();c.moveTo(x+w,y);c.lineTo(x+w+dp,y-dp*.35);c.lineTo(x+w+dp,y-h-dp*.35);c.lineTo(x+w,y-h);c.fill();
+   c.fillStyle=grad(x,0,x+w,0,lt(wall,.22),wall,dk(wall,.08));c.fillRect(x,y-h,w,h);
+   const nf=Math.max(1,Math.round(h/(w*.42))),nw=Math.max(1,Math.round(w/14));for(let f=0;f<nf;f++)for(let q=0;q<nw;q++){const wx=x+w*(q+.28)/nw,wy=y-h+h*(f+.22)/nf,ww=Math.max(1,w*.4/nw),wh=Math.max(1.5,h*.5/nf);c.fillStyle=mix('#f8f0e0',HZ,a);c.fillRect(wx-ww*.18,wy-wh*.1,ww*1.36,wh*1.2);c.fillStyle=rr()<.12?mix('#ffd890',HZ,a*.4):mix('#4a3a50',HZ,a+.05);c.fillRect(wx,wy,ww,wh);if(rr()<.3){c.fillStyle=mix(['#4a7a5a','#6a4a3a','#4a6a8a'][rr()*3|0],HZ,a);c.fillRect(wx-ww*.45,wy,ww*.4,wh);c.fillRect(wx+ww*1.05,wy,ww*.4,wh)}if(f==nf-1&&rr()<.25){for(let k=0;k<5;k++)blob(wx+ww*k/4,wy+wh*1.15,ww*.18,ww*.14,mix(['#e84a5a','#ffffff','#f8c848','#d84a9a'][k%4],HZ,a))}}
+   if(rr()<.5){c.fillStyle=mix('#6a3a2a',HZ,a);c.fillRect(x+w*.42,y-h*.28,w*.16,h*.28)}
+   const rh=w*(.32+rr()*.28),ov=w*.06;c.fillStyle=grad(0,y-h-rh,0,y-h,lt(roof,.28),roof,dk(roof,.25));c.beginPath();c.moveTo(x-ov,y-h+1);c.lineTo(x+w*.5,y-h-rh);c.lineTo(x+w+dp,y-h-rh-dp*.35);c.lineTo(x+w+dp+ov,y-h-dp*.35+1);c.closePath();c.fill();
+   c.fillStyle=dk(roof,.32);c.beginPath();c.moveTo(x+w*.5,y-h-rh);c.lineTo(x+w+dp,y-h-rh-dp*.35);c.lineTo(x+w+dp+ov,y-h-dp*.35+1);c.lineTo(x+w,y-h+1);c.closePath();c.fill();
+   c.fillStyle=grad(x,0,x+w,0,lt(wall,.25),dk(wall,.1));c.beginPath();c.moveTo(x,y-h);c.lineTo(x+w*.5,y-h-rh*.92);c.lineTo(x+w,y-h);c.fill();
+   c.strokeStyle=mix('rgba(80,30,30,.5)',HZ,0);c.lineWidth=Math.max(.6,w*.012);for(let k=1;k<5;k++){const t=k/5;c.beginPath();c.moveTo(x+w*.5+(w*.5+dp)*t*0,y-h-rh+rh*t);c.lineTo(x+w+dp,y-h-rh-dp*.35+rh*t);c.stroke()}
+   c.fillStyle=mix('rgba(40,20,40,.35)',HZ,0);c.fillRect(x,y-h,w,h*.06);
+   if(rr()<.5){const cx=x+w*.5+(w*.5+dp)*(.4+rr()*.3);c.fillStyle=mix('#9a5a44',HZ,a);c.fillRect(cx,y-h-rh*1.05,w*.09,rh*.55);c.fillStyle=mix('#5a3a30',HZ,a);c.fillRect(cx-w*.01,y-h-rh*1.05,w*.11,w*.03)}
+   if(rr()<.35){const dx0=x+w*.5+(w*.5+dp)*.45,dw=w*.18;c.fillStyle=mix('#f8ecd8',HZ,a);c.fillRect(dx0,y-h-rh*.62,dw,rh*.34);c.fillStyle=mix('#4a3a50',HZ,a);c.fillRect(dx0+dw*.25,y-h-rh*.56,dw*.5,rh*.22);c.fillStyle=dk(roof,.1);c.beginPath();c.moveTo(dx0-dw*.15,y-h-rh*.62);c.lineTo(dx0+dw*.5,y-h-rh*.86);c.lineTo(dx0+dw*1.15,y-h-rh*.62);c.fill()}
+   mul(()=>{c.fillStyle=`rgba(70,40,80,${.22*(1-a)})`;c.fillRect(x-ov,y-2,w+dp+ov*2,4)})};
+ // the hill itself: green slopes with grass, rocks and vineyards under the town
+ {const c=C(),hr=rng(41);for(let i=0;i<2600;i++){const x=840+hr()*(W-840),y=top(x)+hr()*(1080-top(x));if(y>1078)continue;const a=lerp(.45,.05,cl((y-630)/450));c.fillStyle=hr()<.5?mix('#8aa04a',HZ,a):mix('#5a7a3a',HZ,a);c.fillRect(x,y,2+hr()*4,1.2+hr()*2)}}
+ // the palace and cathedral stand on a stone base that reaches down to the hillside
+ {const c=C(),y0=top(1500)+40;for(let x=1170;x<=2010;x+=6){const yb=top(x)+26;if(yb>y0){c.fillStyle=grad(0,y0,0,yb,mix('#d8c0a0',HZ,.38),mix('#a89078',HZ,.38));c.fillRect(x,y0-2,6.5,yb-y0+2)}}for(let x=1180;x<2000;x+=24){const yb=top(x)+26;if(yb>y0+6){c.fillStyle=mix('rgba(90,70,80,.35)',HZ,0);c.fillRect(x,y0,1.4,yb-y0)}}c.fillStyle=mix('#e8d4b8',HZ,.38);c.fillRect(1170,y0-6,840,8)}
+ palace(1180,2000,top(1500)+40,1.25,.38);cathedral(1480,top(1480)+60,.56,.34);
+ {const rr=rng(31);let y=top(1500)+96;while(y<1076){const t=cl((y-630)/450),a=lerp(.42,.06,t),s=lerp(16,44,t);let x=850+rr()*s;while(x<W+30){const gy=top(x),gy2=top(x+s*1.6);if(y<Math.max(gy,gy2)+s*1.1||(Math.abs(x-1590)<430&&y<top(1500)+150)){x+=s*.6;continue}if(rr()<.3){const n=1+rr()*3|0;for(let k=0;k<n;k++)tree(x+k*s*.8+s*.4,y+s*.15,s*(.7+rr()*.5),a,(x*7+y+k)|0);x+=n*s*.8+s*.3;continue}const w=s*(.9+rr()*1.1),h=s*(.9+rr()*1.2);house2(x,y,w,h,a,rr);x+=w*(1.22+rr()*.3)}
+   for(let x=870;x<W;x+=s*(.9+rr()*1.4))if(rr()<.4&&y+s*.4>top(x)+s*1.2)tree(x,y+s*.45,s*(.4+rr()*.3),a,(x*3+y*5)|0);y+=s*(1.05+rr()*.3)}}
+ // a second church half way down the hill
+ cathedral(2260,960,.36,.22);G.haze(W,1000,70,{...GO,haze:HZ},.45);
+}));
+module.exports={terrace,townView};
