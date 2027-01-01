@@ -7,7 +7,8 @@ const mk=(o={})=>new Stage({W,H,homeX:1300,homeY:960,worldW:2600,worldH:1920,mar
 const A=(x,y,pose='relax',rot=0,b=0,front=1)=>({to:[x,y],pose,rot,b:0,front});const cam=(g,x,y,z,r)=>({x:hk(g,x),y:hk(g,y),z:Math.exp(hk(g,z.map(q=>[q[0],Math.log(q[1])]))),r:r||0});const lit=(f,o)=>G.lit(f,m,o||{});
 const shd=(x,y,s,a=.55)=>{const c=L.ctx;c.save();c.globalCompositeOperation='multiply';blob(x+60*s,y+3,230*s,22*s,`rgba(46,20,54,${a})`);c.restore()};const stance=(p,g,seed)=>{const r=rng(seed*31+7),w=(r()<.5?-1:1)*(7+r()*7)+7*Math.sin(g*.8+seed*1.7),a=6+r()*12,f=r()*9;return{hipX:w,lean:(p.lean||0)-w*.0032,headRot:(p.headRot||0)+w*.0022,footL:[-30-a*(w<0?.4:1),w<0?0:f*.5,-.92],footR:[32+a*(w>0?.4:1),w>0?0:f*.5,.92],hipY:(p.hipY||0)+4}};
 const pose=(p,g,seed,amt)=>{let q={...M.REST,...p};if(!q.footL)q={...q,...stance(q,g,seed)};return M.alive(q,g,seed,{amount:amt??1})};const FT={footL:[-46,0,-1,0],footR:[48,0,1,0]};
-const who=(ch,x,y,s,p,g,seed=1,o={})=>{if(process.env.NOCH)return;s*=ch.hk||1;if(o.shadow!==0)shd(x,y,s);lit(()=>{const b={x,y,s,shadow:0,...pose(p,g,seed,o.amt)};const sf=L.soft;L.soft=false;human(ch,b);L.soft=sf;if(o.over){const c=L.ctx;c.save();c.translate(x,y);c.scale(s*(p.flip||1),s);o.over();c.restore();human(ch,{...b,onlyArms:1})}},{ink:s,...o.lit})};
+let BODYM=null;const inBody=fn=>()=>{const c=L.ctx;c.save();c.setTransform(BODYM);fn();c.restore()};
+const who=(ch,x,y,s,p,g,seed=1,o={})=>{if(process.env.NOCH)return;s*=ch.hk||1;if(o.shadow!==0)shd(x,y,s);lit(()=>{const b={x,y,s,shadow:0,...pose(p,g,seed,o.amt)};{const c=L.ctx;c.save();c.translate(x,y);c.scale(s*(p.flip||1),s);BODYM=c.getTransform();c.restore()}const sf=L.soft;L.soft=false;human(ch,b);L.soft=sf;if(o.over){const c=L.ctx;c.save();c.translate(x,y);c.scale(s*(p.flip||1),s);o.over();c.restore();human(ch,{...b,onlyArms:1})}},{ink:s,...o.lit})};
 const U=y=>(y-1010)/805.6;const gw=(ch,x,y,p,g,seed,o)=>who(ch,x,y,U(y),p,g,seed,o);
 // pose to pose: [[start, duration, pose]], each change eases in with a small settle and hands travel on arcs
 const ACT=(g,keys,base={})=>M.act(g,keys,{...M.REST,...base});const ez=(g,t0,d,amt=.08)=>M.settle(cl((g-t0)/d),amt);
@@ -218,6 +219,8 @@ const cable=(a,b,sag=30)=>{const c=L.ctx;c.lineCap='round';const q=`Q${(a[0]+b[0
 // a letter: cream sheet, lines of handwriting with no letters, red wax seal. origin middle
 const letter=(fold=0)=>{const h=260*(1-fold*.6);S(`M-100 ${-h/2} H100 V${h/2} H-100Z`,grad(-100,-h/2,100,h/2,'#fffdf4','#ecdcc0'),{ol:1.6,sb:6,detail(){for(let i=0;i<7&&i*32<h-50;i++)line(`M-74 ${-h/2+34+i*32} q20 -8 40 0 t40 0 t40 0 t30 0`,'rgba(40,40,90,.7)',3)}});blob(40,h/2-40,22,20,'#b8202c')};
 // tomorrow's paper: dark masthead band, grey columns, and a big drawing of him in his crown
+const heldAt=(cx,cy,fn,wob=0)=>{const c=L.ctx;c.save();const m=c.getTransform(),k=Math.sqrt(Math.abs(m.a*m.d-m.b*m.c));c.setTransform(k,0,0,k,m.e,m.f);c.translate(cx,cy);c.rotate(wob*.04);fn();c.restore()};
+const frontPage=()=>{L.ctx.drawImage(front('paperFront'),-160,-210,320,420)};
 const paperP=(laugh=0,side=0)=>{const im=front('paperFront'),c=L.ctx;c.save();const m=c.getTransform(),a0=Math.atan2(m.b,m.a);c.rotate(-a0);if(m.a*m.d-m.b*m.c<0)c.scale(1,-1);c.rotate(laugh*.06);c.drawImage(im,side>0?-50:side<0?-270:-160,side?-300:-210,320,420);c.restore()};
 // big planning map on a table: sea, a green island for Britain and a small rock, toy ships that slide
 const mapTable=(g,t=0,jump=0)=>{const c=L.ctx;ao(0,6,420,30,.6);for(const X of[-380,350])S(`M${X} -400 h30 l-4 400 h-22Z`,grad(X,0,X+30,0,'#a8683e','#5a3020'),{ol:1.6,sb:6});
@@ -266,13 +269,13 @@ function H_(g){return scene('ny',g,cam(g,[[27.9,1300],[29.6,1290],[30.4,1330]],[
  const wr=g<29.45,q=Math.sin(g*20);
  const quill=()=>{S('M0 0 L10 -8 L120 -150 C150 -200 200 -220 210 -210 C200 -180 170 -140 120 -110 L16 4Z','#fffaf0',{ol:1.2,sb:3});line('M10 -4 L150 -170','rgba(120,120,140,.6)',2)};
  gw(T.princeC,1290,1630,ACT(g,[[28.0,.3,{lean:.1,look:[.1,.6],up:-.3,armR:{...A(110+30*q,-530,'grip'),under:quill},armL:A(-60,-520,'flat'),brow:.9,mouth:.2}],
-  [29.45,.35,{lean:0,look:[.3,-.2],up:.1,armR:{...A(250,-660,'grip',-.2),under:()=>{L.ctx.translate(110,-50);letter(0)}},armL:A(-116,-446,'relax'),chest:1,smile:1,smirk:.6,brow:1.1}]],{turn:.2,smile:.6,brow:.6,armL:A(-116,-446,'relax'),armR:A(116,-446,'relax')}),g,1);
+  [29.45,.35,{lean:0,look:[.3,-.2],up:.1,armR:{...A(95,-640,'grip',-.15),under:null},armL:{...A(-95,-640,'grip',.15),under:inBody(()=>{if(g<29.7)return;L.ctx.translate(0,-570);letter(0)})},look:[0,.3],up:-.1,chest:1,smile:1,smirk:.6,brow:1.1}]],{turn:.2,smile:.6,brow:.6,armL:A(-116,-446,'relax'),armR:A(116,-446,'relax')}),g,1);
  const dk=U(1760);put(1290,1760,0,dk,()=>{ao(0,6,300,26,.6);for(const X of[-250,214])S(`M${X} -520 h36 l-4 520 h-28Z`,grad(X,0,X+36,0,'#a8683e','#6a3a20'),{ol:1.8,sb:6});S('M-290 -560 H290 V-520 H-290Z',grad(0,-560,0,-520,'#c88050','#6a3a20'),{ol:2,sb:8});S('M-250 -520 h500 v40 h-500Z','#5a3020',{ol:1.6});S('M-210 -560 v-22 h40 v22Z',Mt.metalFill(-210,0,-170,0,'dark'),{ol:1.2});if(wr){L.ctx.save();L.ctx.translate(40,-566);L.ctx.scale(1,.3);letter(0);L.ctx.restore()}for(let i=0;i<4;i++){L.ctx.save();L.ctx.translate(-120+i*18,-566-i*3);L.ctx.rotate(.2*i-.3);L.ctx.scale(.7,.2);letter(0);L.ctx.restore()}});
  },{m:ROOM,pol:0,sparks:0,light:{rays:.4}})}
 // ================= 9. Washington hands his letter straight to the newspapers
 function I_(g){const gv=ss(30.9,31.2,g),run=ss(31.5,32.6,g);return scene('state',g,cam(g,[[30.3,1250],[31.3,1300],[32.6,1520]],[[30.3,1100],[32.6,1110]],[[30.3,1.55],[31.0,1.42],[32.6,1.35]]),()=>{
- const lt2=()=>{L.ctx.translate(95,-30);letter(0)};
- gw(T.official,1120,1610,ACT(g,[[30.35,.2,{armR:{...A(170,-600,'grip'),under:lt2},armL:A(-60,-600,'grip'),look:[.1,.5],up:-.2,brow:1.4,smirk:.8,smile:.3}],[30.88,.3,{armR:{...A(280,-680,'grip'),under:g<31.15?lt2:undefined},armL:A(-116,-446,'relax'),look:[.7,0],up:0,turn:.5,brow:1,smile:.8,smirk:.6}],[31.4,.3,{armR:A(116,-446,'relax'),look:[.6,0],smile:.9}]],{turn:.2,smile:.2,brow:.6,armL:A(-116,-446,'relax'),armR:A(116,-446,'relax')}),g,3);
+ const lt2=()=>heldAt(0,120,()=>letter(0));
+ gw(T.official,1120,1610,ACT(g,[[30.3,.2,{armR:A(95,-640,'grip',-.15),armL:{...A(-95,-640,'grip',.15),under:inBody(()=>{if(g<30.5)return;L.ctx.translate(0,-570);letter(0)})},look:[.1,.5],up:-.2,brow:1.4,smirk:.8,smile:.3}],[30.88,.3,{armR:{...A(280,-680,'grip'),under:g<31.15?lt2:undefined},armL:{...A(-116,-446,'relax'),under:null},look:[.7,0],up:0,turn:.5,brow:1,smile:.8,smirk:.6}],[31.4,.3,{armR:A(116,-446,'relax'),look:[.6,0],smile:.9}]],{turn:.2,smile:.2,brow:.6,armL:A(-116,-446,'relax'),armR:A(116,-446,'relax')}),g,3);
  const r1=t=>hk(t,[[30.3,1620],[31.5,1500],[32.7,2100]]),r2=t=>hk(t,[[30.3,1790],[31.6,1700],[32.7,2280]]),m1=Math.min(1,Math.abs(r1(g+.05)-r1(g-.05))/8),m2=Math.min(1,Math.abs(r2(g+.05)-r2(g-.05))/8);
  gw(T.rep1,r1(g),1640,walkP(g,r1,ACT(g,[[30.8,.25,{armL:{...A(-250,-690,'grip'),under:g>31.15?lt2:undefined},look:[-.6,0],...CHEER}],[31.5,.3,{turn:.45,look:[.5,-.1],armL:{...A(-170,-620,'grip'),under:lt2},smile:1,mouth:.5}]],{turn:-.45,look:[-.5,0],brow:1,smile:.5,armL:A(-116,-446,'relax'),armR:A(116,-446,'relax')}),U(1640),4,m1,g>31.5?1:-1,150),g,4);
  gw(T.rep2,r2(g),1690,walkP(g,r2,{turn:g>31.55?.45:-.4,look:g>31.55?[.5,0]:[-.5,-.1],brow:1.2,smile:.9,mouth:.4,armL:A(-116,-446,'relax'),armR:A(70,-900,'point',-.3)},U(1690),7,m2,g>31.55?1:-1,150),g,7);
@@ -281,10 +284,10 @@ function I_(g){const gv=ss(30.9,31.2,g),run=ss(31.5,32.6,g);return scene('state'
 function J_(g){const tk=g<33.9?0:(g-33.9)*60;return scene('news',g,cam(g,[[32.5,1560],[33.9,1500],[34.6,1330],[35.4,1310]],[[32.5,1130],[33.9,1130],[34.6,1040],[35.4,1000]],[[32.5,1.3],[33.9,1.34],[34.6,1.7],[35.4,1.8]]),()=>{
  for(const[X,Y,nm,k]of[[1090,1800,'bundleA',1.2],[2250,1830,'bundleB',1.2],[760,1720,'bundleC',1.1]])put(X,Y,0,U(Y)*k,()=>{const im=front(nm);L.ctx.drawImage(im,-120,-im.height/1.6+20,im.width/1.6,im.height/1.6)});
  clockSpin(1300,700,1.15,tk);
- const pp=(sd)=>({...A(170,-600,'grip',-.2),under:()=>{paperP(Math.sin(g*16+sd),-1)}});
- gw(T.rep3,980,1620,{turn:.3,look:[.2,-.1],...LAUGH(g,0),armR:pp(0),armL:A(-60,-600,'grip')},g,11);
+ const pp=(sd)=>({...A(-150,-660,'grip',.15),under:inBody(()=>{L.ctx.translate(0,-560);L.ctx.rotate(.02*Math.sin(g*16+sd));frontPage()})});
+ gw(T.rep3,980,1620,{turn:.3,look:[.2,-.1],...LAUGH(g,0),armL:pp(0),armR:A(150,-640,'grip',-.15)},g,11);
  gw(T.rep1,1320,1700,{turn:-.2,look:[-.3,.1],...LAUGH(g,1.3),lean:.1+.04*Math.sin(g*16+1.3),armL:A(-40,-520,'flat'),armR:A(60,-500,'flat')},g,12);
- gw(T.rep4,1660,1640,{turn:-.35,look:[-.4,-.2],...LAUGH(g,2.6),armL:{...A(-170,-600,'grip',.2),under:()=>{paperP(Math.sin(g*16+2.6),1)}},armR:A(116,-446,'relax')},g,13);
+ gw(T.rep4,1660,1640,{turn:-.35,look:[-.4,-.2],...LAUGH(g,2.6),armL:pp(2.6),armR:A(150,-640,'grip',-.15)},g,13);
  gw(T.rep2,1960,1610,{turn:-.3,look:[-.5,0],...LAUGH(g,3.7),armR:A(200,-560,'flat'),armL:A(-116,-446,'relax')},g,14);
  },{m:ROOM,pol:0,sparks:0,light:{rays:.45}})}
 // ================= 11. new plan: invade Britain, with toy ships on a map
