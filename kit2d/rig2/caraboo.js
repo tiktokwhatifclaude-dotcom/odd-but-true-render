@@ -71,4 +71,4 @@ const m={turban,gown,apron,shawl,topHat,mobCap,bandana,both,HO,necklace,
  gE:{skin:'rosy',hair:'bald',hairCol:'grey',iris:'grey',beard:'walrus',browT:6,faceW:1.16,jaw:1.16,bulk:1.4,waist:1.36,age:1,blush:.6,outfit:coat('#a8582c',{vest:'#f0dca8'}),deco:both(cravat(),buttons())}};
 m.worrallH={...m.worrall,over:topHat('#3a3040','#c8a050')};m.gAh={...m.gA,over:topHat('#2c2838','#c84a4a')};m.squire={...m.gC,over:topHat('#6a5a50','#2c4a4a')};
 for(const k in m)if(m[k]&&m[k].skin&&m[k].shape!='f'&&!m[k].waist)m[k].waist=1.1;
-module.exports=m;
+Object.assign(m,{coat,cravat,buttons,bicorn,dressC:dress,vil});module.exports=m;
