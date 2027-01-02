@@ -6,7 +6,7 @@ const pic0=n=>{let v;return()=>{if(v)return v;const im=new Image();im.src=fs.rea
 const mk=(o={})=>new Stage({W,H,homeX:1300,homeY:960,worldW:2600,worldH:1920,margin:0,...o});const ST=mk(),LAB=mk({worldW:3600,homeX:1800});let st=ST;
 const A=(x,y,pose='relax',rot=0,b=0,front=1)=>({to:[x,y],pose,rot,b:0,front});const cam=(g,x,y,z,r)=>({x:hk(g,x),y:hk(g,y),z:Math.exp(hk(g,z.map(q=>[q[0],Math.log(q[1])]))),r:r||0});const lit=(f,o)=>G.lit(f,m,o||{});
 const shd=(x,y,s,a=.55)=>{const c=L.ctx;c.save();c.globalCompositeOperation='multiply';blob(x+60*s,y+3,230*s,22*s,`rgba(46,20,54,${a})`);c.restore()};const stance=(p,g,seed)=>{const r=rng(seed*31+7),w=(r()<.5?-1:1)*(7+r()*7)+7*Math.sin(g*.8+seed*1.7),a=6+r()*12,f=r()*9;return{hipX:w,lean:(p.lean||0)-w*.0032,headRot:(p.headRot||0)+w*.0022,footL:[-30-a*(w<0?.4:1),w<0?0:f*.5,-.92],footR:[32+a*(w>0?.4:1),w>0?0:f*.5,.92],hipY:(p.hipY||0)+4}};
-const pose=(p,g,seed,amt)=>{let q={...M.REST,...p};if(!q.footL)q={...q,...stance(q,g,seed)};return M.alive(q,g,seed,{amount:amt??1})};const FT={footL:[-46,0,-1,0],footR:[48,0,1,0]};
+const pose=(p,g,seed,amt)=>{let q={...M.REST,...p};if((q.smile||0)>.55&&(q.mouth||0)<(q.smile-.55)*.7)q.mouth=(q.smile-.55)*.7;if(!q.footL)q={...q,...stance(q,g,seed)};return M.alive(q,g,seed,{amount:amt??1})};const FT={footL:[-46,0,-1,0],footR:[48,0,1,0]};
 let BODYM=null;const inBody=fn=>()=>{const c=L.ctx;c.save();c.setTransform(BODYM);fn();c.restore()};
 const who=(ch,x,y,s,p,g,seed=1,o={})=>{if(process.env.NOCH)return;s*=ch.hk||1;if(o.shadow!==0)shd(x,y,s);lit(()=>{const b={x,y,s,shadow:0,...pose(p,g,seed,o.amt)};{const c=L.ctx;c.save();c.translate(x,y);c.scale(s*(p.flip||1),s);BODYM=c.getTransform();c.restore()}const sf=L.soft;L.soft=false;human(ch,b);L.soft=sf;if(o.over){const c=L.ctx;c.save();c.translate(x,y);c.scale(s*(p.flip||1),s);o.over();c.restore();human(ch,{...b,onlyArms:1})}},{ink:s,...o.lit})};
 const U=y=>(y-1010)/805.6;const gw=(ch,x,y,p,g,seed,o)=>who(ch,x,y,U(y),p,g,seed,o);
@@ -96,12 +96,12 @@ function A_(g){const hit=1.5,kdown=ss(0,hit,g),crownOn=g>2.66,s=U(PR[1]);let cm=
   const up=(1-Math.pow(kdown,2.4))*(g<1.5?1:0),lift=Math.sin(Math.min(1,g/1.1)*Math.PI*.5),py=-(160+120*lift)*up;
   const FX=PR[0]+200*s,FY=PR[1]+py*s;flagPole(FX,FY,s*.95,g,'trin',{h:1500,unfurl:.55+.45*ss(hit,hit+.5,g),amp:g<hit?44:30});dust(g,hit,FX,PR[1],1.4);
   const rel=ss(1.62,1.9,g),gy=py-(g<hit?0:0);
-  const arms=g<1.62?{armR:A(170,-650+gy,'grip',0),armL:A(170-6,-900+gy,'grip',0),lean:.04+.06*kdown,smile:.15,anger:.5*kdown,brow:-.3*kdown+.6,mouth:.25+.3*ss(1.3,1.5,g)*(1-ss(1.6,1.8,g)),look:[.5,.1]}:{};
+  const arms=g<1.62?{armR:A(196,-540+gy*.45,'grip',0),armL:A(200,-770+gy*.45,'grip',0),lean:.04+.06*kdown,smile:.15,anger:.5*kdown,brow:-.3*kdown+.6,mouth:.25+.3*ss(1.3,1.5,g)*(1-ss(1.6,1.8,g)),look:[.5,.1]}:{};
   const base={turn:.3,bodyTurn:.2,look:[.4,-.2],brow:.9,smile:.5,lean:.02};
   // then he lifts the crown from under his arm high over his head, and lowers it onto himself
   const lf=ss(1.85,2.3,g),pl=ss(2.3,2.66,g);const cy=lerp(-560,-1180,lf)+pl*150,cx=lerp(130,0,lf);
   const cr=g>=1.62&&!crownOn?{armR:A(cx+60,cy+40,'grip',-.3),armL:A(cx-60,cy+40,'grip',.3),look:[0,-.45-.4*lf+.6*pl],up:.3*lf*(1-pl),smile:.6+.3*lf,brow:1.1,open:1.05}:{};
-  const after=crownOn?ACT(g,[[2.66,.4,{armL:A(-96,-560,'relax',.2),armR:A(250,-640,'open',-.35),chest:1,smile:1,smirk:.7,look:[.15,-.05],turn:.25,lean:-.03}]],{armL:A(-60,-1000,'grip'),armR:A(60,-1000,'grip')}):{};
+  const after=crownOn?ACT(g,[[2.66,.2,{armL:A(-260,-880,'open',.3),armR:A(260,-880,'open',-.3),smile:1,look:[.15,-.05]}],[2.86,.3,{armL:A(-116,-470,'relax',.1),armR:A(250,-640,'open',-.35),chest:1,smile:1,smirk:.7,look:[.15,-.05],turn:.25,lean:-.03}]],{armL:A(-60,-1000,'grip'),armR:A(60,-1000,'grip')}):{};
   gw(crownOn?T.princeC:T.prince,PR[0],PR[1],{...base,...arms,...cr,...after},g,1,{amt:.5});
   if(g>=1.62&&!crownOn)crownObj(PR[0]+cx*s,PR[1]+cy*s,s*.95,0);
   if(crownOn&&g<3.1){const k2=1-ss(2.66,3.1,g);scr(()=>blob(PR[0],PR[1]-1080*s,160*k2,110*k2,'rgba(255,236,160,.65)'))}
@@ -188,7 +188,7 @@ function E_(g){const lfT=[10.65,10.85,11.05,11.25,11.4,11.5],nb=lfT.filter(t=>g>
  },{lab:1,m:ROOM,pol:0,sparks:0,light:{rays:.4}})}
 // ================= 6. the royal palace: one small office in New York
 function F_(g){const out=ss(22.2,23.6,g),rat=g>23.2?Math.sin((g-23.2)*40)*(1-ss(23.2,24,g))*5:0;const cF=cam(g,[[20.8,1440],[22.2,1430],[23.6,1340],[24.2,1330]],[[20.8,1020],[22.2,1030],[23.6,1110],[24.2,1110]],[[20.8,2.0],[22.2,1.95],[23.6,1.25],[24.2,1.22]]);return scene('ny',g,{...cF,x:cF.x+rat},()=>{
- gw(T.princeC,1500,1570,ACT(g,[[21.2,.4,{chest:1,smile:1,smirk:.6,brow:1,armR:A(240,-700,'open',-.3)}],[22.5,.4,{smile:.2,brow:1.3,open:1.15,look:[-.6,0],turn:-.3,armR:A(116,-446,'relax'),chest:0}],[23.3,.3,{look:[.7,-.2],turn:.3,brow:1.4,open:1.2,smile:-.2,lean:-.03}]],{turn:.2,look:[.2,-.05],smile:.9,brow:.7,armL:A(-116,-446,'relax'),armR:A(116,-446,'relax')}),g,1)},{m:ROOM,pol:0,sparks:0,light:{rays:.35}})}
+ const fx=t=>hk(t,[[20.6,1640],[21.7,1500],[30,1500]]),fv=Math.min(1,Math.abs(fx(g+.05)-fx(g-.05))/8);gw(T.princeC,fx(g),1570,walkP(g,fx,ACT(g,[[21.2,.4,{chest:1,smile:1,smirk:.6,brow:1,armR:A(240,-700,'open',-.3)}],[22.5,.4,{smile:.2,brow:1.3,open:1.15,look:[-.6,0],turn:-.3,armR:A(116,-446,'relax'),chest:0}],[23.3,.3,{look:[.7,-.2],turn:.3,brow:1.4,open:1.2,smile:-.2,lean:-.03}]],{turn:.2,look:[.2,-.05],smile:.9,brow:.7,armL:A(-116,-446,'relax'),armR:A(116,-446,'relax')}),U(1570),1,fv,-1,150),g,1)},{m:ROOM,pol:0,sparks:0,light:{rays:.35}})}
 // ================= props for the second half
 // a Victorian cruiser: black hull, white deck houses, two buff funnels, smoke. origin water line middle; ~1500 long
 const warship=(g,o={})=>{const c=L.ctx;S('M-760 -40 L-700 60 H660 L760 -70 L700 -90 H-740Z',grad(0,-90,0,60,'#3a3a44','#16161c'),{ol:2,sb:20});S('M-706 40 H664 L650 60 H-700Z','#a8282c',{ol:1.4,rim:null});for(let i=0;i<18;i++)blob(-600+i*70,-40,7,7,'#fff4d0');
@@ -323,9 +323,9 @@ function M2_(g){return scene('rockB',g,cam(g,[[41.9,1330],[43.2,1330],[44.9,1240
 // ================= 14. he keeps the one thing nobody wanted: his homemade crown
 function N_(g){return scene('ny',g,cam(g,[[44.9,1380],[48.9,1440]],[[44.9,1100],[48.9,1010]],[[44.9,1.3],[47.4,1.55],[48.9,1.95]]),()=>{
  const on=g>48.15,lf=ss(47.68,47.92,g),pl=ss(47.95,48.15,g),cy=lerp(-620,-1060,lf)+pl*40;
- const hold=!on?{armL:A(-70,cy+30,'grip',.3),armR:A(70,cy+30,'grip',-.3)}:{};
+ const tw0=.18*Math.sin((g-45)*2.6)*(1-lf),hold=!on?{armL:A(-70,cy+30+tw0*120,'grip',.3),armR:A(70,cy+30-tw0*120,'grip',-.3)}:{};
  gw(on?T.princeC:T.princeSash,1450,1600,{...ACT(g,[[45.2,.4,{look:[0,.6],up:-.3,smile:.5,brow:.9,lean:.03}],[46.4,.35,{look:[.1,-.05],up:0,turn:.15,smile:.7,smirk:1,brow:1.3,lean:0}],[47.5,.3,{look:[0,-.5],up:.25,smile:.9,brow:1}],[48.15,.3,{look:[.05,-.05],up:0,smile:1,smirk:.5,brow:1,chest:1,armL:A(-116,-446,'relax'),armR:A(116,-446,'relax')}]],{turn:.1,look:[0,.3],smile:.4,brow:.7}),...hold},g,1,{amt:.5});
- if(!on)crownObj(1450,1600+(cy-30)*U(1600),U(1600)*.95,0);
+ if(!on){const tw=.18*Math.sin((g-45)*2.6)*(1-lf);crownObj(1450,1600+(cy-30)*U(1600),U(1600)*.95,tw);const gl=ss(46.2,46.6,g)*(1-ss(46.6,47,g));if(gl>0){const c=L.ctx;c.save();c.globalCompositeOperation='screen';blob(1450+lerp(-60,60,ss(46.2,47,g))*U(1600),1600+(cy-110)*U(1600),40*U(1600)*gl,40*U(1600)*gl,'rgba(255,250,220,.95)');c.restore()}}
  {const c=L.ctx;c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='soft-light';const gg=c.createLinearGradient(0,0,W,H);gg.addColorStop(0,'rgba(255,140,60,.85)');gg.addColorStop(1,'rgba(120,40,90,.7)');c.fillStyle=gg;c.fillRect(0,0,W,H);c.globalCompositeOperation='screen';const rg=c.createRadialGradient(W*.55,H*.18,0,W*.55,H*.18,H*.6);rg.addColorStop(0,'rgba(255,170,90,.45)');rg.addColorStop(1,'rgba(255,120,60,0)');c.fillStyle=rg;c.fillRect(0,0,W,H);c.restore()}
  },{m:EVE,pol:0,sparks:0,light:{rays:.55}})}
 
@@ -333,4 +333,7 @@ function N_(g){return scene('ny',g,cam(g,[[44.9,1380],[48.9,1440]],[[44.9,1100],
 const SC=[[0,A_],[3.45,B_,'melt'],[5.45,C_,'melt'],[8.7,D_,'whip'],[10.55,E_,'melt'],[20.85,F_,'melt'],[23.95,G_,'melt'],[27.95,H_,'melt'],[30.35,I_,'whip'],[32.55,J_,'melt'],[35.35,K_,'melt'],[37.9,L_,'melt'],[41.95,M2_,'melt'],[44.95,N_,'melt']];const X={melt:.4,whip:.3};
 function frame(g){L.W=W;L.H=H;const sc=f=>{L.W=W;L.H=H;return f(g)};let i=0;while(i+1<SC.length&&g>=SC[i+1][0])i++;let c;const nx=SC[i+1],d=nx&&X[nx[2]],p=SC[i][2]&&X[SC[i][2]];if(nx&&d&&g>nx[0]-d/2)c=(nx[2]=='whip'?whip:melt)(sc(SC[i][1]),sc(nx[1]),(g-nx[0]+d/2)/d);else if(p&&g<SC[i][0]+p/2)c=(SC[i][2]=='whip'?whip:melt)(sc(SC[i-1][1]),sc(SC[i][1]),(g-SC[i][0]+p/2)/p);else c=sc(SC[i][1]);
  grade(c,.4,'#ead6c4');bloom(c);{const t=createCanvas(W,H),y=t.getContext('2d');y.filter='contrast(1.12) saturate(1.1) brightness(.97)';y.drawImage(c,0,0);const x=c.getContext('2d');x.save();x.setTransform(1,0,0,1,0,0);x.drawImage(t,0,0);x.globalCompositeOperation='multiply';const q=x.createRadialGradient(W/2,H*.48,H*.3,W/2,H*.5,H*.78);q.addColorStop(0,'rgba(255,255,255,1)');q.addColorStop(1,'rgba(150,120,140,1)');x.fillStyle=q;x.fillRect(0,0,W,H);x.restore()}L.ctx=c.getContext('2d');if(!process.env.NOSUB)subtitle(caps,g,W,1354,{font:'Cap',size:76,color:'#ffffff'});return c}
-module.exports={frame,DUR,W,H,SC,who,T};
+// tighter pacing: the pauses between sentences are cut to a short beat; new time -> old time
+const WK=require('./warp.json').knots;const warp=t=>{for(let i=1;i<WK.length;i++){const[a0,b0]=WK[i-1],[a1,b1]=WK[i];if(t<=b1||i==WK.length-1)return b1>b0?a0+(a1-a0)*cl((t-b0)/(b1-b0)):a1}return t};
+const DUR2=WK[WK.length-1][1];
+module.exports={frame:t=>frame(warp(t)),frameOld:frame,warp,DUR:DUR2,W,H,SC,who,T};
