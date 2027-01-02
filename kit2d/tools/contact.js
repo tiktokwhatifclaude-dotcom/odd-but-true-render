@@ -1,0 +1,3 @@
+const S=require('/home/claude/odd-but-true-render/kit2d/harden/film.js'),fs=require('fs');const {createCanvas}=require('@napi-rs/canvas');
+const [,,t0,t1,step,out]=process.argv;const T=[];for(let t=+t0;t<=+t1+1e-6;t+=+step)T.push(+t.toFixed(2));const cols=10,w=216,h=384,rows=Math.ceil(T.length/cols);const c=createCanvas(cols*w,rows*h),x=c.getContext('2d');x.font='20px sans-serif';
+T.forEach((t,i)=>{const f=S.frame(t);x.drawImage(f,(i%cols)*w,Math.floor(i/cols)*h,w,h);x.fillStyle='#ff0';x.fillText(t.toFixed(2),(i%cols)*w+4,Math.floor(i/cols)*h+20)});fs.writeFileSync(out,c.toBuffer('image/jpeg',85));

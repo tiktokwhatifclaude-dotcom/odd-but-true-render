@@ -234,9 +234,12 @@ function sprite(w,h,fn,file){const sv=[c,x,PW,PH];c=createCanvas(Math.round(w*S)
 const front=()=>{const w=300,h=400,x0=10,y0=10;fillP(null,[x0,y0,x0+w,y0+h],(X,Y)=>{const u=(X-x0)/w,v=(Y-y0)/h;let col=mul([248,242,228],1-.1*fbm(X/40,Y/40,2,3));
  if(v>.04&&v<.13&&u>.06&&u<.94)col=[44,40,44];else if(v>.145&&v<.152&&u>.06&&u<.94)col=[60,56,60];
  else if(v>.17&&v<.95&&u>.06&&u<.94){const ex=.5,ey=.42,ew=.3,eh=.2,dx=(u-ex)/ew,dy=(v-ey)/eh,inE=dx*dx+dy*dy<1;
-  if(inE){// engraving: a head and shoulders with a crown, in cross hatching
-   const hx0=(u-.5)/.09,hy0=(v-.43)/.075,head=hx0*hx0+hy0*hy0<1,sh=((u-.5)/.22)**2+((v-.6)/.1)**2<1&&v>.52,cr=v>.325&&v<.365&&Math.abs(u-.5)<.085&&(v>.35||Math.abs(((u-.5)/.085*2.5)%1)<.35);
-   const tone=cr?.95:sh?.85:head?.35+.35*cl((u-.46)/.1):.15+.1*dy;const hatch=((X+Y)%5)/5<tone?1:0,hatch2=((X-Y+400)%6)/6<tone-.5?1:0;col=mixc(col,[50,46,50],Math.max(hatch,hatch2)*.85);if(Math.abs(Math.sqrt(dx*dx+dy*dy)-1)<.03)col=[60,56,60]}
+  if(inE){// engraving: head and shoulders of the crowned prince, in cross hatching
+   const hx0=(u-.5)/.075,hy0=(v-.44)/.07,head=hx0*hx0+hy0*hy0<1;const sh=((u-.5)/.2)**2+((v-.64)/.12)**2<1&&v>.53;const nk=Math.abs(u-.5)<.03&&v>.5&&v<.55;
+   const crown=v>.33&&v<.375&&Math.abs(u-.5)<.07&&(v>.355||((Math.abs((u-.5)/.07*2.5)%1)<.45));const band=v>.36&&v<.375&&Math.abs(u-.5)<.072;
+   const sash=sh&&Math.abs((u-.5)+(v-.6)*.9)<.025;const must=Math.abs(v-.475)<.007&&Math.abs(u-.5)<.03&&Math.abs(u-.5)>.004;const eye=(Math.hypot(u-.475,v-.43)<.008||Math.hypot(u-.525,v-.43)<.008);
+   let tone=.08+.08*cl(dy+1)/2;if(sh)tone=.8;if(sash)tone=.3;if(nk||head)tone=.18+.3*cl((u-.47)/.09);if(crown||band)tone=.55;if(must||eye)tone=1;
+   const hatch=((X+Y)%4)/4<tone?1:0,hatch2=((X-Y+400)%5)/5<tone-.45?1:0;col=mixc(col,[44,40,44],Math.max(hatch,hatch2)*.9);if(Math.abs(Math.sqrt(dx*dx+dy*dy)-1)<.03)col=[60,56,60]}
   else{const cu=(u-.06)/.88*3,ci=Math.floor(cu),f=cu-ci,lv=((v*h)/4.6)%1;if(f>.05&&f<.95&&lv<.5&&!(v<.66&&dx*dx+dy*dy<1.35))col=mixc(col,[100,96,100],.6);if(v>.68&&v<.71&&u<.6)col=[60,56,60]}}
  const curl=1-.12*sm(.85,1,u)-.08*sm(.15,0,u);return mul(col,curl)})};
 if(process.env.SPR){const A=process.env.SPR;sprite(320,420,front,A+'/paperFront.png');sprite(320,300,()=>bundle(120,270,180,4,21),A+'/bundleA.png');sprite(320,340,()=>bundle(120,310,190,5,22),A+'/bundleB.png');sprite(320,240,()=>bundle(120,210,170,3,23),A+'/bundleC.png')}

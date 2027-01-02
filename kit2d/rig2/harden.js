@@ -60,6 +60,7 @@ const hh={
 };
 const shirt0=shirt;function shirt(top,o={}){return{type:'shirt',top,sleeve:o.sl||'long',front:o.fr||'plain',collar:o.col||'shirt',collarCol:o.cc||'#fffaf0',metal:'#e8c070',belt:o.belt||'#4a2c20',pants:o.pants||'#3a4a6a',shoe:o.shoe||'#3a2418',...o}}
 hh.princeC={...hh.prince,deco:both(cravat(),buttons(),sash('#c8202c')),over:crownHat};
+hh.princeSash={...hh.prince,deco:both(cravat(),buttons(),sash('#c8202c'))};
 hh.princeS={...hh.prince,outfit:shirt('#fffaf0',{fr:'plain',col:'shirt',pants:'#2a2a3a',belt:'#1a1418',shoe:'#1a1218'}),deco:null};
 hh.princeH={...hh.prince,over:topHat('#1a1824','#1a1824')};
 for(const k in hh){if(hh[k]&&hh[k].skin){hh[k].nose=false;if(hh[k].shape!='f'&&!hh[k].waist)hh[k].waist=1.1}}

@@ -62,7 +62,7 @@ const FLAGS={};const design=(k)=>{if(FLAGS[k])return FLAGS[k];const w=520,h=340,
 const flagPole=(x,y,k,g,kind,o={})=>put(x,y,o.rot||0,k,()=>{const c=L.ctx,H2=o.h||1500,dir=o.dir||1,amp=o.amp??26,d=design(kind),n=70,w=520*(o.sc||1),h=340*(o.sc||1);
  S(`M-11 0 L-8 ${-H2} h16 L11 0Z`,grad(-11,0,11,0,'#e8c890','#8a5a34','#3a2018'),{ol:1.6,sb:6});S(`M-16 ${-H2-8} a16 16 0 1 0 32 0 a16 16 0 1 0 -32 0Z`,Mt.metalFill(-16,-H2-24,16,-H2+8,'gold'),{ol:1.4});
  if(o.furl!==undefined&&o.furl>=1)return;const u0=cl(o.unfurl??1);if(u0<=0)return;
- c.save();c.translate(8,-H2+10+(1-cl(o.rise??1))*(H2-h-80));c.scale(dir,1);const ww=w*u0;for(let i=0;i<n;i++){const t=i/n,t1=(i+1)/n,wv=q=>Math.sin(g*6.5-q*7)*amp*q+Math.sin(g*3.1-q*4)*amp*.4*q,dy=wv(t),dy1=wv(t1),sh2=.82+.25*Math.cos(g*6.5-t*7);c.save();c.beginPath();c.moveTo(t*ww,dy);c.lineTo(t1*ww+1,dy1);c.lineTo(t1*ww+1,dy1+h-t1*h*.08);c.lineTo(t*ww,dy+h-t*h*.08);c.closePath();c.clip();c.drawImage(d,t*520,0,520/n+1,340,t*ww,dy,ww/n+1.5,h-t*h*.08);c.fillStyle=`rgba(${sh2<1?'20,10,40':'255,250,230'},${Math.abs(sh2-1)*.6})`;c.fillRect(t*ww,-400,ww/n+2,h+800);c.restore()}
+ c.save();c.translate(8,-H2+10+(1-cl(o.rise??1))*(H2-h-80)*.55);c.scale(dir,1);const ww=w*u0;for(let i=0;i<n;i++){const t=i/n,t1=(i+1)/n,wv=q=>Math.sin(g*6.5-q*7)*amp*q+Math.sin(g*3.1-q*4)*amp*.4*q,dy=wv(t),dy1=wv(t1),sh2=.82+.25*Math.cos(g*6.5-t*7);c.save();c.beginPath();c.moveTo(t*ww,dy);c.lineTo(t1*ww+1,dy1);c.lineTo(t1*ww+1,dy1+h-t1*h*.08);c.lineTo(t*ww,dy+h-t*h*.08);c.closePath();c.clip();c.drawImage(d,t*520,0,520/n+1,340,t*ww,dy,ww/n+1.5,h-t*h*.08);c.fillStyle=`rgba(${sh2<1?'20,10,40':'255,250,230'},${Math.abs(sh2-1)*.6})`;c.fillRect(t*ww,-400,ww/n+2,h+800);c.restore()}
  c.strokeStyle='rgba(30,14,30,.8)';c.lineWidth=2.2;c.beginPath();for(let i=0;i<=n;i++){const t=i/n;c.lineTo(t*ww,Math.sin(g*6.5-t*7)*amp*t+Math.sin(g*3.1-t*4)*amp*.4*t)}for(let i=n;i>=0;i--){const t=i/n;c.lineTo(t*ww,Math.sin(g*6.5-t*7)*amp*t+Math.sin(g*3.1-t*4)*amp*.4*t+h-t*h*.08)}c.closePath();c.stroke();c.restore()});
 // his crown as an object (base at 0)
 const crownObj=(x,y,k,rot=0)=>put(x,y,rot,k,()=>{L.ctx.translate(0,96);T.crownHat({},0)});
@@ -187,7 +187,7 @@ function E_(g){const lfT=[10.65,10.85,11.05,11.25,11.4,11.5],nb=lfT.filter(t=>g>
   const who2=g>17.0?T.princeC:T.prince;if(g>17.72&&g<18.62){const pl=g>17.7&&g<18.65?Math.sin(ss(17.75,18.6,g)*Math.PI):0,an=-.25+pl*.5,kk=U(1730)*1.25,hx=2800-(24+275*Math.cos(an))*kk,hy=1730+(-545+275*Math.sin(an))*kk,cx=(hx-px(g))/U(1610),cy=(hy-1610)/U(1610);pose.armR=A(cx+14,cy,'grip',-.2);pose.armL=A(cx-24,cy+6,'grip',.2);pose.lean=.08*pl}gw(who2,px(g),1610,walkP(g,px,pose,U(1610),1,mv,1,160),g,1)}
  },{lab:1,m:ROOM,pol:0,sparks:0,light:{rays:.4}})}
 // ================= 6. the royal palace: one small office in New York
-function F_(g){const out=ss(22.2,23.6,g),rat=g>23.2?Math.sin((g-23.2)*40)*(1-ss(23.2,24,g))*5:0;return scene('ny',g,{...cam(g,[[20.8,1400],[22.2,1400],[23.6,1300],[24.2,1300]],[[20.8,1020],[22.2,1030],[23.6,1110],[24.2,1110]],[[20.8,2.0],[22.2,1.95],[23.6,1.25],[24.2,1.22]]),x:1300+rat},()=>{
+function F_(g){const out=ss(22.2,23.6,g),rat=g>23.2?Math.sin((g-23.2)*40)*(1-ss(23.2,24,g))*5:0;const cF=cam(g,[[20.8,1440],[22.2,1430],[23.6,1340],[24.2,1330]],[[20.8,1020],[22.2,1030],[23.6,1110],[24.2,1110]],[[20.8,2.0],[22.2,1.95],[23.6,1.25],[24.2,1.22]]);return scene('ny',g,{...cF,x:cF.x+rat},()=>{
  gw(T.princeC,1500,1570,ACT(g,[[21.2,.4,{chest:1,smile:1,smirk:.6,brow:1,armR:A(240,-700,'open',-.3)}],[22.5,.4,{smile:.2,brow:1.3,open:1.15,look:[-.6,0],turn:-.3,armR:A(116,-446,'relax'),chest:0}],[23.3,.3,{look:[.7,-.2],turn:.3,brow:1.4,open:1.2,smile:-.2,lean:-.03}]],{turn:.2,look:[.2,-.05],smile:.9,brow:.7,armL:A(-116,-446,'relax'),armR:A(116,-446,'relax')}),g,1)},{m:ROOM,pol:0,sparks:0,light:{rays:.35}})}
 // ================= props for the second half
 // a Victorian cruiser: black hull, white deck houses, two buff funnels, smoke. origin water line middle; ~1500 long
@@ -220,7 +220,7 @@ const cable=(a,b,sag=30)=>{const c=L.ctx;c.lineCap='round';const q=`Q${(a[0]+b[0
 const letter=(fold=0)=>{const h=260*(1-fold*.6);S(`M-100 ${-h/2} H100 V${h/2} H-100Z`,grad(-100,-h/2,100,h/2,'#fffdf4','#ecdcc0'),{ol:1.6,sb:6,detail(){for(let i=0;i<7&&i*32<h-50;i++)line(`M-74 ${-h/2+34+i*32} q20 -8 40 0 t40 0 t40 0 t30 0`,'rgba(40,40,90,.7)',3)}});blob(40,h/2-40,22,20,'#b8202c')};
 // tomorrow's paper: dark masthead band, grey columns, and a big drawing of him in his crown
 const heldAt=(cx,cy,fn,wob=0)=>{const c=L.ctx;c.save();const m=c.getTransform(),k=Math.sqrt(Math.abs(m.a*m.d-m.b*m.c));c.setTransform(k,0,0,k,m.e,m.f);c.translate(cx,cy);c.rotate(wob*.04);fn();c.restore()};
-const frontPage=()=>{L.ctx.drawImage(front('paperFront'),-160,-210,320,420)};
+const frontPage=()=>{L.ctx.drawImage(front('paperFront'),-130,-170,260,340)};
 const paperP=(laugh=0,side=0)=>{const im=front('paperFront'),c=L.ctx;c.save();const m=c.getTransform(),a0=Math.atan2(m.b,m.a);c.rotate(-a0);if(m.a*m.d-m.b*m.c<0)c.scale(1,-1);c.rotate(laugh*.06);c.drawImage(im,side>0?-50:side<0?-270:-160,side?-300:-210,320,420);c.restore()};
 // big planning map on a table: sea, a green island for Britain and a small rock, toy ships that slide
 const mapTable=(g,t=0,jump=0)=>{const c=L.ctx;ao(0,6,420,30,.6);for(const X of[-380,350])S(`M${X} -400 h30 l-4 400 h-22Z`,grad(X,0,X+30,0,'#a8683e','#5a3020'),{ol:1.6,sb:6});
@@ -256,26 +256,26 @@ function G_(g){return scene('rockB',g,cam(g,[[23.9,1310],[25.9,1330],[26.25,1330
  const rot=g>26.6?(g-26.6)*4:0,dk=U(1730);put(880,1730,0,dk,()=>drum(rot));cable([880-20*dk,1730-270*dk],[640,1790],60);cable([640,1790],[420,1784],10);cable([420,1784],[250,1950],10);
  // marine A marches in, hauls the flag down, runs the Union Jack up, and salutes
  const ax=t=>hk(t,[[23.9,1780],[24.85,1490],[28,1490]]),amv=Math.min(1,Math.abs(ax(g+.05)-ax(g-.05))/8),hz=Math.sin(g*14),ox=(FXR-1490)/U(1700);
- const hau=g>24.9&&g<26?{armL:A(ox-10,-760+70*hz,'grip'),armR:A(ox+12,-640-70*hz,'grip'),look:[-.4,-.4],up:.2}:g>=26?ACT(g,[[26,.3,{armR:A(-30,-990,'flat',-.4),look:[-.1,-.05],chest:1}]],{}):{};
+ const hau=g>24.9&&g<26?{armL:A(ox-10,-760+70*hz,'grip'),armR:A(ox+12,-640-70*hz,'grip'),look:[-.4,-.4],up:.2}:g>=26?ACT(g,[[26,.3,{armR:A(72,-985,'flat',.9),look:[-.1,-.05],chest:1}]],{}):{};
  gw(T.marA,ax(g),1700,walkP(g,ax,{turn:-.45,look:[-.5,-.1],brow:.2,smile:.1,chest:.5,armL:A(-116,-446,'relax'),armR:A(116,-446,'relax'),...hau},U(1700),5,amv,-1,150),g,5);
  // marine B turns the drum's crank
  const bx=t=>hk(t,[[23.9,1180],[26.2,1180],[26.6,1150],[28,1150]]),bmv=Math.min(1,Math.abs(bx(g+.05)-bx(g-.05))/8);
  const hX=(880+(176+Math.cos(rot)*20+18)*dk-bx(g))/U(1735),hY=(1730+(-416+Math.sin(rot)*62)*dk-1735)/U(1735);
  const crank=g>26.6?{armL:A(hX-14,hY,'grip'),armR:A(hX+10,hY+4,'grip'),lean:.12,look:[-.5,.4],up:-.2,smile:.3,brow:.4}:{};
- gw(T.marB,bx(g),1735,walkP(g,bx,{turn:g<26?.35:-.5,look:g<26?[.5,-.2]:[-.5,.2],brow:.6,smile:.4,armL:A(-116,-446,'relax'),armR:A(116,-446,'relax'),...(g<26&&g>25.5?{armR:A(-30,-990,'flat',-.4),chest:1}:{}),...crank},U(1735),6,bmv,-1,150),g,6);
+ gw(T.marB,bx(g),1735,walkP(g,bx,{turn:g<26?.35:-.5,look:g<26?[.5,-.2]:[-.5,.2],brow:.6,smile:.4,armL:A(-116,-446,'relax'),armR:A(116,-446,'relax'),...(g<26&&g>25.5?{armR:A(72,-985,'flat',.9),chest:1}:{}),...crank},U(1735),6,bmv,-1,150),g,6);
  },{m:SEA,out:1,light:{rays:.35}})}
 // ================= 8. he writes to America for help
-function H_(g){return scene('ny',g,cam(g,[[27.9,1300],[29.6,1290],[30.4,1330]],[[27.9,1120],[29.6,1110],[30.4,1060]],[[27.9,1.35],[29.5,1.45],[30.4,1.75]]),()=>{
+function H_(g){const LIFT=inBody(()=>{if(g<29.45)return;const e=ss(29.45,29.75,g),s0=U(1630),dk=U(1760),dx=40*dk/s0,dy=(1760-566*dk-1630)/s0;L.ctx.translate(lerp(dx,0,e),lerp(dy,-590,e));L.ctx.scale(1,lerp(.3,1,e));L.ctx.rotate(-.04*e);L.ctx.scale(lerp(1,.66,e),lerp(1,.66,e));letter(0)});return scene('ny',g,cam(g,[[27.9,1300],[29.6,1290],[30.4,1330]],[[27.9,1120],[29.6,1110],[30.4,1060]],[[27.9,1.35],[29.5,1.45],[30.4,1.75]]),()=>{
  const wr=g<29.45,q=Math.sin(g*20);
- const quill=()=>{S('M0 0 L10 -8 L120 -150 C150 -200 200 -220 210 -210 C200 -180 170 -140 120 -110 L16 4Z','#fffaf0',{ol:1.2,sb:3});line('M10 -4 L150 -170','rgba(120,120,140,.6)',2)};
- gw(T.princeC,1290,1630,ACT(g,[[28.0,.3,{lean:.1,look:[.1,.6],up:-.3,armR:{...A(110+30*q,-530,'grip'),under:quill},armL:A(-60,-520,'flat'),brow:.9,mouth:.2}],
-  [29.45,.35,{lean:0,look:[.3,-.2],up:.1,armR:{...A(95,-640,'grip',-.15),under:null},armL:{...A(-95,-640,'grip',.15),under:inBody(()=>{if(g<29.7)return;L.ctx.translate(0,-570);letter(0)})},look:[0,.3],up:-.1,chest:1,smile:1,smirk:.6,brow:1.1}]],{turn:.2,smile:.6,brow:.6,armL:A(-116,-446,'relax'),armR:A(116,-446,'relax')}),g,1);
+ const quill=()=>{if(g>29.47)return;S('M0 0 L10 -8 L120 -150 C150 -200 200 -220 210 -210 C200 -180 170 -140 120 -110 L16 4Z','#fffaf0',{ol:1.2,sb:3});line('M10 -4 L150 -170','rgba(120,120,140,.6)',2)};
+ gw(T.princeC,1290,1630,ACT(g,[[28.0,.3,{lean:.1,look:[.1,.6],up:-.3,armR:{...A(110+30*q,-530,'grip'),under:quill},armL:{...A(-60,-520,'flat'),under:LIFT},brow:.9,mouth:.2}],
+  [29.45,.35,{lean:0,look:[.3,-.2],up:.1,armR:{...A(132,-610,'pinch',-.2),under:null},armL:{...A(-132,-610,'pinch',.2),under:LIFT},look:[0,.45],up:-.25,smile:1,smirk:.6,brow:1.1}]],{turn:.2,smile:.6,brow:.6,armL:A(-116,-446,'relax'),armR:A(116,-446,'relax')}),g,1);
  const dk=U(1760);put(1290,1760,0,dk,()=>{ao(0,6,300,26,.6);for(const X of[-250,214])S(`M${X} -520 h36 l-4 520 h-28Z`,grad(X,0,X+36,0,'#a8683e','#6a3a20'),{ol:1.8,sb:6});S('M-290 -560 H290 V-520 H-290Z',grad(0,-560,0,-520,'#c88050','#6a3a20'),{ol:2,sb:8});S('M-250 -520 h500 v40 h-500Z','#5a3020',{ol:1.6});S('M-210 -560 v-22 h40 v22Z',Mt.metalFill(-210,0,-170,0,'dark'),{ol:1.2});if(wr){L.ctx.save();L.ctx.translate(40,-566);L.ctx.scale(1,.3);letter(0);L.ctx.restore()}for(let i=0;i<4;i++){L.ctx.save();L.ctx.translate(-120+i*18,-566-i*3);L.ctx.rotate(.2*i-.3);L.ctx.scale(.7,.2);letter(0);L.ctx.restore()}});
  },{m:ROOM,pol:0,sparks:0,light:{rays:.4}})}
 // ================= 9. Washington hands his letter straight to the newspapers
 function I_(g){const gv=ss(30.9,31.2,g),run=ss(31.5,32.6,g);return scene('state',g,cam(g,[[30.3,1250],[31.3,1300],[32.6,1520]],[[30.3,1100],[32.6,1110]],[[30.3,1.55],[31.0,1.42],[32.6,1.35]]),()=>{
  const lt2=()=>heldAt(0,120,()=>letter(0));
- gw(T.official,1120,1610,ACT(g,[[30.3,.2,{armR:A(95,-640,'grip',-.15),armL:{...A(-95,-640,'grip',.15),under:inBody(()=>{if(g<30.5)return;L.ctx.translate(0,-570);letter(0)})},look:[.1,.5],up:-.2,brow:1.4,smirk:.8,smile:.3}],[30.88,.3,{armR:{...A(280,-680,'grip'),under:g<31.15?lt2:undefined},armL:{...A(-116,-446,'relax'),under:null},look:[.7,0],up:0,turn:.5,brow:1,smile:.8,smirk:.6}],[31.4,.3,{armR:A(116,-446,'relax'),look:[.6,0],smile:.9}]],{turn:.2,smile:.2,brow:.6,armL:A(-116,-446,'relax'),armR:A(116,-446,'relax')}),g,3);
+ gw(T.official,1120,1610,ACT(g,[[30.3,.25,{armR:{...A(150,-690,'grip',-.2),under:lt2},armL:A(-60,-560,'flat'),look:[.2,.55],up:-.25,brow:1.4,smirk:.8,smile:.3}],[30.88,.3,{armR:{...A(280,-680,'grip'),under:g<31.15?lt2:null},armL:A(-116,-446,'relax'),look:[.7,0],up:0,turn:.5,brow:1,smile:.8,smirk:.6}],[31.4,.3,{armR:A(116,-446,'relax'),look:[.6,0],smile:.9}]],{turn:.2,smile:.2,brow:.6,armL:A(-116,-446,'relax'),armR:{...A(150,-690,'grip',-.2),under:lt2}}),g,3);
  const r1=t=>hk(t,[[30.3,1620],[31.5,1500],[32.7,2100]]),r2=t=>hk(t,[[30.3,1790],[31.6,1700],[32.7,2280]]),m1=Math.min(1,Math.abs(r1(g+.05)-r1(g-.05))/8),m2=Math.min(1,Math.abs(r2(g+.05)-r2(g-.05))/8);
  gw(T.rep1,r1(g),1640,walkP(g,r1,ACT(g,[[30.8,.25,{armL:{...A(-250,-690,'grip'),under:g>31.15?lt2:undefined},look:[-.6,0],...CHEER}],[31.5,.3,{turn:.45,look:[.5,-.1],armL:{...A(-170,-620,'grip'),under:lt2},smile:1,mouth:.5}]],{turn:-.45,look:[-.5,0],brow:1,smile:.5,armL:A(-116,-446,'relax'),armR:A(116,-446,'relax')}),U(1640),4,m1,g>31.5?1:-1,150),g,4);
  gw(T.rep2,r2(g),1690,walkP(g,r2,{turn:g>31.55?.45:-.4,look:g>31.55?[.5,0]:[-.5,-.1],brow:1.2,smile:.9,mouth:.4,armL:A(-116,-446,'relax'),armR:A(70,-900,'point',-.3)},U(1690),7,m2,g>31.55?1:-1,150),g,7);
@@ -284,10 +284,10 @@ function I_(g){const gv=ss(30.9,31.2,g),run=ss(31.5,32.6,g);return scene('state'
 function J_(g){const tk=g<33.9?0:(g-33.9)*60;return scene('news',g,cam(g,[[32.5,1560],[33.9,1500],[34.6,1330],[35.4,1310]],[[32.5,1130],[33.9,1130],[34.6,1040],[35.4,1000]],[[32.5,1.3],[33.9,1.34],[34.6,1.7],[35.4,1.8]]),()=>{
  for(const[X,Y,nm,k]of[[1090,1800,'bundleA',1.2],[2250,1830,'bundleB',1.2],[760,1720,'bundleC',1.1]])put(X,Y,0,U(Y)*k,()=>{const im=front(nm);L.ctx.drawImage(im,-120,-im.height/1.6+20,im.width/1.6,im.height/1.6)});
  clockSpin(1300,700,1.15,tk);
- const pp=(sd)=>({...A(-150,-660,'grip',.15),under:inBody(()=>{L.ctx.translate(0,-560);L.ctx.rotate(.02*Math.sin(g*16+sd));frontPage()})});
- gw(T.rep3,980,1620,{turn:.3,look:[.2,-.1],...LAUGH(g,0),armL:pp(0),armR:A(150,-640,'grip',-.15)},g,11);
+ const pp=(sd)=>({...A(-138,-590,'pinch',.55),under:inBody(()=>{L.ctx.translate(0,-560);L.ctx.rotate(.02*Math.sin(g*16+sd));frontPage()})});
+ gw(T.rep3,980,1620,{turn:.3,look:[.2,-.1],...LAUGH(g,0),armL:pp(0),armR:A(138,-590,'pinch',-.55)},g,11);
  gw(T.rep1,1320,1700,{turn:-.2,look:[-.3,.1],...LAUGH(g,1.3),lean:.1+.04*Math.sin(g*16+1.3),armL:A(-40,-520,'flat'),armR:A(60,-500,'flat')},g,12);
- gw(T.rep4,1660,1640,{turn:-.35,look:[-.4,-.2],...LAUGH(g,2.6),armL:pp(2.6),armR:A(150,-640,'grip',-.15)},g,13);
+ gw(T.rep4,1660,1640,{turn:-.35,look:[-.4,-.2],...LAUGH(g,2.6),armL:pp(2.6),armR:A(138,-590,'pinch',-.55)},g,13);
  gw(T.rep2,1960,1610,{turn:-.3,look:[-.5,0],...LAUGH(g,3.7),armR:A(200,-560,'flat'),armL:A(-116,-446,'relax')},g,14);
  },{m:ROOM,pol:0,sparks:0,light:{rays:.45}})}
 // ================= 11. new plan: invade Britain, with toy ships on a map
@@ -313,8 +313,8 @@ function M2_(g){return scene('rockB',g,cam(g,[[41.9,1330],[43.2,1330],[44.9,1240
  const s=U(PR[1]),rU=1-ss(41.95,42.3,g),rB=ss(42.45,43.0,g);if(g<42.35)flagPole(FXR,PR[1],s*.95,g,'uk',{h:1500,rise:rU,amp:30});else flagPole(FXR,PR[1],s*.95,g,'br',{h:1500,rise:rB,amp:30});
  const dk=U(1730);put(880,1730,0,dk,()=>drum(0));cable([880-20*dk,1730-270*dk],[640,1790],60);cable([640,1790],[420,1784],10);cable([420,1784],[250,1950],10);
  const hz=Math.sin(g*14),ox=(FXR-1480)/U(1700);
- gw(T.sailA,1480,1700,ACT(g,[[43.05,.3,{armR:A(-30,-990,'flat',-.4),armL:A(-116,-446,'relax'),look:[-.1,-.05],chest:1,smile:.9}]],{turn:-.45,look:[-.4,-.4],up:.2,smile:.5,brow:.7,armL:A(ox-10,-760+70*hz,'grip'),armR:A(ox+12,-640-70*hz,'grip')}),g,8);
- gw(T.sailB,1740,1730,{turn:-.3,look:[-.4,-.3],smile:.8,brow:.8,chest:1,armL:A(-116,-446,'relax'),armR:g>42.5?A(-30,-990,'flat',-.4):A(116,-446,'relax')},g,9);
+ gw(T.sailA,1480,1700,ACT(g,[[43.05,.3,{armR:A(72,-985,'flat',.9),armL:A(-116,-446,'relax'),look:[-.1,-.05],chest:1,smile:.9}]],{turn:-.45,look:[-.4,-.4],up:.2,smile:.5,brow:.7,armL:A(ox-10,-760+70*hz,'grip'),armR:A(ox+12,-640-70*hz,'grip')}),g,8);
+ gw(T.sailB,1740,1730,{turn:-.3,look:[-.4,-.3],smile:.8,brow:.8,chest:1,armL:A(-116,-446,'relax'),armR:g>42.5?A(72,-985,'flat',.9):A(116,-446,'relax')},g,9);
  // the marines walk off; one turns back and shows his empty hands
  const m1=t=>hk(t,[[41.9,960],[42.3,960],[44.9,480]]),m2=t=>hk(t,[[41.9,1230],[42.7,1200],[43.8,980],[44.3,980],[44.9,850]]),v1=Math.min(1,Math.abs(m1(g+.05)-m1(g-.05))/8),v2=Math.min(1,Math.abs(m2(g+.05)-m2(g-.05))/8);
  gw(T.marA,m1(g),1760,walkP(g,m1,{turn:-.45,look:[-.5,.1],smile:-.4,brow:-.2,armL:A(-116,-446,'relax'),armR:A(116,-446,'relax')},U(1760),5,v1,-1,150),g,5);
@@ -322,9 +322,9 @@ function M2_(g){return scene('rockB',g,cam(g,[[41.9,1330],[43.2,1330],[44.9,1240
  },{m:SEA,out:1,light:{rays:.35}})}
 // ================= 14. he keeps the one thing nobody wanted: his homemade crown
 function N_(g){return scene('ny',g,cam(g,[[44.9,1380],[48.9,1440]],[[44.9,1100],[48.9,1010]],[[44.9,1.3],[47.4,1.55],[48.9,1.95]]),()=>{
- const on=g>48.15,lf=ss(47.55,47.95,g),pl=ss(47.95,48.15,g),cy=lerp(-620,-1180,lf)+pl*140;
+ const on=g>48.15,lf=ss(47.68,47.92,g),pl=ss(47.95,48.15,g),cy=lerp(-620,-1060,lf)+pl*40;
  const hold=!on?{armL:A(-70,cy+30,'grip',.3),armR:A(70,cy+30,'grip',-.3)}:{};
- gw(on?T.princeC:T.prince,1450,1600,{...ACT(g,[[45.2,.4,{look:[0,.6],up:-.3,smile:.5,brow:.9,lean:.03}],[46.4,.35,{look:[.1,-.05],up:0,turn:.15,smile:.7,smirk:1,brow:1.3,lean:0}],[47.5,.3,{look:[0,-.5],up:.25,smile:.9,brow:1}],[48.15,.3,{look:[.05,-.05],up:0,smile:1,smirk:.5,brow:1,chest:1,armL:A(-116,-446,'relax'),armR:A(116,-446,'relax')}]],{turn:.1,look:[0,.3],smile:.4,brow:.7}),...hold},g,1,{amt:.5});
+ gw(on?T.princeC:T.princeSash,1450,1600,{...ACT(g,[[45.2,.4,{look:[0,.6],up:-.3,smile:.5,brow:.9,lean:.03}],[46.4,.35,{look:[.1,-.05],up:0,turn:.15,smile:.7,smirk:1,brow:1.3,lean:0}],[47.5,.3,{look:[0,-.5],up:.25,smile:.9,brow:1}],[48.15,.3,{look:[.05,-.05],up:0,smile:1,smirk:.5,brow:1,chest:1,armL:A(-116,-446,'relax'),armR:A(116,-446,'relax')}]],{turn:.1,look:[0,.3],smile:.4,brow:.7}),...hold},g,1,{amt:.5});
  if(!on)crownObj(1450,1600+(cy-30)*U(1600),U(1600)*.95,0);
  {const c=L.ctx;c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='soft-light';const gg=c.createLinearGradient(0,0,W,H);gg.addColorStop(0,'rgba(255,140,60,.85)');gg.addColorStop(1,'rgba(120,40,90,.7)');c.fillStyle=gg;c.fillRect(0,0,W,H);c.globalCompositeOperation='screen';const rg=c.createRadialGradient(W*.55,H*.18,0,W*.55,H*.18,H*.6);rg.addColorStop(0,'rgba(255,170,90,.45)');rg.addColorStop(1,'rgba(255,120,60,0)');c.fillStyle=rg;c.fillRect(0,0,W,H);c.restore()}
  },{m:EVE,pol:0,sparks:0,light:{rays:.55}})}
