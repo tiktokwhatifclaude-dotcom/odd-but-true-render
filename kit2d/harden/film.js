@@ -340,8 +340,9 @@ function O_(g){const sel=ss(GRAB[0]+.12,GRAB[1],g);
  const c=scene('rockB',g,camS(cm,sh),()=>{gulls(g,4,300,240,2000,420,21);
   const tk=OT(g);
   gw(T.host,1460,1690,ACT(g,[
-   [0,.1,{lean:.03,smile:.8,brow:1.5,look:[0,0],open:1.05,armR:A(140,-440,'relax'),armL:A(-116,-446,'relax')}],
-   [.9,.3,{armR:A(140,-440,'relax'),smile:.6,brow:1.5,open:1.1,look:[0,0]}],
+   [0,.1,{lean:.05,smile:.8,brow:1.5,look:[.05,-.05],open:1.05,armR:A(330,-1060,'point',-.5),armL:A(-116,-446,'relax')}],
+   [.45,.15,{armR:A(340,-900,'grip',-.4),lean:.02}],
+   [.9,.3,{armR:A(360,-760,'grip',-.3),smile:.6,brow:1.5,open:1.1,look:[0,0]}],
    [VO+1.5,.3,{brow:1.6,smirk:.8,smile:.7,armL:A(-200,-640,'open',.3)}],
    [VO+3.3,.3,{armL:A(-150,-560,'point',.5),look:[-.1,.55],brow:1.2,smile:.9}],
    [VO+5.4,.3,{armL:A(-170,-540,'point',.6),look:[-.2,.4],smile:1,brow:1.2}],[VO+6.5,.3,{armL:A(-116,-460,'relax'),look:[0,0],smile:1,brow:1.2}],
@@ -401,25 +402,16 @@ function selfieArm(x,sx,sy){const P=[[sx-60,sy+20],[sx+70,sy-30]];x.save();
  x.strokeStyle='rgba(110,66,16,.35)';x.lineWidth=6;for(const[a,b,c,d]of[[sx+10,sy+200,sx+120,sy+150],[900,1700,1100,1620],[860,1860,1120,1760]]){x.beginPath();x.moveTo(a,b);x.quadraticCurveTo((a+c)/2+10,(b+d)/2+30,c,d);x.stroke()}
  x.fillStyle='rgba(255,236,170,.28)';x.beginPath();x.ellipse(1060,1640,70,260,-.55,0,7);x.fill();x.restore()}
 function frameOutro(g){L.W=W;L.H=H;const {c,sel}=O_(g);const x0=c.getContext('2d');
- // the tap: his arm bends toward the lens (upper arm down to an elbow near the bottom edge, forearm back up), his finger knocks on the glass twice; then his hand drops to take the camera
- if(g<GRAB[0]+.22&&HS){const inn=ss(-.02,.14,g),gr=ss(GRAB[0],GRAB[0]+.2,g);let push=0;for(const k of KN)push=Math.max(push,Math.max(0,1-Math.abs(g-k)/.07));
-  const off=[(1-inn)*320+gr*260,(1-inn)*560+gr*620],S=HS,E=[1010+off[0]*.4,1890+off[1]*.3],Wr=[830+off[0],1570+off[1]],T=[610+off[0]+push*8,1250+off[1]+push*10];
-  x0.save();x0.setTransform(1,0,0,1,0,0);x0.filter='blur(1px)';armTo(x0,S,E,150,230,null);armTo(x0,E,Wr,250,235,null);
-  const dx=T[0]-Wr[0],dy=T[1]-Wr[1],ang=Math.atan2(dy,dx),ln=Math.hypot(dx,dy);x0.translate(Wr[0],Wr[1]);x0.rotate(ang);const sc=1+push*.04;x0.scale(sc,sc);
-  const sk=x0.createLinearGradient(0,-130,0,130);sk.addColorStop(0,'#9a6038');sk.addColorStop(.4,'#d89c6c');sk.addColorStop(.62,'#ebb88c');sk.addColorStop(1,'#93583a');
-  // cuff, back of the hand with its knuckles, the pointing finger with its nail
-  x0.fillStyle='#f4ece0';rr(x0,-40,-122,52,244,22);x0.fill();x0.fillStyle=sk;x0.beginPath();x0.moveTo(0,-110);x0.bezierCurveTo(90,-128,170,-110,190,-60);x0.bezierCurveTo(205,-10,200,60,175,95);x0.bezierCurveTo(140,125,40,120,0,105);x0.closePath();x0.fill();
-  x0.strokeStyle='rgba(110,60,35,.45)';x0.lineWidth=4;for(let k=0;k<3;k++){x0.beginPath();x0.arc(186,-4+k*34,16,-1.3,1.3);x0.stroke()}
-  const fl=(ln-150)*(1-gr),fw=92;if(fl>10){x0.fillStyle=sk;x0.beginPath();x0.moveTo(150,-98);x0.lineTo(150+fl,-98);x0.arc(150+fl,-98+fw/2,fw/2,-Math.PI/2,Math.PI/2);x0.lineTo(150,-98+fw);x0.closePath();x0.fill();
-   x0.fillStyle='rgba(255,218,204,.85)';x0.beginPath();x0.ellipse(150+fl-6,-98+fw*.34,fw*.34,fw*.24,0,0,7);x0.fill();x0.strokeStyle='rgba(150,90,70,.5)';x0.lineWidth=3;x0.stroke();
-   x0.strokeStyle='rgba(110,60,35,.45)';x0.lineWidth=4;for(const u of[.35,.62]){x0.beginPath();x0.moveTo(150+fl*u,-96);x0.quadraticCurveTo(160+fl*u,-98+fw/2,150+fl*u,-100+fw);x0.stroke()}}
-  x0.setTransform(1,0,0,1,0,0);x0.filter='none';for(const k of KN)if(g>k&&g<k+.4){const u=(g-k)/.4;x0.strokeStyle=`rgba(255,255,255,${.6*(1-u)})`;x0.lineWidth=6*(1-u)+1;x0.beginPath();x0.arc(T[0],T[1],40+u*180,0,7);x0.stroke()}x0.restore()}
+ // the tap: his arm goes up out of the frame to the lens; each knock sends a ripple across the glass from where his finger hits it
+ {let best=null;for(const k of KN)if(g>k-.01&&g<k+.42)best=k;if(best!==null){const u=(g-best)/.42,cx0=990,cy0=800,R0=lerp(30,700,u),amp=44*(1-u)*(1-u);const src=x0.getImageData(0,0,W,H),dst=x0.createImageData(W,H),sd=src.data,dd=dst.data;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const dx=x-cx0,dy=y-cy0,r=Math.hypot(dx,dy)+1e-3,w=Math.exp(-Math.pow((r-R0)/90,2))*amp,sx=Math.round(x-dx/r*w),sy=Math.round(y-dy/r*w),i=(y*W+x)*4,j=((sy<0?0:sy>=H?H-1:sy)*W+(sx<0?0:sx>=W?W-1:sx))*4;dd[i]=sd[j];dd[i+1]=sd[j+1];dd[i+2]=sd[j+2];dd[i+3]=255}
+  x0.putImageData(dst,0,0);x0.save();x0.setTransform(1,0,0,1,0,0);x0.strokeStyle=`rgba(255,255,255,${.35*(1-u)})`;x0.lineWidth=5;x0.beginPath();x0.arc(cx0,cy0,R0,0,7);x0.stroke();x0.fillStyle=`rgba(255,255,255,${.5*Math.max(0,1-u*4)})`;x0.beginPath();x0.arc(cx0,cy0,60,0,7);x0.fill();x0.restore()}}
  let out=c;
  // once he holds it: the camera sits below his face, tilted, moving with his hand; the whip of the pick-up blurs past
  if(g>GRAB[0]+.1){const tk=OT(g),r=sel*(-.11+.03*Math.sin(g*1.6)+.015*Math.sin(g*3.3+1))+(1-sel)*-.35*ss(GRAB[0]+.1,GRAB[0]+.2,g),dx=sel*(16*Math.sin(g*1.2)+7*Math.sin(g*2.7)),dy=sel*(12*Math.sin(g*1.8+2)+tk*6)+(1-sel)*300*ss(GRAB[0]+.1,GRAB[0]+.2,g),k=1+.2*sel+.03*sel*Math.sin(g*.9)+.7*(1-sel)*ss(GRAB[0]+.1,GRAB[0]+.2,g);
   const o=createCanvas(W,H),x=o.getContext('2d');x.translate(W/2+dx,H/2+dy);x.rotate(r);x.scale(k,k);x.drawImage(c,-W/2,-H/2);const wb=Math.max(0,1-Math.abs(g-(GRAB[0]+.2))/.14);if(wb>0){x.globalAlpha=.4*wb;for(const d of[-60,60])x.drawImage(c,-W/2,-H/2+d*wb)}
   // his arm, from his shoulder down to the corner where his hand holds the camera
-  if(sel>0&&HS){x.setTransform(1,0,0,1,0,0);x.translate(W/2+dx,H/2+dy);x.rotate(r);x.scale(k,k);const S=[HS[0]-W/2,HS[1]-H/2];x.setTransform(1,0,0,1,0,0);const m=x.getTransform();
+  if(false){x.setTransform(1,0,0,1,0,0);x.translate(W/2+dx,H/2+dy);x.rotate(r);x.scale(k,k);const S=[HS[0]-W/2,HS[1]-H/2];x.setTransform(1,0,0,1,0,0);const m=x.getTransform();
    const cs=Math.cos(r),sn=Math.sin(r),sx=W/2+dx+k*(S[0]*cs-S[1]*sn),sy=H/2+dy+k*(S[0]*sn+S[1]*cs);x.globalAlpha=sel;x.filter='blur(1px)';selfieArm(x,sx,sy);x.filter='none';x.globalAlpha=1}
   out=o}
  post(out,g,HW);ui(out.getContext('2d'),g);return out}
