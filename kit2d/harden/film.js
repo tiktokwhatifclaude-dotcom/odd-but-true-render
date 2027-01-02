@@ -303,9 +303,9 @@ function L_(g){const no=40.88;return scene('mansion',g,cam(g,[[37.9,1560],[39.3,
  easel(1870,1700,U(1700)*.95,planBoard);
  gw(T.princeC,1640,1630,ACT(g,[[38.0,.3,{turn:.3,armR:A(260,-700,'point',-.2),look:[.6,-.1],smile:1,brow:1.1,chest:1}],[39.2,.35,{turn:-.45,armR:A(116,-446,'relax'),armL:A(-240,-680,'open',.2),look:[-.6,0],smile:.9,brow:1}],[no+.05,.2,{...SHOCK,turn:-.4,look:[-.6,0],armL:A(-116,-446,'relax'),lean:-.04}]],{turn:.25,smile:.6,brow:.6,armL:A(-116,-446,'relax'),armR:A(116,-446,'relax')}),g,1);
  const shk=g>no&&g<no+.9?Math.sin((g-no)*22)*.12:0;
- gw(T.father,1080,1650,ACT(g,[[39.6,.3,{look:[.6,-.05],brow:.2,smile:0}],[no-.1,.25,{armL:A(70,-640,'grip'),armR:A(-70,-660,'grip'),look:[.6,0],brow:-.6,anger:.6,smile:-.6,mouth:.35,headRot:shk}]],{turn:.6,look:[.6,0],smile:.2,brow:.4,chest:1,armL:A(-116,-446,'relax'),armR:A(116,-446,'relax')}),g,2);
+ gw(T.father,1080,1650,ACT(g,[[39.6,.3,{look:[.6,-.05],brow:.2,smile:0}],[no-.1,.25,{armL:A(70,-640,'grip'),armR:A(-70,-660,'grip'),look:[.6,0],brow:-.6,anger:.6,smile:-.6,mouth:.35,headRot:shk}]],{turn:.9,look:[.7,0],smile:.2,brow:.4,chest:1,armL:A(-116,-446,'relax'),armR:A(116,-446,'relax')}),g,2);
  const fo=1-ss(no,no+.25,g);
- gw(T.mother,830,1610,ACT(g,[[no+.05,.35,{turn:-.5,look:[-.6,-.3],up:.2,smile:-.5,brow:-.2,armR:{...A(40,-860,'grip'),under:()=>fan(fo)}}]],{turn:.6,look:[.6,0],smile:.3,brow:.8,armL:A(-116,-446,'relax'),armR:{...A(150,-860,'grip'),under:()=>{L.ctx.rotate(Math.sin(g*8)*.15);fan(1)}}}),g,3);
+ gw(T.mother,830,1610,ACT(g,[[no+.05,.35,{turn:-.5,look:[-.6,-.3],up:.2,smile:-.5,brow:-.2,armR:{...A(40,-860,'grip'),under:()=>fan(fo)}}]],{turn:.9,look:[.7,0],smile:.3,brow:.8,armL:A(-116,-446,'relax'),armR:{...A(150,-860,'grip'),under:()=>{L.ctx.rotate(Math.sin(g*8)*.15);fan(1)}}}),g,3);
  gw(T.wife,1360,1640,ACT(g,[[39.0,.3,{look:[.5,-.1],smile:.5,brow:.9}],[no+.25,.3,{armL:A(-10,-930,'flat',.5),look:[.2,.6],up:-.3,smile:-.2,brow:1.3,open:.3}]],{turn:-.35,look:[-.5,0],smile:.6,brow:.6,armL:A(-116,-446,'relax'),armR:A(116,-446,'relax')}),g,4);
  },{m:ROOM,pol:0,sparks:0,light:{rays:.45}})}
 // ================= 13. Brazil gets the island, Britain gets nothing

@@ -17,7 +17,7 @@ const rug=(cx,y0,y1,w0,w1,c='#8a2c34',b='#e8b860')=>{const F=HX(c),B=HX(b),Dk=MX
   const asp=(y1-y0)/hw*1.6,U=t,V=(s*2-1)*asp,eU=1-Math.abs(U),eV=asp-Math.abs(V),e=Math.min(eU,eV);let col;
   const flor=(p,q,sc)=>{const a=((p*sc)%1+1)%1-.5,b=((q*sc)%1+1)%1-.5,r=Math.hypot(a,b),an=Math.atan2(b,a);return r<.12?2:r<.3+.08*Math.cos(an*6)?1:0};
   if(e<.015)col=Dk;else if(e<.02)col=B;else if(e<.13){const along=eU<eV?V:U,m=flor(along,e,9);col=m==2?B:m==1?MX(Bl,Dk,.3):MX(Dk,F,.35)}else if(e<.135)col=B;else if(e<.15)col=Dk;
-  else{const d=(Math.abs(U)+Math.abs(V)/asp*1.0)*1.6;if(d<.42){const an=Math.atan2(V,U),rr=Math.hypot(U,V/asp*1.0),pet=Math.cos(an*8+rr*10)*.5+.5;col=d<.1?B:d<.4-.05*pet?MX(MX(Bl,F,.3),B,pet>.75?.7:0):B;if(d>.39)col=B}
+  else{const d=(Math.abs(U)+Math.abs(V)/asp*1.0)*1.6,ro=Math.hypot(U,V/asp)*3.2;if(ro<.5){const an=Math.atan2(V/asp,U),pet=Math.cos(an*8)*.5+.5,rr=ro+.08*pet;col=rr<.12?B:rr<.34?MX(F,B,.45+.3*pet):rr<.4?MX(F,Lt,.5):MX(F,Dk,.15);}else if(d<0){const an=Math.atan2(V,U),rr=Math.hypot(U,V/asp*1.0),pet=Math.cos(an*8+rr*10)*.5+.5;col=d<.1?B:d<.4-.05*pet?MX(MX(Bl,F,.3),B,pet>.75?.7:0):B;if(d>.39)col=B}
    else{const m=flor(U*1.0,V/asp,7);col=m==2?MX(B,F,.2):m==1?MX(F,Dk,.35):F;const cd=Math.min(Math.hypot(Math.abs(U)-.85,Math.abs(V)-(asp-.15)),9);if(cd<.18)col=cd<.06?B:MX(Bl,Dk,.3)}}
   const pile=.86+.26*FB(X/2.2,Y/1.6,2,9)+.12*(FB(X/40,Y/30,2,10)-.5),sh=.82+.3*s;return[col[0]*pile*sh,col[1]*pile*sh,col[2]*pile*sh]})};
 const paperWall=(y0,y1,c,mo,seed=2)=>{const Bc=HX(c),Mc=HX(mo),Dk=MX(Bc,HX('#180808'),.35);pix(0,Math.floor(y0),W,Math.ceil(y1),(X,Y)=>{const cw=110,ch=150,i=Math.floor(X/cw),j=Math.floor((Y-y0)/ch),ox=(j%2)*cw/2,u=(((X+ox)%cw)+cw)%cw/cw-.5,v=(((Y-y0)%ch)+ch)%ch/ch-.5;
