@@ -67,5 +67,5 @@ hh.hostC={...hh.host,hair:'slick',hairCol:'black',beard:'full',glasses:'#2a2020'
 hh.princeSash={...hh.prince,deco:both(cravat(),buttons(),sash('#c8202c'))};
 hh.princeS={...hh.prince,outfit:shirt('#fffaf0',{fr:'plain',col:'shirt',pants:'#2a2a3a',belt:'#1a1418',shoe:'#1a1218'}),deco:null};
 hh.princeH={...hh.prince,over:topHat('#1a1824','#1a1824')};
-for(const k in hh){if(hh[k]&&hh[k].skin){hh[k].nose=(k=='host');if(hh[k].shape!='f'&&!hh[k].waist)hh[k].waist=1.1}}
+for(const k in hh){if(hh[k]&&hh[k].skin){if(hh[k].shape!='f'&&!hh[k].waist)hh[k].waist=1.1}}
 hh.crownHat=crownHat;module.exports=hh;
