@@ -60,6 +60,10 @@ const hh={
 };
 const shirt0=shirt;function shirt(top,o={}){return{type:'shirt',top,sleeve:o.sl||'long',front:o.fr||'plain',collar:o.col||'shirt',collarCol:o.cc||'#fffaf0',metal:'#e8c070',belt:o.belt||'#4a2c20',pants:o.pants||'#3a4a6a',shoe:o.shoe||'#3a2418',...o}}
 hh.princeC={...hh.prince,deco:both(cravat(),buttons(),sash('#c8202c')),over:crownHat};
+// the channel's host, who talks to the camera at the very end
+hh.host={...H0,skin:'tan',hair:'curly',hairCol:'brown',iris:'hazel',beard:'stubble',faceW:.95,jaw:.93,browT:5.2,blush:.32,bulk:.98,outfit:shirt('#e0a23c',{fr:'plain',col:'round',cc:'#e0a23c',sl:'long',pants:'#2c3a58',belt:'#3a2418',shoe:'#f4f0ea'})};
+hh.hostB={...hh.host,hair:'short',hairCol:'black',beard:'none',outfit:shirt('#2f7a6a',{fr:'plain',col:'round',cc:'#2f7a6a',pants:'#2a2a34',belt:'#1a1418',shoe:'#f4f0ea'})};
+hh.hostC={...hh.host,hair:'slick',hairCol:'black',beard:'full',glasses:'#2a2020',outfit:shirt('#c8402c',{fr:'plain',col:'round',cc:'#c8402c',pants:'#3a3a44',belt:'#1a1418',shoe:'#f4f0ea'})};
 hh.princeSash={...hh.prince,deco:both(cravat(),buttons(),sash('#c8202c'))};
 hh.princeS={...hh.prince,outfit:shirt('#fffaf0',{fr:'plain',col:'shirt',pants:'#2a2a3a',belt:'#1a1418',shoe:'#1a1218'}),deco:null};
 hh.princeH={...hh.prince,over:topHat('#1a1824','#1a1824')};

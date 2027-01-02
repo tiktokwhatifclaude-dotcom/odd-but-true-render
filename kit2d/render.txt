@@ -1,3 +1,2 @@
 # scene name pieces audio
-harden/film.js HardenHickey 20 harden/voice_tight.wav
-# run 2
+harden/film.js HardenHickey 24 harden/mix.wav
