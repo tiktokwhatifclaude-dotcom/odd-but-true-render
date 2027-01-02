@@ -227,25 +227,25 @@ function human(ch,pose){const o={...DEF,...pose},c=C();const real=ch.real??human
  if(aL.front)arm(aL,-1);if(aR.front)arm(aR,1);gold(1);c.restore();c.restore()}
 const IRIS={blue:['#d2ecf6','#74a9c8','#2c5878'],green:['#e2e8a8','#8a9a4c','#3f5228'],brown:['#d99a56','#8a4e28','#3e1e16'],hazel:['#eccb84','#a87a38','#4e3820'],grey:['#e6eaee','#94a2b0','#48566a']};
 module.exports={elbow,human,head,hand,hat,HAND,SKIN,HAIR,IRIS,grad,cloth,crease,stitch,button,weave,mixA};
-// a painted nose: its own shape per face (ch.noseType), lit from the upper left like the face, shadow side on the right, a cast shadow on the lip
-const NOSES={button:{len:20,tip:10,wing:11,up:.35},straight:{len:38,tip:7.5,wing:10,up:0},roman:{len:46,tip:8.5,wing:10.5,up:-.4,hook:1.6},wide:{len:30,tip:12.5,wing:18.5,up:.15},upturned:{len:24,tip:8,wing:10.5,up:1.6},pointed:{len:40,tip:5.5,wing:8.5,up:-.7,hook:.4}};
-function noseP(c,ch,o,T,f,uy,p){const N=NOSES[ch.noseType||'straight'],k=(ch.noseS||1)*.92*(L.noseK||1),len=N.len*k,tr=N.tip*k,wg=N.wing*k,hk=N.hook||0,up=N.up||0;
+// a painted nose: its own shape per face (ch.noseType). Lit from the upper left like the face: a soft shadow on the right side plane and under the tip,
+// small curved nostrils, one short line hugging the shaded wing, no other outline. It starts below the eyes and stays narrower than the eyes are apart.
+const NOSES={button:{len:13,tip:7.5,wing:10,up:.5},straight:{len:21,tip:6.5,wing:10,up:0},roman:{len:27,tip:7.5,wing:10.5,up:-.4,hook:1.5},wide:{len:17,tip:9,wing:14,up:.15},upturned:{len:14,tip:6.5,wing:9.5,up:1},pointed:{len:23,tip:5,wing:8.5,up:-.5}};
+function noseP(c,ch,o,T,f,uy,p){const N=NOSES[ch.noseType||'straight'],k=(ch.noseS||1)*(L.noseK||1),len=N.len*k,tr=N.tip*k,wg=N.wing*k,hk=N.hook||0,up=N.up||0;
  const rgba=(hex,a)=>{const v=[1,3,5].map(i=>parseInt(hex.substr(i,2),16));return `rgba(${v},${a})`};
- const ny=31+uy*1.25+up*-1.5,nx=f*1.95,tx=nx+T*len*.22,top=ny-len,ty=ny-tr*.25+hk*2.6-Math.max(0,up-.5)*3*k;c.save();
- // bridge: soft shadow down the right side, a thin light down the left
- {const g=c.createLinearGradient(nx,0,nx+tr*1.3,0);g.addColorStop(0,rgba(p[2],0));g.addColorStop(.5,rgba(p[2],.56));g.addColorStop(1,rgba(p[2],0));c.fillStyle=g;c.beginPath();c.moveTo(nx+1,top);c.bezierCurveTo(nx+2+hk*12,top+len*.35,tx+tr*.5,ty-tr*1.6,tx+tr*1.05,ty);c.lineTo(tx+tr*.1,ty);c.bezierCurveTo(tx-tr*.2,ty-tr*1.5,nx-1+hk*5,top+len*.35,nx-2,top);c.closePath();c.fill()}
- c.strokeStyle=rgba(p[0],.55);c.lineWidth=2.4*k;c.lineCap='round';c.beginPath();c.moveTo(nx-3,top+len*.2);c.quadraticCurveTo(nx-3+hk*5,top+len*.55,tx-tr*.45,ty-tr*.7);c.stroke();
- // cast shadow on the upper lip, down and to the right
- {const g=c.createRadialGradient(tx+tr*.5,ty+tr+5*k,1,tx+tr*.5,ty+tr+5*k,tr*1.9);g.addColorStop(0,rgba(p[2],.4));g.addColorStop(1,rgba(p[2],0));c.fillStyle=g;c.beginPath();c.ellipse(tx+tr*.5,ty+tr+5*k,tr*1.9,tr*.9,0,0,7);c.fill()}
- // wings either side of the tip: the left one catches light, the right one sits in shade
- for(const sd of[-1,1]){const wx=tx+sd*wg,wy=ny+1*k,g=c.createRadialGradient(wx-2,wy-2,1,wx,wy,wg*.62);g.addColorStop(0,sd<0?rgba(p[0],.55):rgba(p[1],.5));g.addColorStop(1,sd<0?rgba(p[1],0):rgba(p[2],.0));c.fillStyle=g;c.beginPath();c.ellipse(wx,wy,wg*.6,wg*.5,0,0,7);c.fill();
-  c.strokeStyle=rgba(p[3],sd>0?.6:.32);c.lineWidth=1.4*k;c.beginPath();c.ellipse(wx,wy,wg*.5,wg*.42,0,sd>0?-.6:1.9,sd>0?1.9:3.9+(-1.9+3.9)*.0);c.stroke()}
- // the tip: a rounded ball, lit top-left, shaded bottom-right
- {const g=c.createRadialGradient(tx-tr*.4,ty-tr*.45,tr*.1,tx,ty,tr*1.15);g.addColorStop(0,rgba(p[0],.95));g.addColorStop(.55,rgba(p[1],.55));g.addColorStop(1,rgba(p[1],0));c.fillStyle=g;c.beginPath();c.arc(tx,ty,tr*1.15,0,7);c.fill();
-  c.strokeStyle=rgba(p[2],.5);c.lineWidth=2.6*k;c.beginPath();c.arc(tx,ty,tr*.86,-.35,1.75);c.stroke()}
- // nostrils: small and dark, easier to see on an upturned nose
- for(const sd of[-1,1]){c.fillStyle=rgba(p[3],.45+up*.08);c.beginPath();c.ellipse(tx+sd*wg*.55,ny+tr*.55+2*k,2.8*k,(1.3+up*.8)*k,sd*.35,0,7);c.fill()}
- // a thin darker line only on the shadow side
- if(hk>.5){c.strokeStyle=rgba(p[3],.45);c.lineWidth=1.4*k;c.beginPath();c.moveTo(nx+3,top+len*.12);c.quadraticCurveTo(nx+4+hk*11,top+len*.38,tx+tr*.8,ty-tr*1.2);c.stroke()}
- c.strokeStyle=rgba(p[3],.62);c.lineWidth=1.4*k;c.beginPath();c.moveTo(tx+tr*.75,ty-len*.35);c.quadraticCurveTo(tx+tr*1.25,ty,tx+tr*.55,ty+tr*.9);c.stroke();
- c.fillStyle='rgba(255,252,240,.7)';c.beginPath();c.arc(tx-tr*.38,ty-tr*.5,1.8*k,0,7);c.fill();c.restore()}
+ const ny=29+uy*1.25+Math.max(0,len-18)*.3,nx=f*1.95,tx=nx+T*len*.25,top=Math.max(ny-len,8+uy),ty=ny-up*1.2,by=ny+tr*.55;c.save();const bl=c.filter;
+ c.filter='blur(1.6px)';
+ // the side plane in shadow, from between the eyes down to the wing; a hooked nose bulges on the way
+ {const g=c.createLinearGradient(0,top,0,by);g.addColorStop(0,rgba(p[2],0));g.addColorStop(.55,rgba(p[2],.4));g.addColorStop(1,rgba(p[2],.5));c.fillStyle=g;c.beginPath();c.moveTo(nx+1.5,top);
+  c.bezierCurveTo(nx+3+hk*5,top+len*.4,tx+tr*.9+hk*1.5,ty-tr*.9,tx+tr*1.05,ty);c.quadraticCurveTo(tx+wg*.95,ny,tx+wg*.7,by);c.lineTo(tx+tr*.3,by-tr*.15);c.quadraticCurveTo(tx+tr*.2,ty-tr*.6,nx+.5+hk*2,top+len*.35);c.closePath();c.fill()}
+ // the shadow under the tip, larger when the nose turns up
+ c.fillStyle=rgba(p[2],.34);c.beginPath();c.ellipse(tx+tr*.12,by+.5,wg*.82,tr*(.42+up*.2),0,0,7);c.fill();
+ // soft light on the round of the tip and down the lit side of the bridge
+ c.fillStyle=rgba(p[0],.55);c.beginPath();c.ellipse(tx-tr*.25,ty-tr*.2,tr*.75,tr*.62,0,0,7);c.fill();
+ c.strokeStyle=rgba(p[0],.35);c.lineWidth=2.2*k;c.lineCap='round';c.beginPath();c.moveTo(nx-1.5,top+len*.25);c.quadraticCurveTo(nx-2+hk*2,top+len*.6,tx-tr*.35,ty-tr*.85);c.stroke();
+ c.filter=bl||'none';
+ // nostrils: two small curved strokes, the shaded one darker
+ for(const sd of[-1,1]){c.strokeStyle=rgba(p[3],sd>0?.55:.38);c.lineWidth=(1.5+up*.5)*k;c.beginPath();c.ellipse(tx+sd*wg*.42,by-.5+up*.6,tr*.34,tr*(.16+up*.12),sd*.25,.2*Math.PI,.95*Math.PI);c.stroke()}
+ // one short line around the shaded wing, a faint one on the lit side
+ c.strokeStyle=rgba(p[3],.58);c.lineWidth=1.4*k;c.beginPath();c.arc(tx+wg*.6,ny+tr*.08,wg*.34,-1.35,1.25);c.stroke();
+ c.strokeStyle=rgba(p[3],.18);c.beginPath();c.arc(tx-wg*.6,ny+tr*.08,wg*.34,1.9,4.5);c.stroke();
+ c.restore()}
