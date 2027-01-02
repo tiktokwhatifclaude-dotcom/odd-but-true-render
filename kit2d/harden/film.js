@@ -330,25 +330,25 @@ function N_(g){return scene('ny',g,cam(g,[[44.9,1380],[48.9,1440]],[[44.9,1100],
  },{m:EVE,pol:0,sparks:0,light:{rays:.55}})}
 
 // ================= outro: the host reaches out, taps the lens, picks the camera up and talks to us selfie-style; screen buttons pop up as he names them
-let OUTENV=null;const VO=1.0,OUTD=VO+8.83+.55;const OT=(g)=>OUTENV&&g>VO?M.talk(OUTENV,g-VO):0;
+let OUTENV=null;const VO=1.0,OUTD=VO+8.83+.55;const RK=[[.9,-.14],[2.2,-.1],[2.5,.14],[3.8,.12],[4.1,-.08],[6.0,-.07],[6.3,.1],[7.6,.09],[7.85,-.04],[8.4,-.03],[8.75,-.1],[9.9,-.07]];const OT=(g)=>OUTENV&&g>VO?M.talk(OUTENV,g-VO):0;
 const HW=[[0.152,0.32,"You're"],[0.4,0.64,'still'],[0.72,1.2,'here?'],[1.52,2.04,'Okay,'],[2.16,2.4,'prove'],[2.48,2.8,'it.'],[2.96,3.2,'Drop'],[3.28,3.36,'a'],[3.44,3.68,'crown'],[3.88,4.08,'emoji'],[4.12,4.16,'in'],[4.2,4.24,'the'],[4.32,5.07,'comments.'],[5.09,5.12,'And'],[5.2,5.28,'if'],[5.32,5.36,'you'],[5.52,5.68,'liked'],[5.84,6.04,'it,'],[6.08,6.24,'like'],[6.32,6.4,'and'],[6.84,7.32,'subscribe.'],[7.56,7.6,'It'],[7.68,7.92,'really'],[8,8.24,'helps'],[8.28,8.32,'me'],[8.4,8.88,'out!']].map(w=>[w[0]+VO,w[1]+VO,w[2]]);
 const KN=[.2,.42],GRAB=[.58,.9];let HS=null;
 const bp=(m,x,y)=>[m.a*x+m.c*y+m.e,m.b*x+m.d*y+m.f];
 function O_(g){const sel=ss(GRAB[0]+.12,GRAB[1],g);
- const cm=cam(g,[[0,1468],[.6,1468],[.9,1470],[OUTD,1470]],[[0,920],[.6,920],[.9,955],[OUTD,950]],[[0,3.9],[.6,3.9],[.9,3.45],[OUTD,3.55]]);
+ const cm=cam(g,[[0,1468],[.6,1468],[.9,1468],[1.6,1462],[2.2,1462],[2.6,1480],[3.8,1482],[4.1,1470],[6.0,1470],[6.3,1442],[7.6,1446],[7.9,1462],[8.4,1462],[8.75,1470],[OUTD,1470]],[[0,920],[.6,920],[.9,900],[2.2,895],[2.6,930],[3.8,935],[4.1,958],[6.0,958],[6.3,915],[7.6,915],[7.9,892],[8.4,892],[8.75,935],[OUTD,935]],[[0,3.9],[.6,3.9],[.9,4.0],[1.6,4.2],[2.15,4.5],[2.5,3.25],[3.8,3.3],[4.1,3.45],[6.0,3.45],[6.3,3.85],[7.6,3.9],[7.85,4.4],[8.4,4.45],[8.75,3.35],[OUTD,3.45]]);
  let sh=[0,0];for(const k of KN)if(g>k&&g<k+.16){const a=(1-(g-k)/.16);sh=[Math.sin((g-k)*90)*9*a,Math.cos((g-k)*80)*6*a]}
  const c=scene('rockB',g,camS(cm,sh),()=>{gulls(g,4,300,240,2000,420,21);
   const tk=OT(g);
   gw(T.host,1460,1690,ACT(g,[
    [0,.1,{lean:.05,smile:.8,brow:1.5,look:[.05,-.05],open:1.05,armR:A(300,-930,'point',-.4),armL:A(-116,-446,'relax')}],
    [.45,.15,{armR:A(290,-820,'grip',-.4),lean:.02}],
-   [.9,.3,{armR:A(320,-720,'grip',-.4),smile:.6,brow:1.5,open:1.1,look:[0,0]}],
+   [.9,.3,{armR:A(440,-760,'grip',-.4),smile:.6,brow:1.5,open:1.1,look:[0,0]}],
    [VO+1.5,.3,{brow:1.6,smirk:.8,smile:.7,armL:A(-190,-760,'open',.3)}],
    [VO+3.3,.3,{armL:A(-116,-446,'relax'),look:[-.1,.55],brow:1.2,smile:.9}],
    [VO+5.4,.3,{armL:A(-170,-640,'point',.6),look:[-.2,.4],smile:1,brow:1.2}],[VO+6.5,.3,{armL:A(-116,-460,'relax'),look:[0,0],smile:1,brow:1.2}],
    [VO+7.4,.35,{armL:A(-30,-720,'flat',.2),smile:1,brow:1.0,look:[0,0]}],
    [VO+8.7,.3,{wink:1,smile:1,smirk:.7}]],
-   {turn:-.04,look:[0,0],smile:.6,brow:1,armL:A(-116,-446,'relax'),armR:A(116,-446,'relax'),mouth:.12+tk*.85,open:.95}),g,31);
+   {turn:g>.9?-hk(g,RK)*1.6:-.04,look:[g>.9?hk(g,RK)*.8:0,0],smile:.6,brow:1,armL:A(-116,-446,'relax'),armR:A(116,-446,'relax'),mouth:.12+tk*.85,open:.95}),g,31);
   HS=BODYM?bp(BODYM,95,-785):[800,1335];if(process.env.DOTS){const X=L.ctx;X.save();X.setTransform(1,0,0,1,0,0);for(const[bx,by,cc]of[[70,-770,'red'],[100,-800,'blue'],[60,-830,'lime'],[0,-800,'cyan'],[130,-780,'magenta']]){const q=bp(BODYM,bx,by);X.fillStyle=cc;X.beginPath();X.arc(q[0],q[1],12,0,7);X.fill()}X.restore()}
   },{m:SEA,out:1,light:{rays:.35}});
  return {c,sel};}
@@ -408,7 +408,7 @@ function frameOutro(g){L.W=W;L.H=H;const {c,sel}=O_(g);const x0=c.getContext('2d
   x0.putImageData(dst,0,0);x0.save();x0.setTransform(1,0,0,1,0,0);x0.strokeStyle=`rgba(255,255,255,${.35*(1-u)})`;x0.lineWidth=5;x0.beginPath();x0.arc(cx0,cy0,R0,0,7);x0.stroke();x0.fillStyle=`rgba(255,255,255,${.5*Math.max(0,1-u*4)})`;x0.beginPath();x0.arc(cx0,cy0,60,0,7);x0.fill();x0.restore()}}
  let out=c;
  // once he holds it: the camera sits below his face, tilted, moving with his hand; the whip of the pick-up blurs past
- if(g>GRAB[0]+.1){const tk=OT(g),r=sel*(-.11+.03*Math.sin(g*1.6)+.015*Math.sin(g*3.3+1))+(1-sel)*-.35*ss(GRAB[0]+.1,GRAB[0]+.2,g),dx=sel*(16*Math.sin(g*1.2)+7*Math.sin(g*2.7)),dy=sel*(12*Math.sin(g*1.8+2)+tk*6)+(1-sel)*300*ss(GRAB[0]+.1,GRAB[0]+.2,g),k=1+.21*sel+.03*sel*Math.sin(g*.9)+.7*(1-sel)*ss(GRAB[0]+.1,GRAB[0]+.2,g);
+ if(g>GRAB[0]+.1){const tk=OT(g),r=sel*(hk(g,RK)+.02*Math.sin(g*1.6)+.012*Math.sin(g*3.3+1))+(1-sel)*-.35*ss(GRAB[0]+.1,GRAB[0]+.2,g),dx=sel*(16*Math.sin(g*1.2)+7*Math.sin(g*2.7)),dy=sel*(12*Math.sin(g*1.8+2)+tk*6)+(1-sel)*300*ss(GRAB[0]+.1,GRAB[0]+.2,g),k=1+.28*sel+.03*sel*Math.sin(g*.9)+.7*(1-sel)*ss(GRAB[0]+.1,GRAB[0]+.2,g);
   const o=createCanvas(W,H),x=o.getContext('2d');x.translate(W/2+dx,H/2+dy);x.rotate(r);x.scale(k,k);x.drawImage(c,-W/2,-H/2);const wb=Math.max(0,1-Math.abs(g-(GRAB[0]+.2))/.14);if(wb>0){x.globalAlpha=.4*wb;for(const d of[-60,60])x.drawImage(c,-W/2,-H/2+d*wb)}
   // his arm, from his shoulder down to the corner where his hand holds the camera
   if(false){x.setTransform(1,0,0,1,0,0);x.translate(W/2+dx,H/2+dy);x.rotate(r);x.scale(k,k);const S=[HS[0]-W/2,HS[1]-H/2];x.setTransform(1,0,0,1,0,0);const m=x.getTransform();
