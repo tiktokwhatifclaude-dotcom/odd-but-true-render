@@ -335,18 +335,18 @@ const HW=[[0.152,0.32,"You're"],[0.4,0.64,'still'],[0.72,1.2,'here?'],[1.52,2.04
 const KN=[.2,.42],GRAB=[.58,.9];let HS=null;
 const bp=(m,x,y)=>[m.a*x+m.c*y+m.e,m.b*x+m.d*y+m.f];
 function O_(g){const sel=ss(GRAB[0]+.12,GRAB[1],g);
- const cm=cam(g,[[0,1462],[.6,1462],[.9,1452],[OUTD,1448]],[[0,905],[.6,905],[.9,930],[OUTD,925]],[[0,3.3],[.6,3.3],[.9,2.75],[OUTD,2.85]]);
+ const cm=cam(g,[[0,1468],[.6,1468],[.9,1470],[OUTD,1470]],[[0,920],[.6,920],[.9,955],[OUTD,950]],[[0,3.9],[.6,3.9],[.9,3.45],[OUTD,3.55]]);
  let sh=[0,0];for(const k of KN)if(g>k&&g<k+.16){const a=(1-(g-k)/.16);sh=[Math.sin((g-k)*90)*9*a,Math.cos((g-k)*80)*6*a]}
  const c=scene('rockB',g,camS(cm,sh),()=>{gulls(g,4,300,240,2000,420,21);
   const tk=OT(g);
   gw(T.host,1460,1690,ACT(g,[
-   [0,.1,{lean:.05,smile:.8,brow:1.5,look:[.05,-.05],open:1.05,armR:A(330,-1060,'point',-.5),armL:A(-116,-446,'relax')}],
-   [.45,.15,{armR:A(340,-900,'grip',-.4),lean:.02}],
-   [.9,.3,{armR:A(360,-760,'grip',-.3),smile:.6,brow:1.5,open:1.1,look:[0,0]}],
-   [VO+1.5,.3,{brow:1.6,smirk:.8,smile:.7,armL:A(-200,-640,'open',.3)}],
-   [VO+3.3,.3,{armL:A(-150,-560,'point',.5),look:[-.1,.55],brow:1.2,smile:.9}],
-   [VO+5.4,.3,{armL:A(-170,-540,'point',.6),look:[-.2,.4],smile:1,brow:1.2}],[VO+6.5,.3,{armL:A(-116,-460,'relax'),look:[0,0],smile:1,brow:1.2}],
-   [VO+7.4,.35,{armL:A(-40,-640,'flat',.2),smile:1,brow:1.0,look:[0,0]}],
+   [0,.1,{lean:.05,smile:.8,brow:1.5,look:[.05,-.05],open:1.05,armR:A(300,-930,'point',-.4),armL:A(-116,-446,'relax')}],
+   [.45,.15,{armR:A(290,-820,'grip',-.4),lean:.02}],
+   [.9,.3,{armR:A(320,-720,'grip',-.4),smile:.6,brow:1.5,open:1.1,look:[0,0]}],
+   [VO+1.5,.3,{brow:1.6,smirk:.8,smile:.7,armL:A(-190,-760,'open',.3)}],
+   [VO+3.3,.3,{armL:A(-116,-446,'relax'),look:[-.1,.55],brow:1.2,smile:.9}],
+   [VO+5.4,.3,{armL:A(-170,-640,'point',.6),look:[-.2,.4],smile:1,brow:1.2}],[VO+6.5,.3,{armL:A(-116,-460,'relax'),look:[0,0],smile:1,brow:1.2}],
+   [VO+7.4,.35,{armL:A(-30,-720,'flat',.2),smile:1,brow:1.0,look:[0,0]}],
    [VO+8.7,.3,{wink:1,smile:1,smirk:.7}]],
    {turn:-.04,look:[0,0],smile:.6,brow:1,armL:A(-116,-446,'relax'),armR:A(116,-446,'relax'),mouth:.12+tk*.85,open:.95}),g,31);
   HS=BODYM?bp(BODYM,95,-785):[800,1335];if(process.env.DOTS){const X=L.ctx;X.save();X.setTransform(1,0,0,1,0,0);for(const[bx,by,cc]of[[70,-770,'red'],[100,-800,'blue'],[60,-830,'lime'],[0,-800,'cyan'],[130,-780,'magenta']]){const q=bp(BODYM,bx,by);X.fillStyle=cc;X.beginPath();X.arc(q[0],q[1],12,0,7);X.fill()}X.restore()}
@@ -386,7 +386,7 @@ function ui(x,g){const t=g-VO;x.save();x.setTransform(1,0,0,1,0,0);
   const pr=Math.max(0,1-Math.abs(t-4.5)/.1);x.fillStyle=t>4.35&&t<4.7?'#3ea6ff':'rgba(255,255,255,.25)';x.beginPath();x.arc(930,iy+33,33*(1-pr*.15),0,7);x.fill();x.fillStyle='#ffffff';x.beginPath();x.moveTo(916,iy+18);x.lineTo(950,iy+33);x.lineTo(916,iy+48);x.lineTo(922,iy+33);x.closePath();x.fill();
   if(t>4.2&&t<4.75)tapHand(x,958,iy+70,pr);ripple(x,930,iy+33,t,4.5);x.globalAlpha=1}}
  // like and subscribe buttons
- {const L1=pop(t,5.85,8.55),S1=pop(t,6.45,8.55);
+ {const L1=pop(t,5.85,9.6),S1=pop(t,6.45,9.6);
   if(L1>0){x.save();x.translate(250,1640);x.scale(L1,L1);const on=t>6.15,b=on?1+.25*Math.max(0,1-(t-6.15)/.25):1;rr(x,-110,-80,220,160,80);x.fillStyle='rgba(18,18,24,.88)';x.fill();x.scale(b,b);thumb(x,0,-2,1.05,on?'#3ea6ff':null);x.restore();
    if(t>6.15&&t<6.6)for(let k=0;k<8;k++){const a=k/8*6.28,r=60+(t-6.15)*300;x.fillStyle=`rgba(62,166,255,${1-(t-6.15)/.45})`;x.beginPath();x.arc(250+Math.cos(a)*r,1640+Math.sin(a)*r,9,0,7);x.fill()}
    ripple(x,250,1640,t,6.12);if(t>5.9&&t<6.3)tapHand(x,285,1690,Math.max(0,1-Math.abs(t-6.12)/.08))}
@@ -403,12 +403,12 @@ function selfieArm(x,sx,sy){const P=[[sx-60,sy+20],[sx+70,sy-30]];x.save();
  x.fillStyle='rgba(255,236,170,.28)';x.beginPath();x.ellipse(1060,1640,70,260,-.55,0,7);x.fill();x.restore()}
 function frameOutro(g){L.W=W;L.H=H;const {c,sel}=O_(g);const x0=c.getContext('2d');
  // the tap: his arm goes up out of the frame to the lens; each knock sends a ripple across the glass from where his finger hits it
- {let best=null;for(const k of KN)if(g>k-.01&&g<k+.42)best=k;if(best!==null){const u=(g-best)/.42,cx0=990,cy0=800,R0=lerp(30,700,u),amp=44*(1-u)*(1-u);const src=x0.getImageData(0,0,W,H),dst=x0.createImageData(W,H),sd=src.data,dd=dst.data;
+ {let best=null;for(const k of KN)if(g>k-.01&&g<k+.42)best=k;if(best!==null){const u=(g-best)/.42,cx0=990,cy0=760,R0=lerp(30,700,u),amp=44*(1-u)*(1-u);const src=x0.getImageData(0,0,W,H),dst=x0.createImageData(W,H),sd=src.data,dd=dst.data;
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const dx=x-cx0,dy=y-cy0,r=Math.hypot(dx,dy)+1e-3,w=Math.exp(-Math.pow((r-R0)/90,2))*amp,sx=Math.round(x-dx/r*w),sy=Math.round(y-dy/r*w),i=(y*W+x)*4,j=((sy<0?0:sy>=H?H-1:sy)*W+(sx<0?0:sx>=W?W-1:sx))*4;dd[i]=sd[j];dd[i+1]=sd[j+1];dd[i+2]=sd[j+2];dd[i+3]=255}
   x0.putImageData(dst,0,0);x0.save();x0.setTransform(1,0,0,1,0,0);x0.strokeStyle=`rgba(255,255,255,${.35*(1-u)})`;x0.lineWidth=5;x0.beginPath();x0.arc(cx0,cy0,R0,0,7);x0.stroke();x0.fillStyle=`rgba(255,255,255,${.5*Math.max(0,1-u*4)})`;x0.beginPath();x0.arc(cx0,cy0,60,0,7);x0.fill();x0.restore()}}
  let out=c;
  // once he holds it: the camera sits below his face, tilted, moving with his hand; the whip of the pick-up blurs past
- if(g>GRAB[0]+.1){const tk=OT(g),r=sel*(-.11+.03*Math.sin(g*1.6)+.015*Math.sin(g*3.3+1))+(1-sel)*-.35*ss(GRAB[0]+.1,GRAB[0]+.2,g),dx=sel*(16*Math.sin(g*1.2)+7*Math.sin(g*2.7)),dy=sel*(12*Math.sin(g*1.8+2)+tk*6)+(1-sel)*300*ss(GRAB[0]+.1,GRAB[0]+.2,g),k=1+.2*sel+.03*sel*Math.sin(g*.9)+.7*(1-sel)*ss(GRAB[0]+.1,GRAB[0]+.2,g);
+ if(g>GRAB[0]+.1){const tk=OT(g),r=sel*(-.11+.03*Math.sin(g*1.6)+.015*Math.sin(g*3.3+1))+(1-sel)*-.35*ss(GRAB[0]+.1,GRAB[0]+.2,g),dx=sel*(16*Math.sin(g*1.2)+7*Math.sin(g*2.7)),dy=sel*(12*Math.sin(g*1.8+2)+tk*6)+(1-sel)*300*ss(GRAB[0]+.1,GRAB[0]+.2,g),k=1+.21*sel+.03*sel*Math.sin(g*.9)+.7*(1-sel)*ss(GRAB[0]+.1,GRAB[0]+.2,g);
   const o=createCanvas(W,H),x=o.getContext('2d');x.translate(W/2+dx,H/2+dy);x.rotate(r);x.scale(k,k);x.drawImage(c,-W/2,-H/2);const wb=Math.max(0,1-Math.abs(g-(GRAB[0]+.2))/.14);if(wb>0){x.globalAlpha=.4*wb;for(const d of[-60,60])x.drawImage(c,-W/2,-H/2+d*wb)}
   // his arm, from his shoulder down to the corner where his hand holds the camera
   if(false){x.setTransform(1,0,0,1,0,0);x.translate(W/2+dx,H/2+dy);x.rotate(r);x.scale(k,k);const S=[HS[0]-W/2,HS[1]-H/2];x.setTransform(1,0,0,1,0,0);const m=x.getTransform();
