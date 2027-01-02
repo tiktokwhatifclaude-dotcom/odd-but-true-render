@@ -90,13 +90,13 @@ const shake=(g,t0,amt=14,d=.45)=>{const v=g-t0;if(v<0||v>d)return[0,0];const e=(
 const camS=(cm,s)=>({...cm,x:cm.x+s[0]/cm.z,y:cm.y+s[1]/cm.z});
 // ================= 1. HOOK: he drives the flag into the rock, then crowns himself
 const PR=[1160,1690];
-function A_(g){const hit=1.5,kdown=ss(0,hit,g),crownOn=g>2.66,s=U(PR[1]);let cm=cam(g,[[0,1290],[1.5,1300],[3.5,1290]],[[0,1000],[1.5,1060],[3.5,1110]],[[0,1.6],[1.45,1.5],[1.6,1.45],[3.5,1.32]]);cm=camS(cm,shake(g,hit,20));
+function A_(g){const hit=.42,kdown=ss(0,hit,g),crownOn=g>2.66,s=U(PR[1]);let cm=cam(g,[[0,1310],[.5,1310],[1.6,1300],[3.5,1290]],[[0,980],[.45,1010],[1.6,1060],[3.5,1110]],[[0,1.9],[.45,1.8],[1.6,1.5],[3.5,1.32]]);cm=camS(cm,shake(g,hit,26));
  return scene('rock',g,cm,()=>{gulls(g,5,300,240,2000,420,3);spray(g,240,1860,1.6,1);
   // he holds the pole in both fists, lifts it and rams it down; the rock bites, dust flies, the flag cracks open in the wind
-  const up=(1-Math.pow(kdown,2.4))*(g<1.5?1:0),lift=Math.sin(Math.min(1,g/1.1)*Math.PI*.5),py=-(160+120*lift)*up;
+  const up=(1-Math.pow(kdown,2.4))*(g<hit?1:0),lift=1,py=-(160+120*lift)*up;
   const FX=PR[0]+200*s,FY=PR[1]+py*s;flagPole(FX,FY,s*.95,g,'trin',{h:1500,unfurl:.55+.45*ss(hit,hit+.5,g),amp:g<hit?44:30});dust(g,hit,FX,PR[1],1.4);
   const rel=ss(1.62,1.9,g),gy=py-(g<hit?0:0);
-  const arms=g<1.62?{armR:A(196,-540+gy*.45,'grip',0),armL:A(200,-770+gy*.45,'grip',0),lean:.04+.06*kdown,smile:.15,anger:.5*kdown,brow:-.3*kdown+.6,mouth:.25+.3*ss(1.3,1.5,g)*(1-ss(1.6,1.8,g)),look:[.5,.1]}:{};
+  const arms=g<1.62?{armR:A(190,-960+gy*.6,'grip',0),armL:A(186,-640+gy*.6,'grip',0),lean:.04+.06*kdown,smile:.15,anger:.5*kdown,brow:-.3*kdown+.6,mouth:.25+.35*ss(.2,.42,g)*(1-ss(.7,.9,g)),look:[.5,.1]}:{};
   const base={turn:.3,bodyTurn:.2,look:[.4,-.2],brow:.9,smile:.5,lean:.02};
   // then he lifts the crown from under his arm high over his head, and lowers it onto himself
   const lf=ss(1.85,2.3,g),pl=ss(2.3,2.66,g);const cy=lerp(-560,-1180,lf)+pl*150,cx=lerp(130,0,lf);
