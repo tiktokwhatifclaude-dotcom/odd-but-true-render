@@ -1,0 +1,5 @@
+const F=require('../harden/film.js');const K=require('../core/lib');const {createCanvas}=require('@napi-rs/canvas');const fs=require('fs');
+const L=['prince','princeC','duelist','buyer','marA','marB','captain','official','rep1','rep2','rep3','rep4','father','mother','wife','sailA','sailB','host'];
+const cols=6,cw=330,chh=360,c=createCanvas(cols*cw,Math.ceil(L.length/cols)*chh),x=c.getContext('2d');x.fillStyle='#cfc6b8';x.fillRect(0,0,c.width,c.height);K.L.ctx=x;K.L.W=c.width;K.L.H=c.height;K.L.noseK=1.25;
+L.forEach((n,i)=>{const t=F.T[n];x.save();x.beginPath();x.rect((i%cols)*cw,Math.floor(i/cols)*chh,cw,chh);x.clip();x.translate((i%cols)*cw+cw/2,Math.floor(i/cols)*chh);F.who(t,0,1480,1.45,{turn:i%3==0?.35:0,smile:.4,armL:{to:[-116,-446],pose:'relax',rot:0,b:0,front:1},armR:{to:[116,-446],pose:'relax',rot:0,b:0,front:1}},1,1,{amt:0,shadow:0});x.restore();x.fillStyle='#000';x.font='22px sans-serif';x.fillText(n+' '+(t.noseType||'-'),(i%cols)*cw+8,Math.floor(i/cols)*chh+26)});
+fs.writeFileSync(process.argv[2],c.toBuffer('image/jpeg',90));

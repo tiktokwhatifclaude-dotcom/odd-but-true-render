@@ -61,7 +61,8 @@ const hh={
 const shirt0=shirt;function shirt(top,o={}){return{type:'shirt',top,sleeve:o.sl||'long',front:o.fr||'plain',collar:o.col||'shirt',collarCol:o.cc||'#fffaf0',metal:'#e8c070',belt:o.belt||'#4a2c20',pants:o.pants||'#3a4a6a',shoe:o.shoe||'#3a2418',...o}}
 hh.princeC={...hh.prince,deco:both(cravat(),buttons(),sash('#c8202c')),over:crownHat};
 // the channel's host, who talks to the camera at the very end
-hh.host={...H0,skin:'tan',hair:'curly',hairCol:'brown',iris:'hazel',beard:'stubble',faceW:.95,jaw:.93,browT:5.2,blush:.32,bulk:.98,outfit:shirt('#e0a23c',{fr:'plain',col:'round',cc:'#e0a23c',sl:'long',pants:'#2c3a58',belt:'#3a2418',shoe:'#f4f0ea'})};
+const NT={prince:['roman',1.05],duelist:['wide',1.1],buyer:['button',1.25],marA:['straight',1],marB:['upturned',.9],captain:['wide',1.15],official:['pointed',1.1],rep1:['straight',1.05],rep2:['button',.95],rep3:['upturned',.8],rep4:['wide',1.1],father:['roman',1.25],mother:['pointed',.95],wife:['upturned',.82],sailA:['wide',1],sailB:['button',.9]};for(const k in NT){hh[k].noseType=NT[k][0];hh[k].noseS=NT[k][1]}
+hh.host={...H0,noseType:'straight',noseS:1,skin:'tan',hair:'curly',hairCol:'brown',iris:'hazel',beard:'stubble',faceW:.95,jaw:.93,browT:5.2,blush:.32,bulk:.98,outfit:shirt('#e0a23c',{fr:'plain',col:'round',cc:'#e0a23c',sl:'long',pants:'#2c3a58',belt:'#3a2418',shoe:'#f4f0ea'})};
 hh.hostB={...hh.host,hair:'short',hairCol:'black',beard:'none',outfit:shirt('#2f7a6a',{fr:'plain',col:'round',cc:'#2f7a6a',pants:'#2a2a34',belt:'#1a1418',shoe:'#f4f0ea'})};
 hh.hostC={...hh.host,hair:'slick',hairCol:'black',beard:'full',glasses:'#2a2020',outfit:shirt('#c8402c',{fr:'plain',col:'round',cc:'#c8402c',pants:'#3a3a44',belt:'#1a1418',shoe:'#f4f0ea'})};
 hh.princeSash={...hh.prince,deco:both(cravat(),buttons(),sash('#c8202c'))};
@@ -69,3 +70,4 @@ hh.princeS={...hh.prince,outfit:shirt('#fffaf0',{fr:'plain',col:'shirt',pants:'#
 hh.princeH={...hh.prince,over:topHat('#1a1824','#1a1824')};
 for(const k in hh){if(hh[k]&&hh[k].skin){if(hh[k].shape!='f'&&!hh[k].waist)hh[k].waist=1.1}}
 hh.crownHat=crownHat;module.exports=hh;
+for(const k of['princeC','princeSash','princeS','princeH']){if(hh[k]&&hh[k].skin){hh[k].noseType='roman';hh[k].noseS=1.05}}
